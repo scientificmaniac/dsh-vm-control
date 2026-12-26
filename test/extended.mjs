@@ -16,7 +16,7 @@ import { History } from '../lib/history.js'
 import { createVmApi } from '../lib/vm-api.js'
 import { redactSecrets } from '../lib/diagnostics.js'
 import { guestMetrics } from '../lib/guest-metrics.js'
-import { LOCAL_TRASH } from '../lib/recovery.js'
+import { LOCAL_TRASH, backupInfo } from '../lib/recovery.js'
 import { classifyFailure } from '../lib/vmrun.js'
 import { mapWindowsProcesses } from '../lib/metrics.js'
 import { changeDisk } from '../lib/disks.js'
@@ -558,4 +558,383 @@ test('tool and slash command channels accept spaced names and reject unprivilege
   assert.ok(events.some(row => row.channel === 'command' && row.result === 'failed'))
   assert.ok(events.some(row => row.channel === 'tool' && row.result === 'failed'))
   assert.ok((await readdir(dataDir)).includes('audit.json'))
+})
+
+test('readiness address modes distinguish static TCP, Tools and the guest stage', async t => {
+  const { opts, vmx, state, calls } = await setup(t)
+  const staticServer = createServer(socket => socket.end())
+  const toolsServer = createServer(socket => socket.end())
+  await new Promise(resolve => toolsServer.listen(0, '127.0.0.2', resolve))
+  await new Promise((resolve, reject) => {
+    staticServer.once('error', reject)
+    staticServer.listen(toolsServer.address().port, '127.0.0.1', resolve)
+  })
+  t.after(() => staticServer.close())
+  t.after(() => toolsServer.close())
+  const port = staticServer.address().port
+  const inventory = new Inventory({ ...opts, policy: { staticIps: { [vmx]: '127.0.0.1' } } })
+  const wait = async (extra, value = {}) => {
+    Object.assign(state, { running: true, tools: 'running', ip: '127.0.0.2', unsupported: '' }, value)
+    calls.length = 0
+    return inventory.waitReady(vmx, { intervalMs: 10, timeoutMs: 220, port, ...extra })
+  }
+  const auto = await wait({ stage: 'ip', ipMode: 'auto' })
+  assert.equal(auto.ok, true)
+  assert.equal(auto.ipSource, 'static')
+  assert.equal(auto.readyVia, 'tcp')
+  assert.ok(calls.length > 0 && calls.every(call => call.args[0] === 'list'))
+
+  const toolsOnly = await wait({ stage: 'ip', ipMode: 'tools' })
+  assert.equal(toolsOnly.ok, true)
+  assert.equal(toolsOnly.ipSource, 'tools')
+  assert.equal(toolsOnly.ip, '127.0.0.2')
+  assert.equal(toolsOnly.readyVia, 'tools')
+  assert.ok(calls.some(call => call.args[0] === 'checkToolsState'))
+  assert.ok(calls.some(call => call.args[0] === 'getGuestIPAddress'))
+
+  const installed = await wait({ stage: 'tools', ipMode: 'tools' }, { tools: 'installed', ip: '127.0.0.2' })
+  assert.equal(installed.ok, true)
+  assert.equal(installed.readyVia, 'tools')
+  const installedWithoutIp = await wait({ stage: 'tools', ipMode: 'tools' }, { tools: 'installed', ip: 'invalid' })
+  assert.equal(installedWithoutIp.ok, false)
+  assert.equal(installedWithoutIp.reached, 'running')
+  assert.equal(installedWithoutIp.tools, 'installed')
+  assert.equal(installedWithoutIp.waitingFor, 'tools')
+
+  await new Promise(resolve => staticServer.close(resolve))
+  const fallback = await wait({ stage: 'ip', ipMode: 'auto' })
+  assert.equal(fallback.ok, true)
+  assert.equal(fallback.ipSource, 'tools')
+  assert.equal(fallback.ip, '127.0.0.2')
+  assert.ok(calls.some(call => call.args[0] === 'checkToolsState'))
+
+  const staticDown = await wait({ stage: 'ip', ipMode: 'static' })
+  assert.equal(staticDown.ok, false)
+  assert.equal(staticDown.reason, 'timeout')
+  assert.equal(staticDown.ipSource, 'static')
+  assert.equal(staticDown.ip, '127.0.0.1')
+  assert.ok(calls.every(call => call.args[0] === 'list'), 'static mode must not fall back to Tools')
+
+  const portDown = await wait({ stage: 'port', ipMode: 'auto', ip: '127.0.0.2' })
+  assert.equal(portDown.ok, false)
+  assert.equal(portDown.waitingFor, 'port')
+  assert.ok(calls.every(call => call.args[0] === 'list'), 'port discovery must not fall back to Tools')
+  const toolsPort = await wait({ stage: 'port', ipMode: 'tools' })
+  assert.equal(toolsPort.ok, true)
+  assert.equal(toolsPort.ipSource, 'tools')
+  assert.equal(toolsPort.reached, 'port')
+  assert.equal(toolsPort.readyVia, 'tcp')
+
+  const guestViaTools = await wait({ stage: 'guest', ipMode: 'tools' }, { ip: 'invalid' })
+  assert.equal(guestViaTools.ok, true)
+  assert.equal(guestViaTools.reached, 'guest')
+  assert.equal(guestViaTools.readyVia, 'tools')
+  await assert.rejects(inventory.waitReady(vmx, { stage: 'ip', ipMode: 'bogus' }), /Invalid ipMode/)
+  const unbound = new Inventory(opts)
+  await assert.rejects(unbound.waitReady(vmx, { stage: 'guest', ipMode: 'static' }), /Configure staticIps/)
+  state.running = false
+  await assert.rejects(unbound.power(vmx, 'start', { ready: { stage: 'ip', ipMode: 'static' } }), /Configure staticIps/)
+  assert.equal(calls.some(call => call.args[0] === 'start'), false)
+})
+
+test('vmrest NAT forwarding uses fixed validated routes and separates not-sent from unconfirmed', async t => {
+  const { inventory, config } = await setup(t)
+  const sent = []
+  let mode = 'ok'
+  const server = httpServer(async (req, res) => {
+    let text = ''
+    for await (const chunk of req) text += chunk
+    sent.push([req.method, req.url, text, req.headers.authorization, req.headers['content-type']])
+    if (mode === 'drop') return req.socket.destroy()
+    if (mode === '202' || mode === '500' || mode === '400') {
+      res.writeHead(Number(mode))
+      return res.end(mode === '400' ? 'bad request' : '')
+    }
+    if (req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/vnd.vmware.vmw.rest-v1+json' })
+      return res.end(JSON.stringify({ port_forwardings: [
+        { port: 2222, protocol: 'tcp', guest: { ip: '192.168.150.10', port: 22 }, desc: 'ssh lab' },
+        { port: 5353, protocol: 'udp', guest: { ip: '192.168.150.11', port: 53 } },
+      ] }))
+    }
+    if (req.method === 'PUT') {
+      res.writeHead(200, { 'Content-Type': 'application/vnd.vmware.vmw.rest-v1+json' })
+      return res.end(JSON.stringify({ guestIp: '192.168.150.20', guestPort: 2200, desc: 'web ssh' }))
+    }
+    res.writeHead(204)
+    res.end()
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => { if (server.listening) server.close() })
+  const port = server.address().port
+  config.vmrest = { port, username: 'vmtest', credentialRef: 'rest' }
+  const credentials = () => ({ resolve: async ref => ({ value: ref === 'rest' ? 'fixture' : undefined }) })
+  const denied = createOperations({ inventory, config, permissions: { ...permissions, networkAdmin: false }, credentials })
+  await assert.rejects(denied('portforwards', { network: 'vmnet8', natBackend: 'vmrest' }), /permission|networkAdmin/i)
+  assert.equal(sent.length, 0)
+  const execute = createOperations({ inventory, config, permissions, credentials })
+  const list = await execute('portforwards', { network: 'VMnet8', natBackend: 'vmrest' })
+  assert.deepEqual(list, { ok: true, network: 'vmnet8', natBackend: 'vmrest', forwards: [
+    { protocol: 'tcp', hostPort: 2222, guestIp: '192.168.150.10', guestPort: 22, description: 'ssh lab', raw: 'tcp 2222 → 192.168.150.10:22 ssh lab' },
+    { protocol: 'udp', hostPort: 5353, guestIp: '192.168.150.11', guestPort: 53, description: '', raw: 'udp 5353 → 192.168.150.11:53' },
+  ] })
+  const args = { network: 'VMnet8', natBackend: 'vmrest', protocol: 'tcp', hostPort: 2222, guestIp: '192.168.150.20', guestPort: 2200, description: 'web ssh', confirm: true }
+  const saved = await execute('setPortForwarding', args)
+  assert.equal(saved.ok, true)
+  assert.equal(saved.guestIp, args.guestIp)
+  assert.equal(saved.desc, 'web ssh')
+  assert.equal((await execute('deletePortForwarding', args)).ok, true)
+  const auth = 'Basic ' + Buffer.from('vmtest:fixture').toString('base64')
+  assert.ok(sent.every(row => row[3] === auth && row[4] === 'application/vnd.vmware.vmw.rest-v1+json'))
+  assert.deepEqual(sent[0].slice(0, 3), ['GET', '/api/vmnet/vmnet8/portforward', ''])
+  assert.deepEqual(sent[1].slice(0, 3), ['PUT', '/api/vmnet/vmnet8/portforward/tcp/2222', '{"guestIp":"192.168.150.20","guestPort":2200,"desc":"web ssh"}'])
+  assert.deepEqual(sent[2].slice(0, 3), ['DELETE', '/api/vmnet/vmnet8/portforward/tcp/2222', ''])
+
+  const count = sent.length
+  for (const [action, patch] of [
+    ['setPortForwarding', { protocol: 'icmp' }], ['deletePortForwarding', { protocol: 'sctp' }],
+    ['setPortForwarding', { hostPort: 0 }], ['setPortForwarding', { guestPort: 65536 }],
+    ['setPortForwarding', { guestIp: 'host.example' }], ['setPortForwarding', { guestIp: '192.168.150.20\n' }],
+    ['setPortForwarding', { description: 'line\r\nbreak' }], ['portforwards', { network: 'vmnet8/../../api' }],
+    ['setPortForwarding', { guestPort: 0, protocol: 'icmp' }],
+  ]) await assert.rejects(execute(action, { ...args, ...patch }))
+  assert.equal(sent.length, count, 'invalid forwarding requests never reach vmrest')
+
+  mode = '500'
+  const serverError = await execute('setPortForwarding', args)
+  assert.equal(serverError.ok, false)
+  assert.equal(serverError.reason, 'unconfirmed')
+  assert.equal(serverError.code, 'HTTP_500')
+  assert.equal(serverError.sent, undefined)
+  mode = '202'
+  const accepted = await execute('setPortForwarding', args)
+  assert.equal(accepted.ok, false)
+  assert.equal(accepted.reason, 'unconfirmed')
+  assert.equal(accepted.code, 'HTTP_202')
+  mode = 'drop'
+  const dropped = await execute('setPortForwarding', args)
+  assert.equal(dropped.ok, false)
+  assert.equal(dropped.reason, 'unconfirmed')
+  assert.ok(dropped.code)
+  mode = '400'
+  await assert.rejects(execute('setPortForwarding', args), /HTTP 400$/)
+  mode = 'ok'
+  await new Promise(resolve => server.close(resolve))
+  const offline = await execute('setPortForwarding', args)
+  assert.equal(offline.ok, false)
+  assert.equal(offline.reason, 'not-sent')
+  assert.equal(offline.sent, false)
+  assert.equal(offline.code, 'ECONNREFUSED')
+  await assert.rejects(execute('portforwards', { network: 'vmnet8', natBackend: 'vmrest' }), /Cannot connect to local vmrest/)
+})
+
+test('missing-disk backup review archives only on explicit migration and keeps archives non-restorable', async t => {
+  const { vmx, folder, inventory, config, run, state } = await setup(t)
+  await writeFile(path.join(folder, 'base.vmdk'), 'base-fixture')
+  const scratch = path.join(folder, 'scratch.vmdk')
+  const backup = sample + '\nscsi0:1.present = "TRUE"\nscsi0:1.fileName = "scratch.vmdk"\n'
+  await writeFile(vmx, backup)
+  await writeFile(scratch, 'scratch-fixture')
+  const standard = vmx + '.dsh-vm-control.bak'
+  await writeFile(standard, backup)
+  config.schedules = [{ vm: vmx, kind: 'backup', intervalMinutes: 2, keep: 1 }]
+  const start = 100000
+  const tick = createScheduler({ inventory, config, permissions: { schedule: true, retention: true } })
+  await tick(start)
+  const [first] = (await run('schedules')).schedules.backup.items
+  assert.ok(first?.id)
+  const filesBefore = (await run('inspectBackups'))
+  assert.equal(filesBefore.ok, true)
+  assert.deepEqual(filesBefore.backups.map(row => row.status), ['valid', 'valid'])
+  const scheduledFile = filesBefore.backups[1].file
+  assert.equal(path.basename(scheduledFile), first.id + '.bak')
+
+  await rm(scratch)
+  const readOnly = createOperations({ inventory, config, permissions: {} })
+  const pending = await readOnly('inspectBackups', { vm: vmx })
+  assert.equal(pending.ok, true)
+  assert.equal(pending.archived, 0)
+  assert.deepEqual(pending.archivePaths, [])
+  assert.equal(pending.backups.length, 2)
+  for (const row of pending.backups) {
+    assert.equal(row.status, 'missing-disks')
+    assert.deepEqual(row.missingDisks, ['scratch.vmdk'])
+    assert.equal(row.invalidated, false)
+    assert.equal(row.restorable, false)
+    assert.equal(row.archive, undefined)
+  }
+  assert.ok(await readFile(scheduledFile))
+
+  const noRestore = createOperations({ inventory, config, permissions: { ...permissions, restore: false } })
+  await assert.rejects(noRestore('migrateBackups', { vm: vmx, confirm: true }), /permission|restore/i)
+  await assert.rejects(run('migrateBackups', { confirm: false }), /confirm/i)
+  state.running = true
+  await assert.rejects(run('migrateBackups'), /powered off|verified by vmrun/i)
+  state.running = false
+  assert.ok(await readFile(standard), 'rejected migration must not rename the default backup')
+  assert.ok(await readFile(scheduledFile), 'rejected migration must not rename the scheduled backup')
+
+  const migrated = await run('migrateBackups')
+  assert.equal(migrated.ok, true)
+  assert.equal(migrated.archived, 2)
+  assert.equal(migrated.archivePaths.length, 2)
+  assert.equal(migrated.backups.length, 2)
+  for (const row of migrated.backups) {
+    assert.equal(row.status, 'invalidated')
+    assert.equal(row.invalidated, true)
+    assert.equal(row.restorable, false)
+    assert.deepEqual(row.missingDisks, ['scratch.vmdk'])
+    assert.deepEqual(await readFile(row.archive), Buffer.from(backup))
+  }
+  assert.match(path.basename(migrated.archivePaths[0]), /^box\.vmx\.dsh-vm-control\.bak\.\d{13}-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.invalid$/)
+  assert.equal(migrated.archivePaths[1], scheduledFile + '.invalid')
+  await assert.rejects(readFile(standard))
+  await assert.rejects(readFile(scheduledFile))
+
+  const revisited = await run('inspectBackups')
+  assert.equal(revisited.ok, true)
+  assert.equal(revisited.archived, 0)
+  assert.deepEqual(revisited.archivePaths, [])
+  assert.deepEqual(revisited.backups.map(row => [row.backupId, row.status, row.invalidated, row.restorable, row.archive]),
+    migrated.backups.map(row => [row.backupId, row.status, row.invalidated, row.restorable, row.archive]))
+  assert.equal((await run('migrateBackups')).archived, 0)
+  await assert.rejects(run('restoreBackup'), /missing disk|invalidated/i)
+  await assert.rejects(run('restoreBackup', { backupId: first.id }), /missing disk|invalidated/i)
+
+  await writeFile(scratch, 'replacement-fixture')
+  const recreated = await run('inspectBackups')
+  for (const row of recreated.backups) {
+    assert.equal(row.status, 'invalidated')
+    assert.equal(row.invalidated, true)
+    assert.equal(row.restorable, false)
+    assert.deepEqual(row.missingDisks, [])
+  }
+  await assert.rejects(run('restoreBackup', { backupId: first.id }), /invalidated/)
+  await assert.rejects(backupInfo(vmx, true, migrated.archivePaths[0]), /invalidated/)
+  assert.equal(await readFile(scratch, 'utf8'), 'replacement-fixture')
+
+  await tick(start + 120000)
+  let items = (await run('schedules')).schedules.backup.items
+  assert.equal(items.length, 2)
+  assert.equal(items[1].id, first.id)
+  assert.equal(items[1].invalidated, true)
+  assert.equal(items[0].invalidated, undefined)
+  assert.ok(await readFile(scheduledFile + '.invalid'))
+  const second = items[0]
+  const secondFile = path.join(path.dirname(scheduledFile), second.id + '.bak')
+  assert.ok(await readFile(secondFile))
+  await tick(start + 240000)
+  items = (await run('schedules')).schedules.backup.items
+  assert.equal(items.length, 2)
+  assert.equal(items[1].id, first.id)
+  assert.equal(items[1].invalidated, true)
+  assert.notEqual(items[0].id, second.id)
+  await assert.rejects(readFile(secondFile))
+  assert.ok(await readFile(path.join(path.dirname(scheduledFile), items[0].id + '.bak')))
+  assert.equal(await readFile(scheduledFile + '.invalid', 'utf8'), backup)
+  const latest = await run('inspectBackups')
+  assert.equal(latest.ok, true)
+  const oldScheduled = latest.backups.find(row => row.backupId === first.id)
+  assert.equal(oldScheduled.status, 'invalidated')
+  assert.equal(oldScheduled.restorable, false)
+  assert.ok(latest.backups.some(row => row.status === 'valid' && row.restorable === true))
+})
+
+test('deleteDisk invalidates default and scheduled backups while newer scheduled copies keep their own retention slots', async t => {
+  const { vmx, folder, inventory, config, run } = await setup(t)
+  await writeFile(path.join(folder, 'base.vmdk'), 'base-fixture')
+  const args = { device: 'scsi0:1', diskName: 'data.vmdk', diskAdapter: 'lsilogic', capacityGB: 1 }
+  const create = () => changeDisk(inventory, vmx, 'createDisk', args, {}, 'fixture', async (_, argv) => {
+    assert.deepEqual(argv.slice(0, -1), ['-c', '-s', '1GB', '-a', 'lsilogic', '-t', '0'])
+    await writeFile(argv.at(-1), 'data-disk-fixture')
+    return { code: 0 }
+  })
+  const created = await create()
+  assert.equal(created.file, path.join(folder, 'data.vmdk'))
+  assert.equal(await readFile(created.file, 'utf8'), 'data-disk-fixture')
+  await writeFile(path.join(folder, 'box.vmsd'), 'snapshot0.displayName = "base"\nsnapshot0.disk0.fileName = "base.vmdk"')
+  config.schedules = [{ vm: vmx, kind: 'backup', intervalMinutes: 2, keep: 1 }]
+  const start = Date.now()
+  const tick = createScheduler({ inventory, config, permissions: { schedule: true, retention: true } })
+  await tick(start)
+  const [first] = (await run('schedules')).schedules.backup.items
+  assert.ok(first?.id)
+  const standard = vmx + '.dsh-vm-control.bak'
+  const before = await run('inspectBackups')
+  const scheduled = before.backups.find(row => row.backupId === first.id)
+  assert.ok(scheduled)
+  assert.equal(scheduled.status, 'valid')
+  assert.equal(scheduled.restorable, true)
+
+  const removed = await run('deleteDisk', args)
+  assert.equal(removed.ok, true)
+  assert.equal(removed.deleted, true)
+  assert.equal(removed.backupStatus, 'invalidated')
+  assert.equal(removed.backups.length, 2)
+  const [defaultArchive, scheduledArchive] = removed.backups
+  assert.equal(defaultArchive.archive, removed.backupPath)
+  assert.match(path.basename(defaultArchive.archive), /^box\.vmx\.dsh-vm-control\.bak\.\d{13}-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.invalid$/)
+  assert.equal(scheduledArchive.archive, scheduled.file + '.invalid')
+  for (const row of removed.backups) {
+    assert.equal(row.status, 'invalidated')
+    assert.equal(row.invalidated, true)
+    assert.equal(row.restorable, false)
+    assert.deepEqual(row.missingDisks, ['data.vmdk'])
+    assert.match(await readFile(row.archive, 'utf8'), /data\.vmdk/)
+  }
+  await assert.rejects(readFile(created.file))
+  await assert.rejects(readFile(standard))
+  await assert.rejects(readFile(scheduled.file))
+  assert.ok(await readFile(scheduledArchive.archive))
+
+  const reviewed = await run('inspectBackups')
+  assert.equal(reviewed.ok, true)
+  assert.equal(reviewed.archived, 0)
+  assert.equal(reviewed.backups.length, 2)
+  for (const row of reviewed.backups) {
+    assert.equal(row.status, 'invalidated')
+    assert.equal(row.restorable, false)
+    assert.deepEqual(row.missingDisks, ['data.vmdk'])
+  }
+  await assert.rejects(run('restoreBackup'), /missing disk|invalidated/i)
+  await assert.rejects(run('restoreBackup', { backupId: first.id }), /missing disk|invalidated/i)
+
+  // Recreating the same pathname does not silently re-enable the old copies.
+  assert.equal((await create()).ok, true)
+  assert.equal(await readFile(created.file, 'utf8'), 'data-disk-fixture')
+  const again = await run('inspectBackups')
+  for (const archive of [defaultArchive.archive, scheduledArchive.archive]) {
+    const row = again.backups.find(item => item.archive === archive)
+    assert.equal(row.status, 'invalidated')
+    assert.equal(row.invalidated, true)
+    assert.equal(row.restorable, false)
+    assert.deepEqual(row.missingDisks, [])
+  }
+  assert.equal(again.backups.find(row => row.archive === undefined)?.status, 'valid')
+  await assert.rejects(run('restoreBackup', { backupId: first.id }), /invalidated/)
+  await assert.rejects(backupInfo(vmx, true, defaultArchive.archive), /invalidated/)
+
+  const oldBytes = await readFile(scheduledArchive.archive, 'utf8')
+  await tick(start + 120000)
+  let items = (await run('schedules')).schedules.backup.items
+  assert.equal(items.length, 2)
+  assert.equal(items[0].invalidated, undefined)
+  assert.equal(items[1].id, first.id)
+  assert.equal(items[1].invalidated, true)
+  const second = items[0]
+  const secondFile = path.join(path.dirname(scheduled.file), second.id + '.bak')
+  assert.ok(await readFile(secondFile))
+  await tick(start + 240000)
+  items = (await run('schedules')).schedules.backup.items
+  assert.equal(items.length, 2)
+  assert.equal(items[1].id, first.id)
+  assert.equal(items[1].invalidated, true)
+  assert.notEqual(items[0].id, second.id)
+  await assert.rejects(readFile(secondFile))
+  assert.ok(await readFile(path.join(path.dirname(scheduled.file), items[0].id + '.bak')))
+  assert.equal(await readFile(scheduledArchive.archive, 'utf8'), oldBytes)
+  const after = await run('inspectBackups')
+  assert.equal(after.archived, 0)
+  assert.equal(after.backups.find(row => row.archive === scheduledArchive.archive).invalidated, true)
+  assert.ok(after.backups.some(row => row.status === 'valid' && row.restorable === true))
 })

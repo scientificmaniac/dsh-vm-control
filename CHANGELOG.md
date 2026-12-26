@@ -4,6 +4,26 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-26
+
+This update is released as 1.4.0 with source, tests and documentation synchronized.
+
+### Added
+
+- `wait-ready` gains `ipMode` (`auto` / `tools` / `static`) and a `guest` stage, with explicit per-stage static-address, TCP probing and VMware Tools fallback rules. During cold boot, Tools reporting installed with a valid IP can now also satisfy Tools-based waits.
+- Read-only `networkSettings` and `bridgeAdapters` queries plus `configureNetwork` and `setBridgeBinding` writes, all gated by the new default-off `networkConfig` permission. Single-DHCP-range edits are validated, backed up before writing and verified by read-back; uncertain outcomes return `unconfirmed`.
+- `inspectBackups` for read-only review and `migrateBackups` for explicit archiving of old missing-disk backups. `deleteDisk` now also archives scheduled copies referencing the deleted disk as `.invalid`, and scheduled retention no longer counts invalid copies as usable slots.
+- A local `vmrest` NAT-forwarding backend (`natBackend:"vmrest"`, requiring `networkAdmin`). Writes distinguish `not-sent` from an `unconfirmed` request that may already have taken effect.
+
+### Changed
+
+- Synchronize the Chinese and English READMEs, security notes, release notes and gap research report with the 61 extended actions, 25 permission keys, readiness behavior, real read-only validation results and the network-write boundaries that have not yet been verified on real hardware.
+- Expand the regression suite to 114 offline checks passed (plus 5 SSH-vault source checks skipped by environment), adding automated coverage for the `ipMode` / `guest` loopback matrix, vmrest NAT write classification, missing-disk backup migration and disk-deletion archive handling.
+
+### Fixed
+
+- `inspectBackups` and `migrateBackups` now keep listing `.invalid` copies after archiving, marked `invalidated:true` and `restorable:false`. Previously a renamed default or scheduled backup disappeared from the next review. `deleteDisk` reports only the path newly archived by that deletion as `backupPath`, so an older archive cannot stand in for it. Archiving preserves the original bytes and never becomes restorable again merely because a disk is recreated under the same name.
+
 ## [1.3.0] - 2026-12-26
 
 - Handle stale VMX locks, GBK text, complete disk detach, missing disk checks, restricted host metrics, NAT errors and static IP readiness.

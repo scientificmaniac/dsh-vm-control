@@ -35,11 +35,23 @@ window.__ModuleLoader__.load({
         diskRisk: '请先备份磁盘，并确认没有快照、链接克隆或其他虚拟机共用此盘。中断操作可能损坏数据。',
         diskDeleteRisk: '永久删除此磁盘及全部数据。请先备份并确认没有其他虚拟机共用此盘。',
         missingDisks: '无法恢复，缺少磁盘',
+        invalidBackup: '旧备份引用了已删除的磁盘，已归档，仅供查看。请勿手动还原。',
+        archiveFailed: '磁盘已删除，但旧备份归档失败。请核对备份中的磁盘引用，勿重复删盘。',
+        recordCleanupFailed: '磁盘已删除，归属记录清理失败。',
+        networkNotSent: '未能连接本机 vmrest，写入请求未发出。请检查服务、端口及 TLS 配置。',
+        toolsDelayed: 'VMware Tools 尚未就绪。冷启动时可延长超时，或配置静态 IP 后选择端口探测。',
+        ipDelayed: 'VMware Tools 已运行，尚未获取 IP。请检查客户机网络或延长超时。',
+        portDelayed: 'TCP 端口尚不可达。请核对目标地址、端口和客户机服务。',
         vmxBackup: 'VMX 备份',
         previewBackup: '查看差异',
         schedulePolicy: '每 {minutes} 分钟 · 保留 {keep} 份',
         scheduleDisabled: '未启用定时任务',
-        staticReady: '使用配置的静态 IP 探测端口，不检查 Tools 状态',
+        staticReady: '优先探测静态 IP 的 TCP 端口。auto 模式下，ip 和 guest 还可通过 Tools 确认。',
+        netConfigRisk: '此操作需要管理员权限，可能中断宿主或虚拟机网络。桥接开关作用于所选物理网卡的 VMware 桥接协议。',
+        migrateHint: '检查本虚拟机的默认和定时备份，将缺盘副本改名为 .invalid，保留原文并阻止还原。',
+        toggleBridge: '切换桥接协议',
+        editNetwork: '修改网络配置',
+        invalidated: '已失效',
         natWarning: '仅适用于 NAT 网络。Windows 写入可能需要管理员权限，请确认 NAT 服务已运行且端口可用。',
         confirmAction: '确认对以上目标执行此操作？',
         readonlyVm: '只读',
@@ -255,11 +267,23 @@ window.__ModuleLoader__.load({
         diskRisk: 'Back up the disk and verify no snapshots, linked clones or other VMs use it. Interrupting maintenance can damage data.',
         diskDeleteRisk: 'Permanently erases the disk and all data. Back it up and verify no other VM shares this disk.',
         missingDisks: 'Restore blocked by missing disks',
+        invalidBackup: 'This backup references a deleted disk. The archive is for inspection only. Do not restore it manually.',
+        archiveFailed: 'Disk deleted. Archiving the old backup failed. Check its disk references before use.',
+        recordCleanupFailed: 'Disk deleted. The ownership record could not be removed.',
+        networkNotSent: 'Could not connect to local vmrest. No write was sent. Check the service, port and TLS settings.',
+        toolsDelayed: 'VMware Tools is still unavailable. Allow more time for a cold boot or configure a static IP and probe a port.',
+        ipDelayed: 'VMware Tools is running but no IP is available. Check guest networking or allow more time.',
+        portDelayed: 'TCP port unavailable. Check the address, port and guest service.',
         vmxBackup: 'VMX backups',
         previewBackup: 'Compare',
         schedulePolicy: 'Every {minutes} min · Keep {keep}',
         scheduleDisabled: 'Schedule disabled',
-        staticReady: 'Probing configured IP without a Tools check',
+        staticReady: 'Probe static TCP first. In auto mode, ip and guest can also use Tools.',
+        netConfigRisk: 'Administrator access required. This may interrupt connectivity. Bridge changes affect the VMware protocol on the selected physical adapter.',
+        migrateHint: 'Check default and scheduled backups for this VM. Rename missing-disk copies to .invalid, retaining their contents and blocking restore.',
+        toggleBridge: 'Toggle bridge protocol',
+        editNetwork: 'Edit network settings',
+        invalidated: 'Invalidated',
         natWarning: 'NAT networks only. Windows may require administrator rights. Check NAT service and port availability.',
         confirmAction: 'Apply this action to the targets above?',
         readonlyVm: 'Read only',
@@ -1333,7 +1357,7 @@ window.__ModuleLoader__.load({
                   const result = await call('wait-ready', { id: entry.id, stage: 'port', port: Number(form.port) }, t)
                   setBusy(false)
                   if (!result.ok || !result.value.ok) {
-                    setError(result.error ?? (result.value.reason + ' · ' + result.value.reached))
+                    setError(result.error ?? [result.value.reason, result.value.reached, readinessHint(result.value, t)].filter(Boolean).join(' · '))
                     return
                   }
                   setForm(current => ({ ...current, host: result.value.ip }))
@@ -1372,23 +1396,40 @@ window.__ModuleLoader__.load({
       }))
     }
 
+    function readinessHint(value, t) {
+      if (value.waitingFor === 'tools') return t('toolsDelayed')
+      if (value.waitingFor === 'ip') return t('ipDelayed')
+      if (value.waitingFor === 'port') return t('portDelayed')
+      return ''
+    }
+
     function OperationResult({ action, value, choose }) {
       const t = useT()
       const lines = (items, render) => h('div', { style: { ...S.card, maxHeight: 320, overflow: 'auto', overflowWrap: 'anywhere' } },
         items.length ? items.map((row, i) => h('div', { key: i, style: S.row }, render(row))) : t('noItems'))
       if (action === 'history') return h(Trend, { value })
+      if (action === 'networkSettings') return h('div', { style: S.card },
+        lines(Object.entries(value.settings), ([key, v]) => key + ' · ' + v),
+        h('button', { type: 'button', style: S.button, onClick: () => choose('configureNetwork', value.settings) }, t('editNetwork')))
+      if (value.adapters) return lines(value.adapters, row => h('div', { style: S.row },
+        h('span', null, row.name, ' · ', row.adapterId, ' · ', String(row.enabled)),
+        h('button', { type: 'button', style: S.miniButton, onClick: () => choose('setBridgeBinding', { adapterId: row.adapterId, enabled: !row.enabled }) }, t('toggleBridge'))))
+      if (action === 'inspectBackups' || action === 'migrateBackups') return h('div', { style: S.card },
+        lines(value.backups, row => [row.status, row.archive || row.file || row.source, row.missingDisks?.join(', '), row.error].filter(Boolean).join(' · ')),
+        action === 'inspectBackups' && value.backups.some(row => row.status === 'missing-disks') &&
+          h('button', { type: 'button', style: S.button, onClick: () => choose('migrateBackups') }, t('migrateHint')))
       if (value.schedules) return h('div', { style: S.card }, ...Object.entries(value.schedules).map(([kind, job]) =>
         h('div', { key: kind },
           h('strong', null, t(kind === 'backup' ? 'vmxBackup' : 'snapshots')),
           h('div', { style: S.hint }, job.enabled ? t('schedulePolicy', { minutes: job.intervalMinutes, keep: job.keep ?? '∞' }) : t('scheduleDisabled')),
           lines(job.items, item => h('div', { style: S.row },
-            h('span', null, new Date(item.at).toLocaleString(), ' · ', item.id),
+            h('span', null, new Date(item.at).toLocaleString(), ' · ', item.id, item.invalidated && ' · ' + t('invalidated')),
             kind === 'backup' && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('backup', { backupId: item.id }) }, t('previewBackup')))))))
       if (value.bindings) return lines(value.bindings, row => h('div', { style: S.row },
         h('span', null, row.mac + ' → ' + row.ip),
         h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deleteDhcpBinding', { network: value.network, mac: row.mac }) }, t('remove'))))
       if (action === 'wait-ready') return h('div', { style: value.ok ? S.okText : S.error },
-        [value.reason, value.reached + ' / ' + value.stage, value.tools, value.ip, value.ipSource, value.port, value.elapsedMs + ' ms'].filter(Boolean).join(' · '))
+        [value.reason, value.reached + ' / ' + value.stage, value.readyVia, value.tools, value.ip, value.ipSource, value.port, value.elapsedMs + ' ms', readinessHint(value, t)].filter(Boolean).join(' · '))
       if (action === 'storage') return h('div', { style: S.card },
         h('div', { style: S.chips }, ...['totalBytes', 'diskBytes', 'snapshotBytes', 'freeBytes'].map(key =>
           h(Chip, { key, label: t(key), value: value[key] === 0 ? '0 B' : formatBytes(value[key]) }))),
@@ -1401,13 +1442,19 @@ window.__ModuleLoader__.load({
         h('span', null, row.name, ' · ', row.original || row.trashId, ' ', row.deletedAt),
         !row.invalid && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('restore', { trashId: row.trashId }) }, t('recover'))))
       if (value.forwards) return lines(value.forwards, row => h('div', { style: S.row },
-        h('span', null, row.raw), row.protocol && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deletePortForwarding', { protocol: row.protocol, hostPort: row.hostPort, network: value.network }) }, t('remove'))))
+        h('span', null, row.raw), row.protocol && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deletePortForwarding', { protocol: row.protocol, hostPort: row.hostPort, network: value.network, natBackend: value.natBackend }) }, t('remove'))))
       if (action === 'backup') return value.available ? h('div', { style: S.card },
         h('span', { style: { overflowWrap: 'anywhere' } }, value.file + ' · ' + new Date(value.modified).toLocaleString()),
         lines(value.diff, row => row.key + ' · ' + (row.current ?? '—') + ' → ' + (row.backup ?? '—')),
-        value.missingDisks?.length ? h('div', { style: S.error }, t('missingDisks'), ' · ', value.missingDisks.join(', '))
-          : h('button', { type: 'button', style: S.button, onClick: () => choose('restoreBackup', value.backupId ? { backupId: value.backupId } : {}) }, t('recover'))) : h('span', null, t('noItems'))
-      if (value.reason === 'unconfirmed') return h('div', { style: S.error }, t('uncertain'), ' ', value.vmx || value.file)
+        value.invalidated && h('div', { style: S.error }, t('invalidBackup')),
+        value.missingDisks?.length > 0 && h('div', { style: S.error }, t('missingDisks'), ' · ', value.missingDisks.join(', ')),
+        value.restorable !== false && !value.missingDisks?.length && h('button', { type: 'button', style: S.button, onClick: () => choose('restoreBackup', value.backupId ? { backupId: value.backupId } : {}) }, t('recover'))) : h('span', null, t('noItems'))
+      if (action === 'deleteDisk' && value.deleted) return h('div', { style: { ...S.card, overflowWrap: 'anywhere' } },
+        h('div', { style: S.okText }, t('remove'), ' ✓ ', value.file),
+        value.backupStatus && h('div', { style: S.error }, t(value.backupStatus === 'invalidated' ? 'invalidBackup' : 'archiveFailed'), ' ', value.backupPath),
+        value.recordCleanupFailed && h('div', { style: S.error }, t('recordCleanupFailed')))
+      if (value.reason === 'not-sent') return h('div', { style: S.error }, t('networkNotSent'), ' ', value.network, ' · ', value.code)
+      if (value.reason === 'unconfirmed') return h('div', { style: S.error }, t('uncertain'), ' ', value.vmx || value.file || value.network || value.adapterId, ' ', value.code, ' ', value.backupPath)
       return h('pre', { style: { margin: 0, color: value.ok === false ? C.bad : C.text, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 300, overflow: 'auto' } },
         value.output || value.value || JSON.stringify(value, null, 2))
     }
@@ -1430,12 +1477,15 @@ window.__ModuleLoader__.load({
         setValues(fields)
         setResult(null)
       }
-      const denied = spec.scope && (!state.permissions[spec.scope] || vm?.readOnly)
-      const commands = [spec.command]
-      const staticReady = spec.key === 'wait-ready' && values.stage === 'port' && vm?.staticIp
-      if (spec.key === 'wait-ready' && values.stage !== 'running' && !staticReady) {
+      const viaRest = values.natBackend === 'vmrest'
+      const denied = viaRest && !state.permissions.networkAdmin ? 'networkAdmin'
+        : spec.scope && (!state.permissions[spec.scope] || vm?.readOnly) ? spec.scope : null
+      const commands = viaRest ? [] : [spec.command]
+      const stage = values.stage || 'ip'
+      const staticReady = spec.key === 'wait-ready' && ['port', 'ip', 'guest'].includes(stage) && values.ipMode !== 'tools' && vm?.staticIp
+      if (spec.key === 'wait-ready' && stage !== 'running' && !staticReady) {
         commands.push('checkToolsState')
-        if (values.stage !== 'tools') commands.push('getGuestIPAddress')
+        if (stage === 'ip' || stage === 'port') commands.push('getGuestIPAddress')
       }
       const missing = commands.find(c => c && (!state.vmrun.found || (state.vmrun.capabilitiesKnown && !state.vmrun.capabilities.includes(c))))
         || (['networkEditor', 'diskMaintenance'].includes(spec.key) && !state.platformTools.includes(spec.key) && spec.key)
@@ -1443,7 +1493,10 @@ window.__ModuleLoader__.load({
       const input = field => {
         const value = values[field.key] ?? field.default ?? ''
         const props = { value: String(value), disabled: busy, required: !field.optional, style: S.input,
-          onChange: e => setValues({ ...values, [field.key]: e.target.value }) }
+          onChange: e => {
+            if (spec.key === 'configureNetwork' && field.key === 'network') setValues({ network: e.target.value })
+            else setValues({ ...values, [field.key]: e.target.value })
+          } }
         const choices = field.type === 'boolean' ? ['true', 'false'] : field.enum
         return h(Field, { key: field.key, label: field.label + (field.optional ? '' : ' *') },
           choices ? h('select', props, h('option', { value: '' }, '—'), ...choices.map(v => h('option', { key: v, value: v }, v)))
@@ -1460,7 +1513,10 @@ window.__ModuleLoader__.load({
           body[field.key] = field.type === 'integer' ? Number(v) : field.type === 'boolean' ? String(v) === 'true'
             : field.type === 'array' ? v.split(/\r?\n/) : v
         }
-        if (spec.confirm && !window.confirm([spec.title, vm?.name ?? body.network ?? body.trashId, body.hostPath ?? body.destination, body.networkType, body.mac, body.guestIp, body.hostPort, body.backupId, body.device, body.diskName, body.capacityGB && body.capacityGB + ' GB', spec.key === 'deleteDisk' && t('diskDeleteRisk'), t('confirmAction')].filter(Boolean).join('\n'))) return
+        const details = spec.scope === 'networkConfig'
+          ? spec.inputs.filter(f => body[f.key] !== undefined).map(f => f.label + ' · ' + body[f.key])
+          : [vm?.name ?? body.network ?? body.trashId, body.hostPath ?? body.destination, body.networkType, body.mac, body.natBackend, body.protocol, body.guestIp, body.hostPort, body.guestPort, body.backupId, body.device, body.diskName, body.capacityGB && body.capacityGB + ' GB']
+        if (spec.confirm && !window.confirm([spec.title, ...details, spec.key === 'deleteDisk' && t('diskDeleteRisk'), spec.key === 'migrateBackups' && t('migrateHint'), t('confirmAction')].filter(Boolean).join('\n'))) return
         const handle = new AbortController()
         controller.current = handle
         setBusy(true)
@@ -1481,12 +1537,14 @@ window.__ModuleLoader__.load({
         spec.key === 'diskMaintenance' && h('div', { style: S.error }, t('diskRisk')),
         spec.key === 'deleteDisk' && h('div', { style: S.error }, t('diskDeleteRisk')),
         spec.scope === 'network' && h('div', { style: S.error }, t('natWarning')),
+        spec.scope === 'networkConfig' && spec.confirm && h('div', { style: S.error }, t('netConfigRisk')),
+        spec.key === 'migrateBackups' && h('div', { style: S.hint }, t('migrateHint')),
         staticReady && h('div', null, t('staticReady'), ' · ', staticReady),
         spec.inputs.length > 0 && h('div', { style: S.fields }, ...spec.inputs.map(input)),
         h('div', { style: S.row },
           h('button', { type: 'submit', style: { ...S.button, ...S.primary }, disabled: busy || !!denied || !!missing }, busy ? t('busy') : spec.title),
           busy && h('button', { type: 'button', style: S.button, onClick: () => controller.current.abort() }, t('cancel')),
-          denied && h('span', { style: S.hint }, vm?.readOnly ? t('readonlyVm') : t('permDenied', { scope: spec.scope })),
+          denied && h('span', { style: S.hint }, vm?.readOnly ? t('readonlyVm') : t('permDenied', { scope: denied })),
           missing && h('span', { style: S.badgeBad }, t('unavailable') + ' · ' + missing)),
         result && (result.ok ? h(OperationResult, { action: spec.key, value: result.value, choose })
           : h('div', { style: S.error }, result.error)))

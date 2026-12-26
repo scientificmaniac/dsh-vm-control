@@ -362,7 +362,10 @@ export function apply(ctx, config = {}) {
       + 'Prefer gui=false: a GUI start is much slower (vmrun waits for the window), keeps a desktop session and is not needed for '
       + 'scripted work; open the VMware window separately if someone needs to watch the screen. '
       + 'When the result is unconfirmed, the command was still issued — read the state with action=status instead of resending it. '
-      + 'Use wait-ready to wait for stage running, tools, ip or port (TCP, default 22), or pass stage on start. '
+      + 'Use wait-ready to wait for stage running, tools, guest, ip or port (TCP, default 22), or pass stage on start. '
+      + 'Use guest for Tools or a reachable configured static TCP endpoint. tools strictly checks Tools. '
+      + 'ipMode auto probes staticIps on the chosen port before Tools for ip/guest. Use tools or static to force a source. '
+      + 'On timeout check waitingFor. Cold boots may need more time for Tools to start. '
       + 'Readiness has its own timeoutMs (readyTimeoutMs after start). Power changes require permissions.power.',
     parameters: {
       type: 'object',
@@ -378,7 +381,7 @@ export function apply(ctx, config = {}) {
           description: 'start powers on (and resumes a suspended VM), stop powers off, suspend writes a suspend image, '
             + 'pause/unpause freezes and unfreezes without touching disk, reset restarts, status only reports.',
         },
-        stage: extraProperties.stage, port: extraProperties.port, intervalMs: extraProperties.intervalMs,
+        stage: extraProperties.stage, port: extraProperties.port, ipMode: extraProperties.ipMode, intervalMs: extraProperties.intervalMs,
         readyTimeoutMs: extraProperties.timeoutMs,
         mode: {
           type: 'string',
@@ -411,7 +414,7 @@ export function apply(ctx, config = {}) {
         gui: args.gui === true,
         timeoutMs: Number.isFinite(args.timeoutMs) ? args.timeoutMs : defaultTimeoutMs,
         signal: exec.signal,
-        ready: args.stage ? { stage: args.stage, port: args.port, intervalMs: args.intervalMs, timeoutMs: args.readyTimeoutMs } : undefined,
+        ready: args.stage ? { stage: args.stage, port: args.port, ipMode: args.ipMode, intervalMs: args.intervalMs, timeoutMs: args.readyTimeoutMs } : undefined,
         passwordFor: resolveVmPassword,
       })
       recordOutcome(outcome.ready ?? outcome)
@@ -520,7 +523,10 @@ export function apply(ctx, config = {}) {
       + 'action=register adds a vmx that lives outside the search roots; unregister drops the entry only; delete removes the VM '
       + '(trash by default, purge with files only when permissions.delete is enabled AND confirm=true). '
       + 'Extended actions use vm except host networking, trash, restore and audit. Changes require confirm=true and separate scopes. '
-      + 'Guest actions use preconfigured credentials. Never send passwords. ' + actionHelp,
+      + 'Guest actions use preconfigured credentials. Never send passwords. '
+      + 'Use natBackend=vmrest with networkAdmin for NAT via an authorized local service. Check networkSettings or bridgeAdapters before Windows network changes. '
+      + 'setBridgeBinding controls the VMware bridge protocol on one physical adapter. Inspect backups before migrateBackups archives missing-disk copies. '
+      + 'For vmrest writes, not-sent means no request was sent. For unconfirmed, verify the network before retrying. ' + actionHelp,
     parameters: {
       type: 'object',
       additionalProperties: false,

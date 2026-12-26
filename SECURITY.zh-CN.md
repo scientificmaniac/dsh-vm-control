@@ -37,7 +37,11 @@
 
 ## 危险操作
 
-保护 `dataDir` 下的受管磁盘记录和定时备份。VMX 可能含敏感配置。`diskDelete` 会永久删除文件，务必确认没有清单外或共享磁盘引用。`schedule` 启用后即可自动执行，`retention` 另行控制清理。不要向不可信本机进程提供 vmrest 凭据。只绑定可信静态 IP，端口可达不能证明虚拟机身份。
+- **受管盘与失效备份**：归属记录在 `dataDir/managed-disks`，不在虚拟机目录。`diskDelete` 会永久删除磁盘文件，务必确认没有清单外、共享或链接克隆引用；插件只能校验自己的记录与已知快照。`deleteDisk` 会把引用已删盘的默认 `.bak` 和定时副本改名为 `.invalid`，这是防误恢复的隔离，**不是安全擦除或脱敏**：副本仍可能含敏感 VMX 配置，保留策略不会删除归档，确认无用后需由可信管理员妥善清理。归档失败时盘已删除，不得盲目重试。`inspectBackups` 只读；`migrateBackups` 需 `restore` 与确认，仅归档索引内引用缺失盘的旧副本，不删除 `.invalid`。
+- **定时任务**：启用 `schedule` 即允许到期任务无人值守执行；`retention` 另行控制成功后清理本任务索引内的旧记录，不递归删除子快照。备份只复制关机态 VMX 文本，不保护 VMDK 数据。`.invalid` 归档不计入有效保留名额，也不会被自动清理。请保护 `dataDir` 及其备份、归档和日志所在卷的访问权限。
+- **vmrest**：仅当 `networkAdmin` 开启且已配置 `username` 与 `credentialRef` 时，才向固定的本机回环地址发起请求，不跟随调用方提供的 URL。默认 HTTP 会用 Basic 认证明文承载秘密，只应对可信本机服务启用；需要传输保护时设 `tls:true` 并保证证书受信任。写入在未建立连接时返回 `not-sent`；已连接后断开、超时、HTTP 202 或 5xx 都会返回 `unconfirmed`，请求可能已生效，重试前须核对端口转发、网络或 DHCP 保留记录。
+- **Windows 宿主网络写入**：`networkConfig` 默认关闭，`networkSettings` / `bridgeAdapters` 查询同样受该作用域与全局只读限制。`configureNetwork` 需管理员权限及 `vmrun` 同目录的 `vnetlib64.exe`，在 `dataDir/network-backups` 保存原始 VMware 网络配置副本并核对写入前后状态；备份副本可能含敏感拓扑信息，请限制读取。写操作可能中断宿主或虚拟机网络。只有反向操作经回读确认才返回 `rolled-back`；超时、取消或无法确认时为 `unconfirmed`，不会盲目重试或回滚。`setBridgeBinding` 只修改选定物理网卡的 VMware 桥接绑定，回读不一致时同样为 `unconfirmed`，应先人工核对连通性。不要把不可信输入当管理员脚本或网卡标识传入。
+- **静态可达性**：只绑定可信静态 IP；TCP 端口可达只证明该地址上的端口接受连接，不能证明客户机身份或 Tools 健康。非管理员不能完成的网络写入不会因权限说明而降级执行。
 
 - 删除有三种语义，默认是「移到回收站」；连磁盘一起删除需要 `permissions.delete: true` **且** `confirm: true`。
 - 移动整个虚拟机目录前会检查目录里是否还有别的 `.vmx`，有则拒绝，避免把别人的虚拟机一起带走。

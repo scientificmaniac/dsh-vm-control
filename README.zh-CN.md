@@ -144,6 +144,12 @@ dsh plugin --profile desktop install .
 
 **安全**：口令只出现在提交给 dsh-ssh-vault 的那一次请求里，本插件不落盘、不写日志、也不回读保险库；不会把虚拟机的加密口令当作 SSH 口令复用。
 
+## 故障判断和备份处理
+
+- 本机 vmrest 写操作未能建立连接时返回 `ok:false`、`reason:"not-sent"`、`sent:false`（例如 `code:"ECONNREFUSED"`），先检查服务、端口和 TLS；HTTP 4xx 按错误返回。连接后断连、超时、收到 HTTP 202 或 5xx 时返回 `unconfirmed`，请求可能已经生效，重试前先核对网络、端口转发或 DHCP 保留记录。
+- `wait-ready` 先看 `ok`、`reached`，超时再用 `waitingFor` 排查。配置 `staticIps` 后不同阶段行为不同：`port` 在 `auto` / `static` 下只测静态地址，不回退 Tools；`ip` / `guest` 的 `auto` 才会在静态探测失败后回退 Tools；`tools` 始终不探测静态 TCP。详见下方就绪矩阵。冷启动可增加 `timeoutMs`，随开机等待则增加 `readyTimeoutMs`。
+- `deleteDisk` 成功后会检查默认 `.bak` 与该 VM 的**定时备份**：引用已删盘的副本改名为带时间戳和唯一编号的 `.invalid` 归档，返回 `backupStatus:"invalidated"` 和 `backupPath`；没有新可用备份时仍可只读预览最近的失效副本。即便后来创建同名盘，插件也拒绝恢复这些归档。若返回 `archive-failed`，磁盘已删除，请检查残留备份，避免再次删盘。旧版遗留的缺盘备份不会自动消失，先用 `inspectBackups` 预览，确认后用 `migrateBackups confirm=true` 归档；不要手工还原，彻底清理仍需自行决定。
+
 ## 1.3 新增操作
 
 设置页可在单台虚拟机的「更多操作」中管理磁盘、定时记录和备份。以下示例使用虚构的 Ubuntu 路径，权限按需单独开启。
@@ -156,8 +162,19 @@ dsh plugin --profile desktop install .
 ~~~
 
 - **建盘**需要 `permissions.disk`。关机后用 `vmware-vdiskmanager` 新建单文件稀疏 VMDK，备份配置后挂到空槽。`capacityGB` 取 1 至 65536，`diskAdapter` 默认 lsilogic，另支持 buslogic、ide。请按 VMware 版本和控制器选择。新盘尚未分区或格式化。
-- **卸载**需要 `devices`，清理整个槽位并保留文件。**永久删除**需要独立的 `diskDelete`。`deleteDisk` 要求原槽位 `device`、原文件名 `diskName` 和 `confirm:true`，可直接卸载并删盘，也可处理刚卸载的盘。只接受本插件在这台 VM 创建且身份一致的盘。先自行确认没有其他目录、未登记虚拟机或链接克隆引用。备份恢复会拦截缺失的 VMDK。
-- **静态地址**按绝对路径绑定。端口等待先验证运行状态，再直接探测配置的 IP。返回 `ipSource=static` 仅说明该地址端口可达。`tools` 和 `ip` 阶段仍独立验证 VMware Tools。SSH 导入优先使用手填地址，其次用静态地址。
+- **卸载**需要 `devices`，清理整个槽位并保留文件。**永久删除**需要独立的 `diskDelete`。`deleteDisk` 要求原槽位 `device`、原文件名 `diskName` 和 `confirm:true`，可直接卸载并删盘，也可处理刚卸载的盘。只接受本插件在这台 VM 创建且身份一致的盘，归属记录保存在 `dataDir/managed-disks`，不放进虚拟机目录。先自行确认没有其他目录、未登记虚拟机或链接克隆引用。备份恢复会拦截缺失的 VMDK。
+- **删盘后的备份**：删除前写下的默认 `.bak`、以及仍引用该盘的定时副本会归档为 `.invalid`，内容原样保留但插件拒绝恢复。`inspectBackups` 只读列出默认备份和定时副本（含 `missingDisks`、`invalidated`、`restorable`），不改文件，不受 `restore` 限制；`migrateBackups confirm=true` 需要 `restore`，仅归档引用了缺失盘的旧副本，不删除任何 `.invalid` 文件。归档不是安全擦除，副本可能仍含敏感配置，确认无用后请自行妥善清理。
+- **静态地址与就绪阶段**：`staticIps` 按绝对 VMX 路径绑定，`stage` 支持 `running`、`tools`、`ip`、`port`、`guest`。默认 `ipMode:auto`；`tools` 只经 VMware Tools，`static` 要求已绑定静态地址且只认该地址。只有 `ip`、`port`、`guest` 使用地址。
+
+| 阶段 | `ipMode:auto`（默认） | `ipMode:tools` | `ipMode:static` |
+| --- | --- | --- | --- |
+| `running` | VM 运行即可 | 同左 | 同左 |
+| `tools` | Tools 运行中，或报告已安装且能返回有效客户机 IP；从不探测静态 TCP | 同左 | 同左 |
+| `ip` | 有静态绑定先探测其 TCP；不通再回退 Tools 获取有效 IP | 忽略静态绑定，经 Tools 获取 IP | 要求静态绑定，仅静态 TCP 可达才通过，不回退 |
+| `port` | 有静态绑定只探测静态 TCP，不查 Tools、不回退；无绑定时用 Tools IP 连接端口 | 忽略静态绑定，用 Tools IP 连接端口 | 要求静态绑定，仅静态 TCP 可达才通过，不回退 |
+| `guest` | 有静态绑定先探测其 TCP；不通再回退 Tools（运行中，或已安装且有有效 IP） | 仅经 Tools | 要求静态绑定，仅静态 TCP 可达才通过，不回退 |
+
+  TCP 探测使用指定的 `port`（默认 22）。`ipSource=static` / `readyVia=tcp` 只说明配置地址端口可达，不证明客户机身份或 Tools 健康；Tools 冷启动较慢时可增加预算，或按需使用 `staticIps + stage=port`。超时判断以 `ok`、`reached` 为准：例如 `stage=port` 经 Tools 拿到 IP 但端口不通时，可能同时出现 `reached:"ip"`、`waitingFor:"port"`，`readyVia` 仍为上次成功的手段 `tools`。单独的 `wait-ready` 配 `ipMode:static` 却未绑定地址会在探测时报错，`start` 则会在开机前拒绝。SSH 导入优先使用手填地址，其次用静态地址。
 
 ~~~yaml
 config:
@@ -172,9 +189,9 @@ config:
     - { vm: 'E:\Virtual Machines\Ubuntu\Ubuntu.vmx', kind: snapshot, intervalMinutes: 720, keep: 3 }
 ~~~
 
-启用 `schedule` 后插件启动即检查到期任务，以后每分钟检查一次。首次会立即执行。`backup` 仅在关机后复制 VMX，磁盘数据需另行备份。`snapshot` 还需同名权限。仅当显式开启 `retention` 且设置 `keep`，才会在成功创建后按数量清理本任务记录的旧项目。不会递归删除子快照。未开启清理时请留意磁盘空间。数据保存在 `dataDir/scheduled`。`schedules` 列出编号，`backup` 和 `restoreBackup` 可传 `backupId`，省略时使用上次编辑前的 .bak。还原需要 `restore`。
+启用 `schedule` 后插件启动即检查到期任务，以后每分钟检查一次。首次会立即执行。`backup` 仅在关机后复制 VMX，磁盘数据需另行备份。`snapshot` 还需同名权限。仅当显式开启 `retention` 且设置 `keep`，才会在成功创建后按数量清理本任务记录的旧项目。不会递归删除子快照。未开启清理时请留意磁盘空间。数据保存在 `dataDir/scheduled`。`schedules` 列出编号，`backup` 和 `restoreBackup` 可传 `backupId`，省略时使用上次编辑前的 .bak。还原需要 `restore`。若定时备份引用了缺失磁盘而被归档为 `.invalid`，它不再算有效备份、不占 `keep` 名额，也不会被保留策略自动删除。
 
-**虚拟网络**可选用宿主已配置的 VMware REST 服务。在 Loader 的 `config` 下设置 `vmrest: { port: 8697, username: vmadmin, credentialRef: vmrest-login }` 并开启 `permissions.networkAdmin`。仅访问本机 127.0.0.1，默认 HTTP，`tls: true` 使用 HTTPS 并验证证书。仅在信任本机服务时启用。插件不会启动服务或自动提权。
+**虚拟网络（vmrest）**可选用宿主已配置的 VMware REST 服务。在 Loader 的 `config` 下设置 `vmrest: { port: 8697, username: vmadmin, credentialRef: vmrest-login }` 并开启 `permissions.networkAdmin`。仅访问本机 127.0.0.1，默认 HTTP，`tls: true` 使用 HTTPS 并验证证书。默认 HTTP 会用 Basic 认证明文承载凭据，仅在信任本机服务时启用。插件不会启动服务或自动提权。
 
 | 动作 | 参数 |
 | --- | --- |
@@ -182,7 +199,20 @@ config:
 | `dhcpBindings` | `network` |
 | `setDhcpBinding` / `deleteDhcpBinding` | `network`、`mac`，设置时还需 `guestIp` |
 
-写入仍需 `confirm:true`。指定子网、网关、DHCP 地址池或桥接网卡请用 `networkEditor`。NAT 转发仍走 vmrun，Windows 拒绝时检查管理员权限、NAT 服务和端口占用。`guestWrite` 还支持 `CreateTempfileInGuest`，单独的 `download` 可调用 `downloadPhotonVM` 下载到新目录。
+写入仍需 `confirm:true`。`portforwards`、`setPortForwarding`、`deletePortForwarding` 默认仍经 vmrun；同时传入 `natBackend:"vmrest"` 时改走已配置的本地 REST 服务，也需要 `networkAdmin`，不需要 `network` 权限。写入结果按上文区分 `not-sent` 与 `unconfirmed`。VMware Workstation 管理员侧操作失败时，检查管理员权限、NAT 服务和端口占用。
+
+**Windows 宿主网络配置（不依赖 vmrest）**　Windows 上还可读取并调整 VMware Workstation 的宿主虚拟网络。以下动作全部受 `networkConfig` 控制且默认关闭，全局 `readOnly: true` 时也不可用；包括两个只读查询。非 Windows 平台会明确拒绝。
+
+| 动作 | 参数 | 行为 |
+| --- | --- | --- |
+| `networkSettings` | `network` | 只读解析该 VMnet 的 VMware 配置与 `DHCP` / NAT 范围，返回 `settings` |
+| `bridgeAdapters` | 无 | 只读列出物理网卡 GUID、名称及 `vmware_bridge` 绑定状态 `enabled` |
+| `configureNetwork` | `network`、`confirm:true`，可选 `subnet`、`mask`、`hostIp`、`gateway`、`dhcpStart`、`dhcpEnd` | 调整单个 DHCP 地址范围的 NAT / hostOnly 配置。没有变化时直接返回 `changed:false`；有变化才要求管理员权限并写入 |
+| `setBridgeBinding` | `adapterId`（物理网卡 GUID）、`enabled`、`confirm:true` | 只切换选中物理网卡上的 VMware 桥接协议绑定，读回核对，返回 `adapters` |
+
+`configureNetwork` 需要 Windows 管理员权限，以及和 `vmrun` 同目录的 `vnetlib64.exe`；非管理员会得到明确错误。写入前在 `dataDir/network-backups/VMnetN-*` 保存原配置文件与 `settings.json`；发现配置在检查后被其他程序改动就拒绝继续。成功后返回 `settings` 与 `backupPath`。明确失败时会尝试反向操作：只有回读确认恢复才返回 `reason:"rolled-back"`；超时、取消或无法确认时返回 `reason:"unconfirmed"`（可能带 `rolledBack:false`、`failedStep`），不会盲目回滚，操作前应确认没有其他 VMware 网络任务。写 VMnet 配置或切换桥接绑定可能中断虚拟机网络或宿主机连接；先用只读动作核对，保留返回的备份目录。`setBridgeBinding` 读回不一致时返回 `ok:false`、`reason:"unconfirmed"`、`adapterId`，须人工核对网卡状态。子网、网关、DHCP 池也可继续在 VMware 原生 `networkEditor` 中调整。
+
+`guestWrite` 还支持 `CreateTempfileInGuest`，单独的 `download` 可调用 `downloadPhotonVM` 下载到新目录。
 
 运行 `npm run test:disk-live` 可在本机临时目录创建独立的无系统虚拟机并测试离线操作，脚本结束时清理。真实在用的 VM 只用 `npm run test:live` 只读检查。
 
@@ -216,20 +246,23 @@ config:
       credentialRef: ubuntu-guest
 ```
 
-| 新权限 | 操作和边界 |
+| 扩展权限 | 操作和边界 |
 | --- | --- |
-| `network` | `setPortForwarding`、`deletePortForwarding` 使用 network、protocol、hostPort，新增时还需 guestIp、guestPort |
-| `hostNetwork` | `networkEditor` 打开 VMware 原生编辑器，子网、DHCP、网关和桥接须在编辑器中应用。可配置 `networkEditorPath` |
-| `restore` | 恢复回收站或 VMX 备份。旧回收站须传同卷新目录 destination。数据目录跨卷时，原盘的 `.dsh-vm-control-trash` 存放文件，插件回收站保存索引。还原 VMX 前另存回退文件 |
+| `network` | 经 vmrun 的 `setPortForwarding`、`deletePortForwarding`：network、protocol、hostPort，新增时还需 guestIp、guestPort |
+| `hostNetwork` | `networkEditor` 打开 VMware 原生编辑器，可在其中应用网络的子网、DHCP、网关与桥接设置。可配置 `networkEditorPath` |
+| `networkAdmin` | 本机 vmrest 的 `createNetwork`、`dhcpBindings`、`setDhcpBinding`、`deleteDhcpBinding`，以及 `natBackend:"vmrest"` 的端口转发。须先配置 `vmrest` 与 `credentialRef` |
+| `networkConfig` | Windows 宿主网络的只读与写入动作：`networkSettings`、`bridgeAdapters`、`configureNetwork`、`setBridgeBinding`。读取网络配置或网卡绑定也需要此权限，写动作还需 `confirm:true` 及系统管理员权限 |
+| `restore` | 恢复回收站或 VMX 备份，以及 `migrateBackups confirm=true`。旧回收站须传同卷新目录 destination；数据目录跨卷时，原盘的 `.dsh-vm-control-trash` 存放文件，插件回收站保存索引。还原 VMX 前另存回退文件 |
 | `clone` | `clone` 需要关机、name 和尚不存在的 destination，可选 full / linked、snapshot、register |
-| `devices`、`capture` | 多网卡、ISO、已有本地 VMDK 挂接与移除、控制器、固件、启动顺序、外设和在线设备。截图单独授权，保存到 dataDir/screenshots |
-| `maintenance`、`disk` | 安装 Tools 或关机升级硬件。安装请求发出后可能仍需客户机交互。离线磁盘维护支持 expand、compact、defrag，可指定 vdiskmanagerPath。先备份并排除共享磁盘和链接克隆 |
-| `guest`、`guestExec`、`guestWrite`、`guestControl` | 分别控制查询、执行程序或脚本、文件操作、终止进程和按键。guestMetrics 用固定脚本按需采集 Linux / Windows 客户机指标，需 guestExec |
-| `transfer`、`shares`、`variables` | 文件传输、新增或更新共享路径限制在 exchangeRoot。变量读写单独授权 |
+| `devices`、`capture` | 多网卡、ISO、已有本地 VMDK 挂接与移除、控制器、固件、启动顺序、外设和在线设备；`media` 卸载需要 `devices`。截图单独授权，保存到 dataDir/screenshots |
+| `maintenance`、`disk`、`diskDelete` | `maintenance` 安装 Tools 或关机升级硬件，安装请求发出后可能仍需客户机交互。`disk` 创建空白盘和离线磁盘维护（expand、compact、defrag）；`diskDelete` 允许永久删除受管盘。先备份并排除共享磁盘和链接克隆 |
+| `schedule`、`retention` | `schedule` 启用定时快照和 VMX 备份，快照任务还需 `snapshot`；`retention` 单独允许定时任务在成功后按 `keep` 清理自身旧记录。两者默认关闭 |
+| `guest`、`guestExec`、`guestWrite`、`guestControl` | 分别控制查询、执行程序或脚本、文件操作、终止进程和按键。`guestMetrics` 用固定脚本按需采集 Linux / Windows 客户机指标，需 `guestExec`；`CreateTempfileInGuest` 需 `guestWrite` |
+| `transfer`、`download`、`shares`、`variables` | `transfer` 执行文件传输，`download` 允许 `downloadPhotonVM` 下载到新目录；新增或更新共享路径限制在 exchangeRoot，变量读写单独授权 |
 
 **凭据与访问**　客户机使用绝对 VMX 路径绑定 DSH 凭据引用。运行期间 `-gu/-gp/-vp` 可能在进程列表短暂可见。只对可信虚拟机启用，避免在脚本、按键或变量中放秘密。顶层 `readOnly: true` 禁止变更，`allowVms` 和 `readOnlyVms` 均为绝对 VMX 路径数组。省略前者表示不限制，空数组表示全部隐藏。
 
-**就绪与统计**　`vm_power` 支持 `action=wait-ready` 或 `start` 携带 stage（running、tools、ip、port）。默认等待 IP 240 秒，每 2500 ms 轮询，端口默认 22。单独等待用 timeoutMs，开机后等待用 readyTimeoutMs。超时或取消后先检查状态再重试。storage 按文件长度统计，快照估算含增量盘，与磁盘大小有重叠。
+**就绪与统计**　`vm_power` 支持 `action=wait-ready` 或 `start` 携带 `stage`（running、tools、ip、port、guest）与 `ipMode`（auto、tools、static）。默认等待 IP 240 秒，每 2500 ms 轮询，端口默认 22。单独等待用 timeoutMs，开机后等待用 readyTimeoutMs；各阶段对静态地址和 Tools 的采用规则见 1.3 的就绪矩阵。超时或取消后先检查状态再重试。storage 按文件长度统计，快照估算含增量盘，与磁盘大小有重叠。
 
 **历史**　默认在 dataDir 保存最近 500 条操作审计和最多 5000 条宿主样本。审计仅含通道、时间、动作、目标、耗时和结果，不记录请求正文。用 `audit: false` 停止审计。默认刷新列表时采样，后台采样可设 `sampleIntervalMs: 30000`，`collectMetrics: false` 停止采样。CPU 和 RSS 阈值默认 `cpuAlert: 90`、`rssAlertMB: 8192`。
 
@@ -268,6 +301,11 @@ config:
 | `permissions` | 见上表 | 基础和扩展权限 |
 | `collectMetrics` | `true` | 是否采集宿主侧 CPU/内存占用 |
 | `logging` | `false` | `true` 或 `{ enabled, dir, maxBytes }`；只控制诊断日志，审计单独配置 |
+| `staticIps` | 未设置 | 绝对 VMX 路径到字面 IP 的映射，供 `wait-ready` 静态探测和 SSH 导入使用；不验证地址归属 |
+| `schedules` | `[]` | 定时任务列表，每项含 `vm`、`kind`（backup / snapshot）、`intervalMinutes`、`keep`。启用 `permissions.schedule` 后生效 |
+| `vmrest` | 未设置 | `{ port, username, credentialRef, tls }`；仅本机 REST，`tls` 默认 `false`，写操作和 DHCP 查询还需 `permissions.networkAdmin` |
+| `audit`、`sampleIntervalMs`、`cpuAlert`、`rssAlertMB` | `true`、未启用后台采样、`90`、`8192` | 审计与宿主采样开关及阈值；`audit:false` 停止审计，`collectMetrics:false` 停止采样 |
+| `readOnly`、`allowVms`、`readOnlyVms` | `false`、未限制、`[]` | 全局只读禁写（含 `networkConfig` 查询）；允许清单和只读 VM 清单均为绝对 VMX 路径数组，空允许清单隐藏全部 |
 
 ## 状态与资源是怎么判断的
 
@@ -311,6 +349,9 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 - macOS 上只有 CPU 与 RSS。Linux 线程与 IO 数据取决于 `/proc` 权限。
 - 改写 VMX 需通过最新的 `vmrun list` 确认关机。挂起、磁盘锁、内存锁或列表不完整都会阻止改写。单独残留的 `.vmx.lck` 不阻止改写，插件不会清除锁。
 - `purge` 删除不可恢复；回收站只是「目录搬走」，不写入系统回收站。
+- `deleteDisk` 归档的 `.bak.invalid` 只是改名并拒绝插件恢复，不是安全擦除；保留策略不会删除这些归档，仍需人工清理。插件只能核验自己的归属记录和已知快照引用，无法发现所有外部或未登记引用。
+- `configureNetwork` / `setBridgeBinding` 是 Windows 宿主网络写操作，需要管理员权限及可用的 VMware `vnetlib64.exe`；其他平台不可用。写操作可能中断网络；超时或返回 `unconfirmed` 时先核对 VMware 网络编辑器与实际连通性再决定是否重试。
+- vmrest 相关动作只连接已配置的本机服务，不负责安装、启动或提权；默认 HTTP。真实建网、修改 DHCP 保留和回滚的最终效果取决于对应 vmrest / VMware 服务。
 - 加密虚拟机的口令只能通过命令行 `-vp` 传给 vmrun（VMware 没有别的通道），因此那个进程存活期间本机进程列表里能看到它。插件只在 VMware 明确要求时才这么做。
 - 只管理本机 VMware 产品；ESXi / vCenter 的 `-T viserver` 形态不在范围内。
 
@@ -333,6 +374,10 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 | `lib/store.js` | `vms.json` 的读写：原子写、串行化、损坏自愈 |
 | `lib/vm-api.js` | 设置接口 `/vm-control/*`（信任栅栏 + 权限二次判定） |
 | `lib/format.js` | 把数据渲染成模型可读的文本 |
+| `lib/readiness.js` | `wait-ready` 状态机：Tools / 静态 IP 探测、端口与 guest 阶段、`ipMode` |
+| `lib/encoding.js`、`lib/disks.js`、`lib/schedules.js` | GBK / 陈旧编码读写；受管盘创建与删除；定时快照、VMX 备份、索引和保留 |
+| `lib/recovery.js` | VMX 备份预览、缺盘检查、失效归档与旧备份迁移；与定时任务共用失效标记 |
+| `lib/vmrest.js`、`lib/windows-network.js` | 本机 vmrest 的 REST 调用与 NAT 后端；Windows Workstation 宿主网络只读查询、`configureNetwork` 写入和桥接绑定 |
 | `lib/i18n.js`、`lib/locales/vm.js` | 中英文案与运行时切换 |
 | `lib/diagnostics.js` | 可开关的错误日志（落盘前抹除 `-vp` 口令） |
 | `test/*.mjs` | 单元、接口、客户端冒烟、只读联调 |
@@ -344,7 +389,8 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 | 环境 | 结果 |
 | --- | --- |
 | Windows 11 · VMware Workstation 17.6（vmrun 1.17.0）· Node 26 | 7 台真实虚拟机：状态、规格、网卡、磁盘、网络表、进程采集全部通过 |
-| Windows 11 · VMware Workstation 17.6（vmrun 1.17.0）· Node 26 · v1.3.0 | 离线回归 110 项通过（5 项 SSH 源码联动因缺同级源码跳过）；在真实 CentOS 7 客户机验证 1、2、3 GB 建盘、冷启动识别整盘、运行中写保护、整槽卸载、永久删盘、缺盘拦截、VMX 备份与恢复、定时快照与保留、静态 IP 探测、残留锁克隆、GBK 读取及运行态采集。vmrest 写宿主网络未真机验证 |
+| Windows 11 · VMware Workstation 17.6（vmrun 1.17.0）· Node 26 · v1.3.0 已发布基线 | 离线回归 110 项通过（5 项 SSH 源码联动因缺同级源码跳过）；在真实 CentOS 7 客户机验证 1、2、3 GB 建盘、冷启动识别整盘、运行中写保护、整槽卸载、永久删盘、缺盘拦截、VMX 备份与恢复、定时快照与保留、静态 IP 探测、残留锁克隆、GBK 读取及运行态采集。当时 vmrest 写宿主网络未真机验证 |
+| 同上 · 已发行 v1.4.0 真实场景复测 | `npm test` **114 项通过**（单元 60、接口 19、客户端冒烟 5、扩展 30），SSH 保险库源码联动 5 项按环境跳过；`npm run check` 通过。新增 4 组正式回归覆盖 `ipMode` / `guest` 回环矩阵、vmrest NAT 写入分类、缺盘备份归档/迁移/保留与同名盘重建，以及 `deleteDisk` 自动归档默认和定时备份。真实 VMware 只读 `networkSettings` 解析 `VMnet1/2/3/8`，`bridgeAdapters` 列出 2 个物理适配器，三次同值 `configureNetwork` 返回 `changed:false`；真实 vmrest 只读验证错误口令 HTTP 401、正确认证查询 NAT 转发与 DHCP 保留为空、停服后端口关闭。当前为非管理员，**未真机执行** `configureNetwork` / `setBridgeBinding` 的实际改动、回滚或提权，也未向真实 vmrest 写入；这些写入与异常分支仅由离线回环桩验证 |
 | dsh-ssh-vault 2.3.0（真实源码，临时保险库） | 口令 / 私钥两种认证的保存、覆盖语义、别名校验、列表脱敏全部通过 |
 | 无 VMware 的机器 | 单元 / 接口 / 客户端测试全部通过；列表与工具给出「找不到 vmrun」的引导 |
 
@@ -391,6 +437,7 @@ node test/live.mjs "E:\Virtual Machines"   # 指定搜索目录
 联调测试**不**会开关机、拍快照或删除任何东西；它验证版探测、真实 `vmrun list`、真实 VMX 解析、网络表与进程占用采集。离线和联调测试分工如下。
 
 - `test/extended.mjs` 覆盖新增动作、权限和异常分支，使用临时目录、模拟 vmrun 和本地 TCP 服务。
+- `test/disk-live.mjs`（`npm run test:disk-live`）在临时目录用真实 `vmware-vdiskmanager` / `vmrun` 驱动一台隔离的无系统测试虚拟机并清理产物；它不是实际客户机测试。
 - `test/unit.mjs` —— 解析、归类、存储、库存语义、权限与 SSH 导入的建议值（把 vmrun 换成假对象）；
 - `test/api.mjs` —— 设置接口的信封、信任栅栏、权限二次判定与路径来源；
 - `test/client-smoke.mjs` —— 在 `node:vm` 里跑 `client.js` 的工厂，检查注册接线与中英文案双向一致；

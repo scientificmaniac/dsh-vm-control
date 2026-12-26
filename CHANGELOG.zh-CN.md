@@ -3,6 +3,26 @@
 本文件记录本插件所有值得注意的改动。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.4.0] - 2026-12-26
+
+本次更新版本为 1.4.0，已同步源码、测试与文档。
+
+### 新增
+
+- `wait-ready` 新增 `ipMode`（`auto` / `tools` / `static`）与 `guest` 阶段，明确静态地址、TCP 探测与 VMware Tools 在各阶段的采用与回退规则；冷启动时 Tools 已报告安装且能返回有效 IP 也可视为可用。
+- `networkSettings`、`bridgeAdapters` 只读查询及 `configureNetwork`、`setBridgeBinding` 写入，均归新的默认关闭权限 `networkConfig`；支持对单个 DHCP 地址范围做校验、写前备份、写入后回读，以及结果未知时返回 `unconfirmed`。
+- `inspectBackups` 只读巡检与 `migrateBackups` 显式归档旧缺盘备份；`deleteDisk` 自动把引用已删盘的默认 `.bak` 和定时副本归档为 `.invalid`，定时保留不再把失效副本计入有效名额。
+- NAT 端口转发新增本地 `vmrest` 后端（`natBackend:"vmrest"`，需 `networkAdmin`）；写操作区分未发出的 `not-sent` 与可能已生效的 `unconfirmed`。
+
+### 变更
+
+- 同步中英文 README、安全说明、发行说明与功能缺口调研，记录 61 个扩展动作、25 个权限键、就绪行为、真实只读验证结果及尚未在真机验证的网络写入边界。
+- 正式回归扩至 114 项离线通过（另有 5 项 SSH 源码联动按环境跳过）；新增 `ipMode` / `guest` 回环矩阵、vmrest NAT 写入分类、缺盘备份迁移与删盘归档的自动化用例。
+
+### 修复
+
+- `inspectBackups` 与 `migrateBackups` 在归档后仍列出 `.invalid` 副本并标记 `invalidated:true`、`restorable:false`；此前备份被改名后再次巡检会漏报默认或定时归档。`deleteDisk` 只把本次新归档的路径作为 `backupPath`，不再让旧归档冒充新归档。归档不删除原字节，也绝不因磁盘同名重建而恢复可恢复状态。
+
 ## [1.3.0] - 2026-12-26
 
 - 修复残留 VMX 锁误判、GBK 乱码、磁盘卸载残留和备份缺盘风险。补充宿主采集降级、NAT 错误提示和静态 IP 端口探测。
