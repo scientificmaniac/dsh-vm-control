@@ -4,6 +4,17 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-26
+
+- Handle stale VMX locks, GBK text, complete disk detach, missing disk checks, restricted host metrics, NAT errors and static IP readiness.
+- Add managed disks, snapshot and VMX backup schedules, retention and local vmrest network and DHCP actions.
+- Exclude internal research reports, local caches and GitHub-only release metadata from the repository and npm package; release verification rejects accidentally packed internal reports.
+
+## [1.2.0] - 2026-12-26
+
+- Added readiness waits, NAT forwarding, recovery, storage reports, clone, guest operations, devices and offline maintenance.
+- Added scoped access, audit, trends, batch actions and spaced VM names in commands.
+
 ## [1.1.1] - 2026-11-18
 
 ### Fixed

@@ -32,7 +32,7 @@ The plugin drives VMware's own `vmrun` (shipped with Workstation / Player / Fusi
 - **`/vm` command** — inspect state, power and snapshot without going through the model.
 - **dsh-ssh-vault integration** — pick a VM and push its address, port, user and auth into the SSH vault in one step; degrades to a copyable command when that plugin is absent. See [the integration section](#dsh-ssh-vault-integration).
 
-It never changes the VM file layout and never converts disks: every action becomes either one `vmrun` command or a targeted rewrite of VMX text.
+The plugin manages local VMware installations. Offline disk maintenance uses VMware Virtual Disk Manager. Disk format conversion is out of scope.
 
 ## Requirements
 
@@ -67,9 +67,9 @@ dsh plugin --profile desktop install .
 | Tool | Purpose | Typical phrasing |
 | --- | --- | --- |
 | `vm_list` | State, spec, live resource use, NICs, path; `vm=` for one VM | "which VMs are running" |
-| `vm_power` | `start` / `stop` / `suspend` / `pause` / `unpause` / `reset` / `status` | "shut CentOS 7 down" |
+| `vm_power` | `start` / `stop` / `suspend` / `pause` / `unpause` / `reset` / `status` / `wait-ready` | "shut CentOS 7 down" |
 | `vm_snapshot` | `list` / `create` / `revert` / `delete` | "snapshot Ubuntu before the upgrade" |
-| `vm_config` | `list` / `show` / `set` / `networks` / `ssh` / `register` / `unregister` / `delete` | "give Kali 4 vCPUs" |
+| `vm_config` | `list` / `show` / `set` / `networks` / `ssh` / `register` / `unregister` / `delete` plus the extended actions below | "give Kali 4 vCPUs" |
 
 Conventions:
 
@@ -140,16 +140,45 @@ So an absent sibling locks nothing: power, snapshots, parameters and deletion be
 
 **Security**: the password appears only in the single request to dsh-ssh-vault; this plugin does not persist it, log it, or read the vault back, and it never reuses the VM encryption password as an SSH password.
 
+## New in 1.3
+
+- `/vm Ubuntu createDisk {"device":"scsi0:1","diskName":"data.vmdk","capacityGB":1,"confirm":true}` uses the `disk` permission and vdiskmanager to create an unformatted, single-file sparse VMDK. Choose a free controller slot. `media detach` clears its keys and preserves the file. Permanent `deleteDisk` requires `diskDelete`, the original device, exact filename and confirmation. Only disks created here qualify. Verify external sharing and back up first. Missing disks block VMX restoration.
+- Set `staticIps` to a map of absolute VMX paths to IP addresses. `wait-ready port 22` verifies the VM is running before probing that address directly. A TCP connection does not verify guest identity or Tools readiness.
+- Set `permissions.schedule` and configure `schedules` with objects containing an absolute VMX path in `vm`, `kind` (snapshot or backup), `intervalMinutes` and optional `keep`. The first check runs at startup, then every minute. Snapshot jobs also need `permissions.snapshot`. Backup jobs copy only powered-off VMX files. Explicitly enable `permissions.retention` to prune recorded items down to `keep` after success. `schedules` lists IDs for `backup` and `restoreBackup` using `backupId`. See the [configuration example](README.zh-CN.md#13-新增操作).
+- With an existing trusted local vmrest service, set `permissions.networkAdmin` and `vmrest` with `username`, `credentialRef`, optional `port` (8697) and `tls` (false). Only 127.0.0.1 is used. `createNetwork` accepts `network` and `networkType` (nat or hostOnly). `dhcpBindings`, `setDhcpBinding` and `deleteDhcpBinding` use the network, MAC for changes and guestIp for assignment. Use the native editor for subnet, bridge and DHCP pool changes.
+- `CreateTempfileInGuest` needs `guestWrite`. `downloadPhotonVM` requires `download` and a new directory. Run `npm run test:disk-live` for an isolated, temporary offline Workstation VM test.
+
+## Extended operations in 1.2
+
+Use **More actions** on a VM or the host panel for NAT, trash and audit. Search, filter and group VMs, then confirm batch start, soft stop or snapshots. Run `/vm help` for the action and parameter list. Extended actions share names across `vm_config`, POST routes and commands. Changes require `confirm: true`.
+
+```text
+/vm "Kali Linux" wait-ready port 22
+/vm Ubuntu storage
+/vm Ubuntu backup
+/vm networks
+/vm portforwards VMnet8
+/vm trash
+```
+
+Use `vm_power` with `action=wait-ready` or pass `stage` on start. Stages are running, tools, ip and port. Default polling is 2500 ms for up to 240 s. Set timeoutMs or readyTimeoutMs after start. Check the VM before retrying an unconfirmed action.
+
+New permissions default to false. Enable only the ones needed under `permissions`. The scopes are `network` (NAT), `hostNetwork` (launch the native editor and apply changes there), `restore`, `clone`, `devices`, `capture`, `maintenance`, `disk`, `shares`, `variables`, `guest`, `guestExec`, `guestWrite`, `guestControl` and `transfer`. Set top-level `readOnly`, `allowVms` or `readOnlyVms` for VM access. Both lists use absolute VMX paths. An empty allowlist hides all VMs.
+
+Map absolute VMX paths to `{ username, credentialRef }` under `guestCredentials`. Guest operations need running VMware Tools. Guest credentials may be visible in the process list. Configure a dedicated `exchangeRoot` for new shares and transfers. Screenshots go to dataDir/screenshots. Back up disks before maintenance and avoid linked or shared disks. Old trash entries need a new destination directory on the same volume. Cross-volume trash stores files under `.dsh-vm-control-trash` alongside the original VM folder.
+
+Default retention is 500 audit events and 5000 host samples. Set `audit: false` or `collectMetrics: false` to disable these independently. List refreshes collect samples. Optional background sampling uses `sampleIntervalMs` of at least 5000. `cpuAlert` defaults to 90 and `rssAlertMB` to 8192. Storage uses file lengths and snapshot estimates include delta disks.
+
 ## Permissions
 
-All four scopes live under `permissions` in the Loader config. Only the most destructive one is off by default:
+The base permissions are listed below. Every new scope defaults to off.
 
 | Scope | Default | Covers |
 | --- | --- | --- |
 | `power` | `true` | start, stop, suspend, pause, unpause, reset |
 | `snapshot` | `true` | create / revert / delete snapshots (listing is always allowed) |
 | `config` | `true` | VMX rewrites, register / unregister |
-| `delete` | **`false`** | `purge` only (files included); "drop entry" and "move to trash" are not gated |
+| `delete` | **`false`** | All three `delete` modes. `unregister` uses `config`. |
 
 A disabled capability is refused **twice**: once in the tool layer and once in the settings API. Gating only one of them would leave the other as a bypass. The refusal message says it is a plugin configuration, not a VMware rejection.
 
@@ -172,9 +201,9 @@ A disabled capability is refused **twice**: once in the tool layer and once in t
 | `vmType` | `auto` | `ws` / `player` / `fusion` / `auto` (auto tries each) |
 | `vmrunTimeoutMs` | `90000` | Default timeout per vmrun call |
 | `timeoutMs` | per action | Total budget for a whole power call (vmrun plus confirmation); GUI starts default to 60 s |
-| `permissions` | see above | Four capability switches |
+| `permissions` | see above | Base and extended capabilities |
 | `collectMetrics` | `true` | Sample host-side CPU/memory use |
-| `logging` | `false` | `true` or `{ enabled, dir, maxBytes }`; off means nothing is written |
+| `logging` | `false` | `true` or `{ enabled, dir, maxBytes }`; controls diagnostics independently of audit history |
 
 ## How state and resources are determined
 
@@ -183,7 +212,7 @@ This decides whether the numbers on screen can be trusted:
 - **Running state comes from `vmrun list`.** It also counts paused VMs as running, so "paused" is remembered by the plugin (written after a `pause`). A VM paused from the VMware window shows as running — a known difference that has no command-line equivalent.
 - **Leftover `.vmx.lck` directories are not evidence.** VMware does not clean them up after a crash or a hard power-off; an earlier implementation trusted them and reported seven powered-off VMs as running. The file heuristic is now only used when `vmrun list` fails.
 - **Suspended** is detected by the `.vmss` image: a suspend is a power-off plus a memory image, so `vmrun list` omits it. Note that VMware names it `<name>-<hash>.vmss` (for example `CentOS 7-b846c30e.vmss`); the hash is generated by VMware and never written into the vmx, so the folder is scanned by prefix rather than by building a fixed file name.
-- **Resource use comes from host processes.** Each running VM has a `vmware-vmx` process whose command line names the vmx it serves, so the process → VM mapping is exact. Windows gets CPU %, working set, private bytes, threads and IO from one PowerShell call; macOS/Linux fall back to `ps` with CPU and RSS only (no equivalent exists there, and missing fields stay empty instead of being invented).
+- **Resource use comes from host processes.** Each running VM has a `vmware-vmx` process whose command line names the vmx it serves, so the process → VM mapping is exact. Windows gets CPU %, working set, private bytes, threads and IO from one PowerShell call; macOS and Linux use `ps` for CPU and RSS. Linux can also use `/proc` for threads and IO rates.
 - **Network layout comes from the VMX**: connection type (nat / bridged / hostonly / custom), virtual network (`vnet` on 17.x, `networkName` on older builds), device model and MAC. The in-guest IP needs VMware Tools and is fetched on demand only.
 - **Sampling failures never hide the list**: the columns go empty with a reason and the VMs stay manageable.
 
@@ -215,8 +244,8 @@ The settings page's "Error log" is off by default; when enabled, tool and API fa
 ## Known limitations
 
 - VMs paused from the VMware window appear as running.
-- macOS / Linux expose only CPU and RSS — no IO breakdown or thread count.
-- VMX rewrites require the VM to be powered off (VMware writes the same file); suspended is allowed with a warning that the suspend image may mismatch the new hardware.
+- macOS exposes CPU and RSS. Linux thread and IO metrics depend on access to `/proc`.
+- VMX rewrites require a fresh, complete running list and a powered-off VM. Suspend images and disk or memory locks block changes. Residual `.vmx.lck` directories are left untouched.
 - `purge` is irreversible; the trash only moves the folder and does not use the OS recycle bin.
 - An encrypted VM's password can only reach vmrun on its command line (`-vp`) — VMware offers no other channel — so it is visible in the local process list for that process's lifetime. The plugin only does this when VMware asks for it.
 - Only local VMware products are managed; ESXi / vCenter (`-T viserver`) is out of scope.
@@ -224,7 +253,7 @@ The settings page's "Error log" is off by default; when enabled, tool and API fa
 ## Security
 
 - The settings API lives under `/vm-control/` and goes through the host's `connection.requestRejection` (Host/Origin checks plus browser authentication), the same gate as the built-in `/api`.
-- Except for `register`, every action first resolves the id against the inventory; **no request-body path is ever used** to read, write or spawn. `register` requires an absolute path, a `.vmx` suffix and an existing file.
+- VM actions resolve an allowed inventory item. Clone, restore, media and transfer paths have specific validation. See [Security](SECURITY.md).
 - "Open folder" only opens paths the plugin computed itself (VM folder, trash, log folder) and ignores caller-supplied paths.
 
 ## Project layout
@@ -251,6 +280,7 @@ The layering rule is simple: a new action puts **argument assembly in `vmrun.js`
 | Environment | Result |
 | --- | --- |
 | Windows 11 · VMware Workstation 17.6 (vmrun 1.17.0) · Node 26 | 7 real VMs: state, spec, NICs, disks, host network table and process sampling all pass |
+| Windows 11 · VMware Workstation 17.6 (vmrun 1.17.0) · Node 26 · v1.3.0 | 110 offline checks passed (5 SSH-vault source checks skipped without the sibling source). A real CentOS 7 guest verified 1/2/3 GB disks, cold-boot recognition, write protection while running, full-slot detach, permanent deletion, missing-disk guards, VMX backup/restore, scheduled snapshots and retention, static-IP probing, cloning past a stale lock, GBK reads and live metrics. Host-network writes through vmrest were not exercised on real hardware |
 | dsh-ssh-vault 2.3.0 (real source, temp vault) | Password and key auth saves, overwrite semantics, alias validation and masked listing all pass |
 | A machine without VMware | Unit / API / client tests pass; the list and tools explain what to install |
 
@@ -266,7 +296,7 @@ npm run release    # check → tests → pack → artifact verification
 npm run pack:dist  # pack without tests (offline packaging)
 ```
 
-`npm run release` writes `dist/dsh-vm-control-<version>.tgz` and `SHA256SUMS.txt`, then asserts the tarball contains `index.js`, `client.js`, `lib/**`, `cordis.patch.yml`, `dsh-market-entry.yml`, `README*` and `LICENSE`, and that `test/`, `node_modules` and `.github` stayed out.
+`npm run release` writes `dist/dsh-vm-control-<version>.tgz` and `SHA256SUMS.txt`, then asserts the tarball contains `index.js`, `client.js`, `lib/**`, `cordis.patch.yml`, `dsh-market-entry.yml`, `README*` and `LICENSE`, and that `test/`, `scripts/`, `RELEASE_NOTES/`, `node_modules`, `.github`, `.npm-cache/` and internal research reports stayed out.
 
 **Cutting a release**
 
@@ -294,8 +324,9 @@ node test/live.mjs                         # read-only live run against the loca
 node test/live.mjs "E:\Virtual Machines"   # explicit search root
 ```
 
-The live test never powers, snapshots or deletes anything; it verifies version detection, the real `vmrun list`, real VMX parsing, the host network table and process sampling. The four files divide as follows:
+The live test never powers, snapshots or deletes anything; it verifies version detection, the real `vmrun list`, real VMX parsing, the host network table and process sampling. The test suites cover the following areas.
 
+- `test/extended.mjs` covers extended actions, permission checks, failures, temporary VM files and a loopback TCP service.
 - `test/unit.mjs` — parsing, classification, storage, inventory semantics, permissions and the SSH import suggestions (with vmrun replaced by a fake);
 - `test/api.mjs` — the settings API envelope, trust gate, second permission check and path sourcing;
 - `test/client-smoke.mjs` — runs the `client.js` factory inside `node:vm` and checks the registration wiring plus zh/en dictionary parity;

@@ -186,9 +186,11 @@ if (listing.status !== 0) {
   for (const entry of required) {
     if (!entries.includes(entry)) fail(`发行包里缺少 ${entry}`)
   }
-  const forbidden = entries.filter((entry) => /^package\/(test|node_modules|\.github|\.git|dist)\//.test(entry) || entry.endsWith('.tgz'))
+  const forbidden = entries.filter((entry) => /^package\/(test|node_modules|\.github|\.git|dist|\.npm-cache|RELEASE_NOTES|scripts)\//.test(entry)
+    || entry.endsWith('.tgz')
+    || /(?:功能缺口调研|调研报告)/.test(entry))
   if (forbidden.length > 0) fail(`发行包里不该出现：${forbidden.slice(0, 5).join(', ')}`)
-  if (problems.length === 0) ok(`${entries.length} 个条目，必需文件齐全且没有测试/构建残留`)
+  if (problems.length === 0) ok(`${entries.length} 个条目，必需文件齐全且没有测试/构建残留、缓存或内部调研报告`)
 }
 
 if (problems.length > 0) {

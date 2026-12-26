@@ -4,6 +4,12 @@ node_modules/
 dist/
 *.tgz
 
+# 本机 npm 缓存与内部调研报告：不进入版本库或发行产物
+.npm-cache/
+*功能缺口调研*.md
+*调研报告*.md
+RELEASE_NOTES/*.local.md
+
 # 凭据与本地环境：绝不进版本库
 .npmrc
 .env

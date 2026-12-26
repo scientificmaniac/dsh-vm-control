@@ -14,7 +14,8 @@ It does **not** try to defend against: a local administrator, an attacker who al
 
 - Routes live under `/vm-control/` and accept POST only.
 - Every request first passes the host's `connection.requestRejection` (Host/Origin checks plus browser authentication). When that service is absent (non-web setups) the request is allowed through and the host's own auth layer is the backstop — the same trade-off as the built-in `/api`.
-- Except for `register`, action ids are resolved against the inventory: **no request-body path** is ever used to read, write or spawn.
+- VM targets resolve against the allowed inventory. Restore and clone require new directories. Transfers and new share paths are restricted to exchangeRoot. Only authorize trusted paths and guests.
+- Guest credentials are resolved from configured DSH references. The local process list can expose `-gu/-gp`. Keep secrets out of scripts, keystrokes and variable values. Default audit records include VM paths and outcomes. Use `audit: false` to disable them.
 - `register` requires an absolute path, a `.vmx` suffix and an existing file; directories and other extensions are rejected.
 - "Open folder" only opens paths the plugin computed itself (VM folder, trash, log folder).
 - Permissions are enforced a second time here, so a capability disabled in `permissions` cannot be reached by bypassing the tool layer.
@@ -36,9 +37,11 @@ It does **not** try to defend against: a local administrator, an attacker who al
 
 ## Destructive operations
 
+Protect the managed disk records and scheduled VMX copies under `dataDir`. VMX files can contain sensitive configuration. Verify external references before granting `diskDelete`. Schedules run unattended, with cleanup separately gated by `retention`. Trust the local vmrest listener before granting access to credentials. Static IP reachability cannot establish guest identity.
+
 - Deletion has three semantics; the default moves the folder to the plugin trash. Deleting files requires `permissions.delete: true` **and** `confirm: true`.
 - Before moving a VM folder the plugin checks for other `.vmx` files inside it and refuses, so nobody's second VM gets carried along.
-- Before rewriting a VMX the original is backed up to `<vmx>.dsh-vm-control.bak`; rewrites happen only while the VM is powered off (or suspended, with a warning).
+- VMX edits require a verified powered-off VM without a suspend image. The original is backed up to `<vmx>.dsh-vm-control.bak`.
 - Power actions check the current state first, so "stopping an already stopped VM" does not happen. `hard` cuts power immediately, like pulling the plug, and can corrupt the guest filesystem.
 
 ## Reporting

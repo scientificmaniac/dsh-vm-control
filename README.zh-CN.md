@@ -32,7 +32,7 @@
 - **对话里的 `/vm` 命令** —— 不经过模型直接看状态、开关机、拍快照。
 - **与 dsh-ssh-vault 的联动** —— 选中虚拟机后一键把地址、端口、账号与认证方式导入 SSH 保险库；对方未安装时降级为可复制的命令。见[联动说明](#与-dsh-ssh-vault-的联动)。
 
-它**不会**改变虚拟机的文件布局，也不做磁盘格式转换：所有动作最终都落成一条 `vmrun` 命令，或对 VMX 文本的定点改写。
+插件管理本地 VMware 虚拟机。磁盘维护使用 VMware 自带的 `vmware-vdiskmanager`，不做磁盘格式转换。
 
 ## 环境要求
 
@@ -69,9 +69,9 @@ dsh plugin --profile desktop install .
 | 工具 | 作用 | 典型说法 |
 | --- | --- | --- |
 | `vm_list` | 列出虚拟机：状态、规格、实时占用、网卡、路径；`vm=` 给单台详情 | 「现在有哪些虚拟机在跑」 |
-| `vm_power` | `start` / `stop` / `suspend` / `pause` / `unpause` / `reset` / `status` | 「把 CentOS 7 关掉」 |
+| `vm_power` | `start` / `stop` / `suspend` / `pause` / `unpause` / `reset` / `status` / `wait-ready` | 「把 CentOS 7 关掉」 |
 | `vm_snapshot` | `list` / `create` / `revert` / `delete` | 「给 Ubuntu 拍一个升级前的快照」 |
-| `vm_config` | `list` / `show` / `set` / `networks` / `ssh` / `register` / `unregister` / `delete` | 「把 Kali 的 CPU 调到 4 核」 |
+| `vm_config` | `list` / `show` / `set` / `networks` / `ssh` / `register` / `unregister` / `delete` 及下方扩展动作 | 「把 Kali 的 CPU 调到 4 核」 |
 
 约定：
 
@@ -94,7 +94,7 @@ dsh plugin --profile desktop install .
 /vm Kali Linux delete confirm   移到回收站（需要 permissions.delete）
 ```
 
-命令名用 `vm` 而不是 `vmware`，是为了在输入框里少打字；参数里中英文标点都认。
+名称可以带空格。名称包含动作词时请加双引号。使用 `/vm help` 查看动作和参数。
 
 ## 与 dsh-ssh-vault 的联动
 
@@ -144,16 +144,105 @@ dsh plugin --profile desktop install .
 
 **安全**：口令只出现在提交给 dsh-ssh-vault 的那一次请求里，本插件不落盘、不写日志、也不回读保险库；不会把虚拟机的加密口令当作 SSH 口令复用。
 
+## 1.3 新增操作
+
+设置页可在单台虚拟机的「更多操作」中管理磁盘、定时记录和备份。以下示例使用虚构的 Ubuntu 路径，权限按需单独开启。
+
+~~~text
+/vm Ubuntu createDisk {"device":"scsi0:1","diskName":"data.vmdk","capacityGB":1,"confirm":true}
+/vm Ubuntu media {"device":"scsi0:1","media":"detach","confirm":true}
+/vm Ubuntu wait-ready port 22
+/vm Ubuntu schedules
+~~~
+
+- **建盘**需要 `permissions.disk`。关机后用 `vmware-vdiskmanager` 新建单文件稀疏 VMDK，备份配置后挂到空槽。`capacityGB` 取 1 至 65536，`diskAdapter` 默认 lsilogic，另支持 buslogic、ide。请按 VMware 版本和控制器选择。新盘尚未分区或格式化。
+- **卸载**需要 `devices`，清理整个槽位并保留文件。**永久删除**需要独立的 `diskDelete`。`deleteDisk` 要求原槽位 `device`、原文件名 `diskName` 和 `confirm:true`，可直接卸载并删盘，也可处理刚卸载的盘。只接受本插件在这台 VM 创建且身份一致的盘。先自行确认没有其他目录、未登记虚拟机或链接克隆引用。备份恢复会拦截缺失的 VMDK。
+- **静态地址**按绝对路径绑定。端口等待先验证运行状态，再直接探测配置的 IP。返回 `ipSource=static` 仅说明该地址端口可达。`tools` 和 `ip` 阶段仍独立验证 VMware Tools。SSH 导入优先使用手填地址，其次用静态地址。
+
+~~~yaml
+config:
+  staticIps:
+    'E:\Virtual Machines\Ubuntu\Ubuntu.vmx': '192.168.80.20'
+  permissions:
+    schedule: true
+    snapshot: true
+    retention: false
+  schedules:
+    - { vm: 'E:\Virtual Machines\Ubuntu\Ubuntu.vmx', kind: backup, intervalMinutes: 1440, keep: 7 }
+    - { vm: 'E:\Virtual Machines\Ubuntu\Ubuntu.vmx', kind: snapshot, intervalMinutes: 720, keep: 3 }
+~~~
+
+启用 `schedule` 后插件启动即检查到期任务，以后每分钟检查一次。首次会立即执行。`backup` 仅在关机后复制 VMX，磁盘数据需另行备份。`snapshot` 还需同名权限。仅当显式开启 `retention` 且设置 `keep`，才会在成功创建后按数量清理本任务记录的旧项目。不会递归删除子快照。未开启清理时请留意磁盘空间。数据保存在 `dataDir/scheduled`。`schedules` 列出编号，`backup` 和 `restoreBackup` 可传 `backupId`，省略时使用上次编辑前的 .bak。还原需要 `restore`。
+
+**虚拟网络**可选用宿主已配置的 VMware REST 服务。在 Loader 的 `config` 下设置 `vmrest: { port: 8697, username: vmadmin, credentialRef: vmrest-login }` 并开启 `permissions.networkAdmin`。仅访问本机 127.0.0.1，默认 HTTP，`tls: true` 使用 HTTPS 并验证证书。仅在信任本机服务时启用。插件不会启动服务或自动提权。
+
+| 动作 | 参数 |
+| --- | --- |
+| `createNetwork` | `network` 例如 VMnet9，`networkType` 取 nat 或 hostOnly |
+| `dhcpBindings` | `network` |
+| `setDhcpBinding` / `deleteDhcpBinding` | `network`、`mac`，设置时还需 `guestIp` |
+
+写入仍需 `confirm:true`。指定子网、网关、DHCP 地址池或桥接网卡请用 `networkEditor`。NAT 转发仍走 vmrun，Windows 拒绝时检查管理员权限、NAT 服务和端口占用。`guestWrite` 还支持 `CreateTempfileInGuest`，单独的 `download` 可调用 `downloadPhotonVM` 下载到新目录。
+
+运行 `npm run test:disk-live` 可在本机临时目录创建独立的无系统虚拟机并测试离线操作，脚本结束时清理。真实在用的 VM 只用 `npm run test:live` 只读检查。
+
+## 1.2 扩展操作
+
+设置页顶部的「端口转发、回收站与审计」管理宿主功能。单机卡片的「更多操作」包含管理与恢复、硬件与磁盘、共享与变量、客户机操作。列表支持搜索、筛选、按首个标签或系统分组。批量启动、软关机和快照仅处理当前可见的选中项，确认后按台报告。
+
+```text
+/vm help
+/vm "Kali Linux" wait-ready port 22
+/vm Ubuntu storage
+/vm Ubuntu backup
+/vm Ubuntu restoreBackup confirm
+/vm networks
+/vm portforwards VMnet8
+/vm trash
+/vm restore {"trashId":"从回收站列表复制的编号","confirm":true}
+/vm Ubuntu set {"cpus":4,"confirm":true}
+```
+
+扩展动作可用 `vm_config.action`、同名 POST 路由或上面的命令执行。参数见 `/vm help`。变更需要 `confirm:true`。配置示例仅开启恢复能力。
+
+```yaml
+config:
+  permissions:
+    restore: true
+  exchangeRoot: 'E:\VM-Exchange'
+  guestCredentials:
+    'E:\Virtual Machines\Ubuntu\Ubuntu.vmx':
+      username: student
+      credentialRef: ubuntu-guest
+```
+
+| 新权限 | 操作和边界 |
+| --- | --- |
+| `network` | `setPortForwarding`、`deletePortForwarding` 使用 network、protocol、hostPort，新增时还需 guestIp、guestPort |
+| `hostNetwork` | `networkEditor` 打开 VMware 原生编辑器，子网、DHCP、网关和桥接须在编辑器中应用。可配置 `networkEditorPath` |
+| `restore` | 恢复回收站或 VMX 备份。旧回收站须传同卷新目录 destination。数据目录跨卷时，原盘的 `.dsh-vm-control-trash` 存放文件，插件回收站保存索引。还原 VMX 前另存回退文件 |
+| `clone` | `clone` 需要关机、name 和尚不存在的 destination，可选 full / linked、snapshot、register |
+| `devices`、`capture` | 多网卡、ISO、已有本地 VMDK 挂接与移除、控制器、固件、启动顺序、外设和在线设备。截图单独授权，保存到 dataDir/screenshots |
+| `maintenance`、`disk` | 安装 Tools 或关机升级硬件。安装请求发出后可能仍需客户机交互。离线磁盘维护支持 expand、compact、defrag，可指定 vdiskmanagerPath。先备份并排除共享磁盘和链接克隆 |
+| `guest`、`guestExec`、`guestWrite`、`guestControl` | 分别控制查询、执行程序或脚本、文件操作、终止进程和按键。guestMetrics 用固定脚本按需采集 Linux / Windows 客户机指标，需 guestExec |
+| `transfer`、`shares`、`variables` | 文件传输、新增或更新共享路径限制在 exchangeRoot。变量读写单独授权 |
+
+**凭据与访问**　客户机使用绝对 VMX 路径绑定 DSH 凭据引用。运行期间 `-gu/-gp/-vp` 可能在进程列表短暂可见。只对可信虚拟机启用，避免在脚本、按键或变量中放秘密。顶层 `readOnly: true` 禁止变更，`allowVms` 和 `readOnlyVms` 均为绝对 VMX 路径数组。省略前者表示不限制，空数组表示全部隐藏。
+
+**就绪与统计**　`vm_power` 支持 `action=wait-ready` 或 `start` 携带 stage（running、tools、ip、port）。默认等待 IP 240 秒，每 2500 ms 轮询，端口默认 22。单独等待用 timeoutMs，开机后等待用 readyTimeoutMs。超时或取消后先检查状态再重试。storage 按文件长度统计，快照估算含增量盘，与磁盘大小有重叠。
+
+**历史**　默认在 dataDir 保存最近 500 条操作审计和最多 5000 条宿主样本。审计仅含通道、时间、动作、目标、耗时和结果，不记录请求正文。用 `audit: false` 停止审计。默认刷新列表时采样，后台采样可设 `sampleIntervalMs: 30000`，`collectMetrics: false` 停止采样。CPU 和 RSS 阈值默认 `cpuAlert: 90`、`rssAlertMB: 8192`。
+
 ## 权限模型
 
-四个开关都在 Loader 配置的 `permissions` 下，**默认只关掉最危险的一个**：
+基础权限位于 Loader 配置的 `permissions` 下。所有新增权限默认关闭。
 
 | 作用域 | 默认 | 覆盖的能力 |
 | --- | --- | --- |
 | `power` | `true` | 启动、关机、挂起、暂停、恢复、重置 |
 | `snapshot` | `true` | 创建 / 回滚 / 删除快照（列快照始终允许） |
 | `config` | `true` | 改写 VMX、登记 / 取消登记 |
-| `delete` | **`false`** | 仅 `purge`（连磁盘删除）；「只移除记录」与「移到回收站」不受此限制 |
+| `delete` | **`false`** | `delete` 的三种模式，包括移入回收站。`unregister` 仍由 `config` 控制 |
 
 被关掉的能力在**工具层与设置接口层各拒绝一次**：只拦一层的话，另一条通道就成了绕过它的后门。拒绝消息会明确指出这是插件配置，而不是 VMware 的拒绝。
 
@@ -176,9 +265,9 @@ dsh plugin --profile desktop install .
 | `vmType` | `auto` | `ws` / `player` / `fusion` / `auto`；auto 会逐个尝试 |
 | `vmrunTimeoutMs` | `90000` | 单次 vmrun 调用的默认超时 |
 | `timeoutMs` | 按动作 | 整次电源调用的总预算（vmrun 耗时 + 状态确认）；GUI 启动默认 60 秒 |
-| `permissions` | 见上表 | 四个作用域开关 |
+| `permissions` | 见上表 | 基础和扩展权限 |
 | `collectMetrics` | `true` | 是否采集宿主侧 CPU/内存占用 |
-| `logging` | `false` | `true` 或 `{ enabled, dir, maxBytes }`；关闭时不写任何日志 |
+| `logging` | `false` | `true` 或 `{ enabled, dir, maxBytes }`；只控制诊断日志，审计单独配置 |
 
 ## 状态与资源是怎么判断的
 
@@ -187,7 +276,7 @@ dsh plugin --profile desktop install .
 - **运行态**以 `vmrun list` 为准。它把暂停中的虚拟机也算「运行中」，所以「暂停」这一状态由插件自己记住（`pause` 之后写入记录）——通过 VMware 窗口暂停的虚拟机会显示为运行中，这是已知且无法从命令行消除的差别。
 - **残留的 `.vmx.lck` 目录不可信。** VMware 崩溃或强制断电后不会清理它；早期实现按锁目录判断，结果把七台关机状态的虚拟机全部显示成「运行中」。现在只有在 `vmrun list` 读取失败时才退回文件启发式。
 - **挂起**看 `.vmss` 镜像文件：挂起本质上是关机 + 内存镜像，`vmrun list` 不会包含它。注意 VMware 写的是 `<name>-<hash>.vmss`（如 `CentOS 7-b846c30e.vmss`），哈希由 VMware 生成且不写进 vmx，所以这里按目录前缀扫描而不是拼固定文件名。
-- **资源占用**来自宿主进程：每台运行中的虚拟机对应一个 `vmware-vmx` 进程，命令行里带着它服务的 vmx 路径，于是「进程 → 虚拟机」的映射是确定的。Windows 用 PowerShell 一次取回 CPU%、工作集、私有字节、线程数与 IO；macOS / Linux 退回 `ps`，只有 CPU 与 RSS（那些平台上没有等价物，缺的字段留空而不是编一个值）。
+- **资源占用**来自宿主进程：每台运行中的虚拟机对应一个 `vmware-vmx` 进程，命令行里带着它服务的 vmx 路径，于是「进程 → 虚拟机」的映射是确定的。Windows 用 PowerShell 一次取回 CPU%、工作集、私有字节、线程数与 IO；macOS 和 Linux 用 `ps` 读取 CPU 和 RSS。Linux 还会尝试读取 `/proc` 线程数和相邻样本的磁盘 IO 速率。
 - **网络信息**读自 VMX：连接方式（nat / bridged / hostonly / custom）、虚拟网络名（17.x 在 `vnet`，老版本在 `networkName`）、虚拟设备型号、MAC。客户机内部 IP 需要 VMware Tools，只在点「客户机信息」时按需查询。
 - **采集失败不会让列表消失**：占用读不到时那一栏留空并给出原因，虚拟机本身照常可管。
 
@@ -219,8 +308,8 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 ## 已知限制
 
 - 通过 VMware 界面暂停的虚拟机，插件显示为「运行中」（没有可查的命令行状态位）。
-- macOS / Linux 上只有 CPU 与 RSS，没有 IO 细分与线程数。
-- 改写 VMX 只能在关机状态下进行（VMware 自己也写同一个文件）；挂起状态允许但会提示挂起镜像可能与新硬件不匹配。
+- macOS 上只有 CPU 与 RSS。Linux 线程与 IO 数据取决于 `/proc` 权限。
+- 改写 VMX 需通过最新的 `vmrun list` 确认关机。挂起、磁盘锁、内存锁或列表不完整都会阻止改写。单独残留的 `.vmx.lck` 不阻止改写，插件不会清除锁。
 - `purge` 删除不可恢复；回收站只是「目录搬走」，不写入系统回收站。
 - 加密虚拟机的口令只能通过命令行 `-vp` 传给 vmrun（VMware 没有别的通道），因此那个进程存活期间本机进程列表里能看到它。插件只在 VMware 明确要求时才这么做。
 - 只管理本机 VMware 产品；ESXi / vCenter 的 `-T viserver` 形态不在范围内。
@@ -228,7 +317,7 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 ## 安全
 
 - 设置接口挂在 `/vm-control/` 前缀下，经宿主 `connection.requestRejection` 做 Host/Origin 校验与浏览器认证；与内置 `/api` 使用同一套判定。
-- 除 `register` 外，所有动作都先把 id 解析成库存里真实存在的虚拟机，**从不使用请求体里的路径**去读写文件或启动进程；`register` 要求绝对路径、`.vmx` 后缀且文件确实存在。
+- 单机操作必须解析到允许的库存项。克隆、恢复、光盘及传输等路径各有校验规则，详见[安全说明](SECURITY.zh-CN.md)。
 - 打开目录只打开插件自己算出来的路径（虚拟机目录、回收站、日志目录），不接受调用方指定。
 
 ## 插件结构
@@ -255,6 +344,7 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 | 环境 | 结果 |
 | --- | --- |
 | Windows 11 · VMware Workstation 17.6（vmrun 1.17.0）· Node 26 | 7 台真实虚拟机：状态、规格、网卡、磁盘、网络表、进程采集全部通过 |
+| Windows 11 · VMware Workstation 17.6（vmrun 1.17.0）· Node 26 · v1.3.0 | 离线回归 110 项通过（5 项 SSH 源码联动因缺同级源码跳过）；在真实 CentOS 7 客户机验证 1、2、3 GB 建盘、冷启动识别整盘、运行中写保护、整槽卸载、永久删盘、缺盘拦截、VMX 备份与恢复、定时快照与保留、静态 IP 探测、残留锁克隆、GBK 读取及运行态采集。vmrest 写宿主网络未真机验证 |
 | dsh-ssh-vault 2.3.0（真实源码，临时保险库） | 口令 / 私钥两种认证的保存、覆盖语义、别名校验、列表脱敏全部通过 |
 | 无 VMware 的机器 | 单元 / 接口 / 客户端测试全部通过；列表与工具给出「找不到 vmrun」的引导 |
 
@@ -270,7 +360,7 @@ npm run release    # 检查 → 测试 → 打包 → 校验产物
 npm run pack:dist  # 跳过测试直接出包（离线出包用）
 ```
 
-`npm run release` 在 `dist/` 生成 `dsh-vm-control-<版本>.tgz` 与 `SHA256SUMS.txt`，并核对包内含 `index.js`、`client.js`、`lib/**`、`cordis.patch.yml`、`dsh-market-entry.yml`、`README*`、`LICENSE`，同时确保 `test/`、`node_modules`、`.github` 没有被带进去。
+`npm run release` 在 `dist/` 生成 `dsh-vm-control-<版本>.tgz` 与 `SHA256SUMS.txt`，并核对包内含 `index.js`、`client.js`、`lib/**`、`cordis.patch.yml`、`dsh-market-entry.yml`、`README*`、`LICENSE`，同时确保 `test/`、`scripts/`、`RELEASE_NOTES/`、`.npm-cache/` 与内部调研报告没有被带进去。
 
 **发一次版**
 
@@ -298,8 +388,9 @@ node test/live.mjs                         # 只读联调：真的去问本机�
 node test/live.mjs "E:\Virtual Machines"   # 指定搜索目录
 ```
 
-联调测试**不**会开关机、拍快照或删除任何东西；它验证版探测、真实 `vmrun list`、真实 VMX 解析、网络表与进程占用采集。四个测试文件的分工是：
+联调测试**不**会开关机、拍快照或删除任何东西；它验证版探测、真实 `vmrun list`、真实 VMX 解析、网络表与进程占用采集。离线和联调测试分工如下。
 
+- `test/extended.mjs` 覆盖新增动作、权限和异常分支，使用临时目录、模拟 vmrun 和本地 TCP 服务。
 - `test/unit.mjs` —— 解析、归类、存储、库存语义、权限与 SSH 导入的建议值（把 vmrun 换成假对象）；
 - `test/api.mjs` —— 设置接口的信封、信任栅栏、权限二次判定与路径来源；
 - `test/client-smoke.mjs` —— 在 `node:vm` 里跑 `client.js` 的工厂，检查注册接线与中英文案双向一致；

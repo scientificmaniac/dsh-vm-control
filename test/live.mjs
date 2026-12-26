@@ -135,6 +135,21 @@ if (listed.entries.length === 0) {
     if (detail.snapshots.length > 0) console.log(renderSnapshots(detail, detail.snapshots))
   })
 
+  await test('只读检查已关机 VM 的离线操作条件与磁盘名称', async () => {
+    const { storageInfo } = await import('../lib/storage.js')
+    let checked = 0
+    let residual = 0
+    for (const entry of listed.entries) {
+      if (entry.state !== 'stopped' || entry.missing) continue
+      await inventory.requireStopped(entry.vmx)
+      if (existsSync(entry.vmx + '.lck')) residual++
+      const storage = await storageInfo(entry)
+      assert.ok(!entry.name.includes('\ufffd') && storage.disks.every(d => !d.parent?.includes('\ufffd')))
+      checked++
+    }
+    console.log('     已验证关机 VM', checked, '含残留 .vmx.lck', residual)
+  })
+
   await test('resolve 支持名字与路径两种引用', async () => {
     const first = listed.entries[0]
     const byPath = await inventory.resolve(first.vmx)
@@ -157,8 +172,11 @@ await test('listHostNetworks 解析真实网络表', async () => {
 })
 
 await test('宿主进程占用采集在真实机器上可用', async () => {
-  const collected = await import('../lib/metrics.js').then((module) => module.collectProcessMetrics())
+  const running = await vmrun.list({ refresh: true })
+  assert.ok(running.ok)
+  const collected = await import('../lib/metrics.js').then((module) => module.collectProcessMetrics({ runningPaths: running.vms }))
   assert.equal(collected.ok, true, `采集失败: ${collected.error ?? ''}`)
+  for (const vmx of running.vms) assert.ok(collected.samples.some(s => path.resolve(s.vmx).toLowerCase() === path.resolve(vmx).toLowerCase()), 'No host process sample for ' + vmx)
   console.log(`     采集到 ${collected.samples.length} 个 vmware-vmx 样本（没有虚拟机在运行时为 0 是正常的）`)
 })
 

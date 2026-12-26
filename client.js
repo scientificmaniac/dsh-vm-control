@@ -25,9 +25,55 @@ window.__ModuleLoader__.load({
     // —— 文案 ——
     const DICT = {
       zh: {
+        advanced: '更多操作',
+        overview: '管理与恢复',
+        hardware: '硬件与磁盘',
+        sharing: '共享与变量',
+        guest: '客户机操作',
+        hostActions: '端口转发、回收站与审计',
+        guestRisk: '使用配置绑定的 DSH 凭据。vmrun 运行时，本机进程列表可能短暂显示客户机账号和口令。',
+        diskRisk: '请先备份磁盘，并确认没有快照、链接克隆或其他虚拟机共用此盘。中断操作可能损坏数据。',
+        diskDeleteRisk: '永久删除此磁盘及全部数据。请先备份并确认没有其他虚拟机共用此盘。',
+        missingDisks: '无法恢复，缺少磁盘',
+        vmxBackup: 'VMX 备份',
+        previewBackup: '查看差异',
+        schedulePolicy: '每 {minutes} 分钟 · 保留 {keep} 份',
+        scheduleDisabled: '未启用定时任务',
+        staticReady: '使用配置的静态 IP 探测端口，不检查 Tools 状态',
+        natWarning: '仅适用于 NAT 网络。Windows 写入可能需要管理员权限，请确认 NAT 服务已运行且端口可用。',
+        confirmAction: '确认对以上目标执行此操作？',
+        readonlyVm: '只读',
+        unavailable: '本机缺少所需命令',
+        noSamples: '尚无采样。运行虚拟机并开启资源采集后可查看趋势。',
+        avgPeak: '平均 / 峰值',
+        threshold: '告警阈值',
+        noItems: '没有匹配的记录',
+        totalBytes: '目录总大小',
+        diskBytes: '虚拟磁盘',
+        snapshotBytes: '快照估算',
+        freeBytes: '宿主可用',
+        capacity: '虚拟容量',
+        sizeHint: '按目录内文件长度统计。快照估算含增量磁盘，已计入总量。',
+        partial: '有跳过或截断的文件，统计不完整',
+        recover: '还原',
+        uncertain: '操作结果未确认，请先检查目标状态再决定是否重试。',
+        selectVm: '选择',
+        searchVm: '搜索名称、路径、系统、标签或备注',
+        allStates: '全部状态',
+        allTags: '全部标签',
+        allSystems: '全部系统',
+        byState: '运行优先',
+        byName: '按名称排序',
+        byTag: '按首个标签分组',
+        byOs: '按系统分组',
+        selectVisible: '全选 / 取消本页',
+        batchCount: '已选 {count} / {total} 台',
+        waitSsh: '等待客户机 SSH 端口',
+        readySsh: '客户机端口已连通',
+        waitStart: '开机并等待 IP',
         sectionTitle: 'VMware 虚拟机',
         heading: 'VMware 虚拟机',
-        intro: '集中管理本机的 VMware 虚拟机：电源、快照、实时占用与网络配置。插件只调用 VMware 自带的 vmrun，不改变虚拟机文件结构。',
+        intro: '集中管理本机的 VMware 虚拟机：电源、快照、实时占用与网络配置。',
         refresh: '刷新',
         refreshing: '刷新中…',
         add: '添加虚拟机',
@@ -122,7 +168,7 @@ window.__ModuleLoader__.load({
         removeKeep: '只移除记录',
         removeKeepHint: '磁盘上的文件完全不动，下次扫描到还会出现',
         removeTrash: '移到回收站',
-        removeTrashHint: '整个虚拟机目录移到插件的 trash 目录，可手动还原',
+        removeTrashHint: '整个虚拟机目录移到插件的 trash 目录，可在回收站面板还原',
         removePurge: '彻底删除',
         removePurgeHint: '调用 vmrun deleteVM，连磁盘文件一起删掉，不可恢复',
         removePurgeConfirm: '彻底删除「{name}」？虚拟机的磁盘文件会一起消失。',
@@ -199,9 +245,55 @@ window.__ModuleLoader__.load({
         toolList: '列出虚拟机',
       },
       en: {
+        advanced: 'More actions',
+        overview: 'Manage & restore',
+        hardware: 'Hardware & disks',
+        sharing: 'Shares & variables',
+        guest: 'Guest operations',
+        hostActions: 'Port forwarding, trash & audit',
+        guestRisk: 'Uses the configured DSH credential. The guest login can briefly appear in the local process list.',
+        diskRisk: 'Back up the disk and verify no snapshots, linked clones or other VMs use it. Interrupting maintenance can damage data.',
+        diskDeleteRisk: 'Permanently erases the disk and all data. Back it up and verify no other VM shares this disk.',
+        missingDisks: 'Restore blocked by missing disks',
+        vmxBackup: 'VMX backups',
+        previewBackup: 'Compare',
+        schedulePolicy: 'Every {minutes} min · Keep {keep}',
+        scheduleDisabled: 'Schedule disabled',
+        staticReady: 'Probing configured IP without a Tools check',
+        natWarning: 'NAT networks only. Windows may require administrator rights. Check NAT service and port availability.',
+        confirmAction: 'Apply this action to the targets above?',
+        readonlyVm: 'Read only',
+        unavailable: 'Unavailable command',
+        noSamples: 'No samples yet. Enable metrics and run the VM to collect data.',
+        avgPeak: 'Average / peak',
+        threshold: 'Alert threshold',
+        noItems: 'No matching records',
+        totalBytes: 'Directory size',
+        diskBytes: 'VMDKs',
+        snapshotBytes: 'Snapshot estimate',
+        freeBytes: 'Host free',
+        capacity: 'Capacity',
+        sizeHint: 'Based on file lengths. Snapshot estimates include delta disks already counted in the total.',
+        partial: 'Skipped files or truncated scan',
+        recover: 'Restore',
+        uncertain: 'Outcome unconfirmed. Check the target before retrying.',
+        selectVm: 'Select',
+        searchVm: 'Search names, paths, OS, tags or notes',
+        allStates: 'All states',
+        allTags: 'All tags',
+        allSystems: 'All systems',
+        byState: 'Running first',
+        byName: 'Sort by name',
+        byTag: 'Group by first tag',
+        byOs: 'Group by OS',
+        selectVisible: 'Toggle visible',
+        batchCount: '{count} of {total} selected',
+        waitSsh: 'Wait for guest SSH port',
+        readySsh: 'Guest port is reachable',
+        waitStart: 'Start & wait for IP',
         sectionTitle: 'VMware VMs',
         heading: 'VMware virtual machines',
-        intro: 'Manage local VMware VMs in one place: power, snapshots, live resource use and network configuration. The plugin only drives VMware\'s own vmrun and never rewrites the VM file layout.',
+        intro: 'Manage local VMware VMs in one place: power, snapshots, live resource use and network configuration.',
         refresh: 'Refresh',
         refreshing: 'Refreshing…',
         add: 'Add VM',
@@ -296,7 +388,7 @@ window.__ModuleLoader__.load({
         removeKeep: 'Drop the entry',
         removeKeepHint: 'Files stay untouched; the next scan finds it again',
         removeTrash: 'Move to trash',
-        removeTrashHint: 'Move the whole VM folder into the plugin trash so it can be restored by hand',
+        removeTrashHint: 'Move the whole VM folder into the plugin trash so it can be restored from the trash panel',
         removePurge: 'Delete with files',
         removePurgeHint: 'Runs vmrun deleteVM: the disk files go too, and it cannot be undone',
         removePurgeConfirm: 'Delete "{name}" with its disk files? This cannot be undone.',
@@ -522,7 +614,7 @@ window.__ModuleLoader__.load({
      * @param t - 当前语言的取词函数。
      * @returns `{ ok: true, value }` 或 `{ ok: false, error }`。
      */
-    async function call(action, payload, t = fallbackT) {
+    async function call(action, payload, t = fallbackT, signal) {
       let response
       try {
         // document-relative：页面用 <base href="./">，绝对路径会逃出部署前缀。
@@ -530,6 +622,7 @@ window.__ModuleLoader__.load({
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(payload ?? {}),
+          signal,
         })
       } catch {
         return { ok: false, error: t('transportError') }
@@ -537,7 +630,7 @@ window.__ModuleLoader__.load({
       // 404 与 401/403 的含义完全不同：前者是宿主根本没注册路由，后者只是这次请求没被信任。
       if (response.status === 404) return { ok: false, error: t('routeMissing') }
       if (response.status === 401 || response.status === 403) return { ok: false, error: t('notAuthorized') }
-      if (!response.ok) return { ok: false, error: `${t('transportError')} (HTTP ${response.status})` }
+      if (!response.ok && response.status !== 500) return { ok: false, error: `${t('transportError')} (HTTP ${response.status})` }
       try {
         const envelope = await response.json()
         if (envelope && envelope.ok === true) return { ok: true, value: envelope.value }
@@ -794,7 +887,7 @@ window.__ModuleLoader__.load({
               h('span', { style: S.row },
                 h('button', {
                   style: S.miniButton,
-                  disabled: busy,
+                  disabled: busy || props.readOnly,
                   onClick: () => {
                     if (!window.confirm(t('snapshotRevertConfirm', { name: snapshot.name }))) return
                     run('snapshotRevert', { id: entry.id, name: snapshot.name })
@@ -802,7 +895,7 @@ window.__ModuleLoader__.load({
                 }, t('snapshotRevert')),
                 h('button', {
                   style: { ...S.miniButton, ...S.danger },
-                  disabled: busy,
+                  disabled: busy || props.readOnly,
                   onClick: () => {
                     if (!window.confirm(t('snapshotDeleteConfirm', { name: snapshot.name }))) return
                     run('snapshotDelete', { id: entry.id, name: snapshot.name })
@@ -817,7 +910,7 @@ window.__ModuleLoader__.load({
           h('button', {
             'data-variant': 'primary',
             style: { ...S.button, ...S.primary },
-            disabled: busy || name.trim().length === 0,
+            disabled: busy || props.readOnly || name.trim().length === 0,
             onClick: async () => {
               if (await run('snapshotCreate', { id: entry.id, name: name.trim(), description: note.trim() })) {
                 setName('')
@@ -984,19 +1077,19 @@ window.__ModuleLoader__.load({
         h('div', { style: S.row },
           h('button', {
             style: S.button,
-            disabled: busy,
+            disabled: busy || !props.canDelete,
             title: t('removeKeepHint'),
             onClick: () => run('keep'),
           }, t('removeKeep')),
           h('button', {
             style: S.button,
-            disabled: busy,
+            disabled: busy || !props.canDelete,
             title: t('removeTrashHint'),
             onClick: () => run('trash'),
           }, t('removeTrash')),
           h('button', {
             style: { ...S.button, ...S.danger },
-            disabled: busy || props.canDelete !== true,
+            disabled: busy || !props.canDelete || !props.canPurge,
             title: props.canDelete === true ? t('removePurgeHint') : t('permDenied', { scope: 'delete' }),
             onClick: () => run('purge'),
           }, t('removePurge')),
@@ -1232,6 +1325,22 @@ window.__ModuleLoader__.load({
                 onClick: submit,
               }, busy ? t('sshSaving') : t('sshSave')),
               h('button', {
+                style: S.button, disabled: busy || entry.state !== 'running',
+                onClick: async () => {
+                  setBusy(true)
+                  setError('')
+                  setDone('')
+                  const result = await call('wait-ready', { id: entry.id, stage: 'port', port: Number(form.port) }, t)
+                  setBusy(false)
+                  if (!result.ok || !result.value.ok) {
+                    setError(result.error ?? (result.value.reason + ' · ' + result.value.reached))
+                    return
+                  }
+                  setForm(current => ({ ...current, host: result.value.ip }))
+                  setDone(t('readySsh') + ' · ' + result.value.ip + ':' + form.port)
+                },
+              }, t('waitSsh')),
+              h('button', {
                 style: S.button,
                 disabled: commandText().length === 0,
                 onClick: copyCommand,
@@ -1239,6 +1348,209 @@ window.__ModuleLoader__.load({
               h('button', { style: S.button, disabled: busy, onClick: props.onClose }, t('cancel')))),
         done.length > 0 ? h('div', { style: S.okText }, done) : null,
         error.length > 0 ? h('div', { style: S.error }, error) : null)
+    }
+
+    function Trend({ value }) {
+      const t = useT()
+      if (!value.samples.length) return h('div', { style: S.hint }, t('noSamples'))
+      return h('div', { style: S.fields }, ...['cpu', 'rss'].map(key => {
+        const stats = value[key]
+        if (!stats) return null
+        const threshold = key === 'cpu' ? value.cpuAlert : value.rssAlert
+        const scale = Math.max(stats.peak, threshold, 1)
+        const fmt = n => key === 'cpu' ? n.toFixed(1) + '%' : formatBytes(n)
+        const points = value.samples.map((row, i) =>
+          (i * 298 / Math.max(1, value.samples.length - 1) + 1) + ',' + (76 - row[key] * 72 / scale))
+        const y = 76 - threshold * 72 / scale
+        return h('div', { key, style: S.card },
+          h('strong', null, key.toUpperCase() + ' · ' + t('avgPeak') + ' ' + fmt(stats.average) + ' / ' + fmt(stats.peak)),
+          h('svg', { viewBox: '0 0 300 80', style: { width: '100%' }, role: 'img', 'aria-label': key },
+            h('line', { x1: 0, y1: y, x2: 300, y2: y, stroke: C.warn, strokeDasharray: '4 4' }),
+            h('polyline', { fill: 'none', stroke: C.info, strokeWidth: 2, points: points.join(' ') }),
+            h('circle', { cx: points.at(-1).split(',')[0], cy: points.at(-1).split(',')[1], r: 2, fill: C.info })),
+          h('div', { style: S.hint }, formatClock(value.samples[0].at) + ' → ' + formatClock(value.samples.at(-1).at) + ' · ' + t('threshold') + ' ' + fmt(threshold)))
+      }))
+    }
+
+    function OperationResult({ action, value, choose }) {
+      const t = useT()
+      const lines = (items, render) => h('div', { style: { ...S.card, maxHeight: 320, overflow: 'auto', overflowWrap: 'anywhere' } },
+        items.length ? items.map((row, i) => h('div', { key: i, style: S.row }, render(row))) : t('noItems'))
+      if (action === 'history') return h(Trend, { value })
+      if (value.schedules) return h('div', { style: S.card }, ...Object.entries(value.schedules).map(([kind, job]) =>
+        h('div', { key: kind },
+          h('strong', null, t(kind === 'backup' ? 'vmxBackup' : 'snapshots')),
+          h('div', { style: S.hint }, job.enabled ? t('schedulePolicy', { minutes: job.intervalMinutes, keep: job.keep ?? '∞' }) : t('scheduleDisabled')),
+          lines(job.items, item => h('div', { style: S.row },
+            h('span', null, new Date(item.at).toLocaleString(), ' · ', item.id),
+            kind === 'backup' && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('backup', { backupId: item.id }) }, t('previewBackup')))))))
+      if (value.bindings) return lines(value.bindings, row => h('div', { style: S.row },
+        h('span', null, row.mac + ' → ' + row.ip),
+        h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deleteDhcpBinding', { network: value.network, mac: row.mac }) }, t('remove'))))
+      if (action === 'wait-ready') return h('div', { style: value.ok ? S.okText : S.error },
+        [value.reason, value.reached + ' / ' + value.stage, value.tools, value.ip, value.ipSource, value.port, value.elapsedMs + ' ms'].filter(Boolean).join(' · '))
+      if (action === 'storage') return h('div', { style: S.card },
+        h('div', { style: S.chips }, ...['totalBytes', 'diskBytes', 'snapshotBytes', 'freeBytes'].map(key =>
+          h(Chip, { key, label: t(key), value: value[key] === 0 ? '0 B' : formatBytes(value[key]) }))),
+        h('div', { style: S.hint }, t('sizeHint')),
+        value.skipped || value.truncated ? h('span', { style: S.badgeBad }, t('partial')) : null,
+        lines(value.disks, d => [d.file, formatBytes(d.bytes), d.capacityBytes && t('capacity') + ' ' + formatBytes(d.capacityBytes), d.parent && '← ' + d.parent].filter(Boolean).join(' · ')),
+        value.snapshots.length ? lines(value.snapshots, s => s.name + ' · ' + s.disks.join(', ')) : null)
+      if (value.events) return lines(value.events, e => [new Date(e.at).toLocaleString(), e.channel, e.action, e.vmx, e.result, e.elapsedMs + ' ms'].filter(Boolean).join(' · '))
+      if (value.items) return lines(value.items, row => h('div', { style: S.row },
+        h('span', null, row.name, ' · ', row.original || row.trashId, ' ', row.deletedAt),
+        !row.invalid && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('restore', { trashId: row.trashId }) }, t('recover'))))
+      if (value.forwards) return lines(value.forwards, row => h('div', { style: S.row },
+        h('span', null, row.raw), row.protocol && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deletePortForwarding', { protocol: row.protocol, hostPort: row.hostPort, network: value.network }) }, t('remove'))))
+      if (action === 'backup') return value.available ? h('div', { style: S.card },
+        h('span', { style: { overflowWrap: 'anywhere' } }, value.file + ' · ' + new Date(value.modified).toLocaleString()),
+        lines(value.diff, row => row.key + ' · ' + (row.current ?? '—') + ' → ' + (row.backup ?? '—')),
+        value.missingDisks?.length ? h('div', { style: S.error }, t('missingDisks'), ' · ', value.missingDisks.join(', '))
+          : h('button', { type: 'button', style: S.button, onClick: () => choose('restoreBackup', value.backupId ? { backupId: value.backupId } : {}) }, t('recover'))) : h('span', null, t('noItems'))
+      if (value.reason === 'unconfirmed') return h('div', { style: S.error }, t('uncertain'), ' ', value.vmx || value.file)
+      return h('pre', { style: { margin: 0, color: value.ok === false ? C.bad : C.text, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 300, overflow: 'auto' } },
+        value.output || value.value || JSON.stringify(value, null, 2))
+    }
+
+    function OperationPanel({ state, vm, load }) {
+      const t = useT()
+      const groups = vm ? ['overview', 'hardware', 'sharing', 'guest'] : ['host']
+      const [group, setGroup] = useState(groups[0])
+      const [key, setKey] = useState('')
+      const [values, setValues] = useState({})
+      const [result, setResult] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const controller = useRef(null)
+      useEffect(() => () => controller.current?.abort(), [])
+      const actions = (state.actions ?? []).filter(a => a.group === group)
+      const spec = actions.find(a => a.key === key) ?? actions[0]
+      if (!spec) return null
+      const choose = (next, fields = {}) => {
+        setKey(next)
+        setValues(fields)
+        setResult(null)
+      }
+      const denied = spec.scope && (!state.permissions[spec.scope] || vm?.readOnly)
+      const commands = [spec.command]
+      const staticReady = spec.key === 'wait-ready' && values.stage === 'port' && vm?.staticIp
+      if (spec.key === 'wait-ready' && values.stage !== 'running' && !staticReady) {
+        commands.push('checkToolsState')
+        if (values.stage !== 'tools') commands.push('getGuestIPAddress')
+      }
+      const missing = commands.find(c => c && (!state.vmrun.found || (state.vmrun.capabilitiesKnown && !state.vmrun.capabilities.includes(c))))
+        || (['networkEditor', 'diskMaintenance'].includes(spec.key) && !state.platformTools.includes(spec.key) && spec.key)
+        || (spec.key === 'createDisk' && !state.platformTools.includes('diskMaintenance') && 'vmware-vdiskmanager')
+      const input = field => {
+        const value = values[field.key] ?? field.default ?? ''
+        const props = { value: String(value), disabled: busy, required: !field.optional, style: S.input,
+          onChange: e => setValues({ ...values, [field.key]: e.target.value }) }
+        const choices = field.type === 'boolean' ? ['true', 'false'] : field.enum
+        return h(Field, { key: field.key, label: field.label + (field.optional ? '' : ' *') },
+          choices ? h('select', props, h('option', { value: '' }, '—'), ...choices.map(v => h('option', { key: v, value: v }, v)))
+            : field.multiline || field.type === 'array' ? h('textarea', { ...props, rows: 4, style: { ...S.input, height: 'auto' } })
+              : h('input', { ...props, type: field.type === 'integer' ? 'number' : 'text', autoComplete: 'off' }))
+      }
+      const submit = async event => {
+        event.preventDefault()
+        if (busy || denied || missing) return
+        const body = { id: vm?.id, confirm: spec.confirm }
+        for (const field of spec.inputs) {
+          const v = values[field.key] ?? field.default
+          if (v === '' || v === undefined) continue
+          body[field.key] = field.type === 'integer' ? Number(v) : field.type === 'boolean' ? String(v) === 'true'
+            : field.type === 'array' ? v.split(/\r?\n/) : v
+        }
+        if (spec.confirm && !window.confirm([spec.title, vm?.name ?? body.network ?? body.trashId, body.hostPath ?? body.destination, body.networkType, body.mac, body.guestIp, body.hostPort, body.backupId, body.device, body.diskName, body.capacityGB && body.capacityGB + ' GB', spec.key === 'deleteDisk' && t('diskDeleteRisk'), t('confirmAction')].filter(Boolean).join('\n'))) return
+        const handle = new AbortController()
+        controller.current = handle
+        setBusy(true)
+        setResult(null)
+        const response = await call(spec.key, body, t, handle.signal)
+        setResult(handle.signal.aborted ? { error: t('uncertain') } : response)
+        setBusy(false)
+        if (spec.confirm) await load({ refresh: true })
+      }
+      return h('form', { style: S.form, onSubmit: submit },
+        groups.length > 1 && h('div', { style: S.row }, ...groups.map(g => h('button', {
+          key: g, type: 'button', style: { ...S.button, ...(g === group ? S.primary : {}) }, disabled: busy,
+          onClick: () => { setGroup(g); choose('') },
+        }, t(g)))),
+        h('select', { style: S.input, 'aria-label': t('advanced'), disabled: busy, value: spec.key, onChange: e => choose(e.target.value) },
+          ...actions.map(a => h('option', { key: a.key, value: a.key }, a.title))),
+        group === 'guest' && h('div', { style: S.hint }, t('guestRisk')),
+        spec.key === 'diskMaintenance' && h('div', { style: S.error }, t('diskRisk')),
+        spec.key === 'deleteDisk' && h('div', { style: S.error }, t('diskDeleteRisk')),
+        spec.scope === 'network' && h('div', { style: S.error }, t('natWarning')),
+        staticReady && h('div', null, t('staticReady'), ' · ', staticReady),
+        spec.inputs.length > 0 && h('div', { style: S.fields }, ...spec.inputs.map(input)),
+        h('div', { style: S.row },
+          h('button', { type: 'submit', style: { ...S.button, ...S.primary }, disabled: busy || !!denied || !!missing }, busy ? t('busy') : spec.title),
+          busy && h('button', { type: 'button', style: S.button, onClick: () => controller.current.abort() }, t('cancel')),
+          denied && h('span', { style: S.hint }, vm?.readOnly ? t('readonlyVm') : t('permDenied', { scope: spec.scope })),
+          missing && h('span', { style: S.badgeBad }, t('unavailable') + ' · ' + missing)),
+        result && (result.ok ? h(OperationResult, { action: spec.key, value: result.value, choose })
+          : h('div', { style: S.error }, result.error)))
+    }
+
+    function Fleet({ state, renderVm, load }) {
+      const t = useT()
+      const [filters, setFilters] = useState({ query: '', state: '', tag: '', os: '', order: '' })
+      const [selected, setSelected] = useState([])
+      const [busy, setBusy] = useState(false)
+      const [report, setReport] = useState([])
+      const update = key => e => setFilters({ ...filters, [key]: e.target.value })
+      const visible = state.vms.filter(vm =>
+        (!filters.state || filters.state === vm.state) && (!filters.os || vm.guestOS === filters.os)
+        && (!filters.tag || vm.tags.includes(filters.tag))
+        && [vm.name, vm.vmx, vm.notes, vm.guestOS, ...vm.tags].join(' ').toLowerCase().includes(filters.query.trim().toLowerCase()))
+      const groupOf = vm => filters.order === 'byTag' ? vm.tags[0] || '—' : filters.order === 'byOs' ? vm.guestOS || '—' : ''
+      if (filters.order) visible.sort((a, b) => groupOf(a).localeCompare(groupOf(b)) || a.name.localeCompare(b.name))
+      const chosen = visible.filter(vm => selected.includes(vm.id) && !vm.readOnly && !vm.missing)
+      const eligible = visible.filter(vm => !vm.readOnly && !vm.missing)
+      const run = async action => {
+        const snapshot = action === 'snapshotCreate'
+        const name = snapshot ? window.prompt(t('snapshotName'))?.trim() : ''
+        if (snapshot && !name) return
+        if (!window.confirm([t(action), name, ...chosen.map(vm => vm.name + ' · ' + vm.vmx), t('confirmAction')].filter(Boolean).join('\n'))) return
+        setBusy(true)
+        setReport([])
+        for (const vm of chosen) {
+          const res = await call(snapshot ? action : 'power', snapshot ? { id: vm.id, name } : { id: vm.id, action, mode: 'soft' }, t)
+          setReport(rows => [...rows, { vm, ok: res.ok && res.value?.ok !== false, text: res.error ?? res.value?.message }])
+        }
+        setSelected([])
+        await load({ refresh: true })
+        setBusy(false)
+      }
+      const menu = (key, label, values, name = v => v) => h('select', {
+        value: filters[key], onChange: update(key), style: { ...S.input, flex: '1 1 125px', minWidth: 0 }, 'aria-label': label,
+      }, h('option', { value: '' }, label), ...[...new Set(values.filter(Boolean))].map(v => h('option', { key: v, value: v }, name(v))))
+      const cards = visible.flatMap((vm, i) => {
+        const group = groupOf(vm)
+        const toggle = h('input', {
+          type: 'checkbox', checked: selected.includes(vm.id), disabled: busy || vm.readOnly || vm.missing,
+          'aria-label': t('selectVm') + ' ' + vm.name,
+          onChange: e => setSelected(e.target.checked ? [...selected, vm.id] : selected.filter(id => id !== vm.id)),
+        })
+        return [group && (!i || groupOf(visible[i - 1]) !== group) ? h('strong', { key: 'group-' + group }, group) : null, renderVm(vm, toggle)]
+      })
+      return h('div', { style: S.page },
+        h('div', { style: S.card },
+          h('input', { value: filters.query, style: S.input, type: 'search', placeholder: t('searchVm'), 'aria-label': t('searchVm'), onChange: update('query') }),
+          h('div', { style: S.row },
+            menu('state', t('allStates'), state.vms.map(v => v.state), v => stateLabel(v, t)),
+            menu('tag', t('allTags'), state.vms.flatMap(v => v.tags)),
+            menu('os', t('allSystems'), state.vms.map(v => v.guestOS)),
+            menu('order', t('byState'), ['byName', 'byTag', 'byOs'], v => t(v))),
+          h('div', { style: S.row },
+            h('button', { style: S.button, disabled: busy || !eligible.length, onClick: () => setSelected(chosen.length === eligible.length ? [] : eligible.map(v => v.id)) }, t('selectVisible')),
+            h('span', { style: S.hint }, t('batchCount', { count: chosen.length, total: visible.length })),
+            ...['start', 'stop', 'snapshotCreate'].map(action => h('button', {
+              key: action, style: S.button, disabled: busy || !chosen.length || !state.permissions[action === 'snapshotCreate' ? 'snapshot' : 'power'],
+              onClick: () => run(action),
+            }, t(action))), busy && h('span', null, t('busy'))),
+          ...report.map(row => h('div', { key: row.vm.id, style: row.ok ? S.okText : S.error }, row.vm.name + ' · ' + row.text))),
+        ...cards, !visible.length && h('div', { style: S.hint }, t('noItems')))
     }
 
     /** 设置页主体。 */
@@ -1268,6 +1580,7 @@ window.__ModuleLoader__.load({
       const [addOpen, setAddOpen] = useState(false)
       const [addDraft, setAddDraft] = useState({ vmx: '', name: '' })
       const [guests, setGuests] = useState({})
+      const [hostOpen, setHostOpen] = useState(false)
 
       const load = useCallback(async (options = {}) => {
         const result = await call('list', { refresh: options.refresh === true }, tRef.current)
@@ -1279,6 +1592,8 @@ window.__ModuleLoader__.load({
         setState({
           status: 'ready',
           vms: value.vms ?? [],
+          actions: value.actions ?? [],
+          platformTools: value.platformTools ?? [],
           roots: value.roots ?? [],
           notes: value.notes ?? [],
           permissions: value.permissions ?? { power: true, snapshot: true, config: true, delete: false },
@@ -1325,7 +1640,7 @@ window.__ModuleLoader__.load({
           setNotice({ id, kind: 'error', text: result.error })
           return false
         }
-        setNotice({ id, kind: 'ok', text: result.value?.message ?? optimisticMessage ?? '' })
+        setNotice({ id, kind: result.value?.ok === false ? 'error' : 'ok', text: result.value?.message ?? optimisticMessage ?? '' })
         await load({ refresh: true })
         return true
       }
@@ -1390,7 +1705,7 @@ window.__ModuleLoader__.load({
             busy === 'refresh' ? t('refreshing') : t('refresh')),
           h('button', {
             'data-variant': 'primary',
-            style: { ...S.button, ...S.primary },
+            style: { ...S.button, ...S.primary }, disabled: !permissions.config,
             onClick: () => { setAddOpen(!addOpen); setPanel(null) },
           }, t('add'))))
 
@@ -1400,6 +1715,7 @@ window.__ModuleLoader__.load({
           h('span', { style: S.hint }, `${state.roots.length}`),
           h('button', {
             style: S.miniButton,
+            disabled: !permissions.config,
             onClick: () => setRootsOpen(!rootsOpen),
           }, rootsOpen ? t('cancel') : t('rootsAdd'))),
         h('div', { style: S.hint }, t('rootsHint')),
@@ -1506,7 +1822,8 @@ window.__ModuleLoader__.load({
             h('button', { style: S.button, onClick: () => setAddOpen(false) }, t('cancel'))))
         : null
 
-      const renderVm = (vm) => {
+      const renderVm = (vm, toggle) => {
+        const permissions = vm.readOnly ? {} : state.permissions
         const mode = modes[vm.id] ?? 'soft'
         const guest = guests[vm.id]
         const isPanel = panel !== null && panel.id === vm.id
@@ -1520,9 +1837,13 @@ window.__ModuleLoader__.load({
         return h('div', { key: vm.id, style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
           h('div', { style: S.card },
             h('div', { style: S.cardHead },
+              toggle,
+              vm.readOnly && h('span', { style: S.badge }, t('readonlyVm')),
+              ...(vm.alerts ?? []).map(alert => h('span', { key: alert, style: S.badgeBad }, '⚠ ' + alert)),
               h('span', { style: dotFor(vm), title: stateLabel(vm.state, t) }),
               h('span', { style: S.name }, vm.name),
               h('span', { style: { ...S.badge, color: C.text } }, stateLabel(vm.state, t)),
+              ...(vm.tags ?? []).map((tag, i) => h('span', { key: i, style: S.badge }, tag)),
               vm.guestOS ? h('span', { style: S.badge }, vm.guestOS) : null,
               vm.encrypted ? h('span', { style: S.badge }, t('encryptedBadge')) : null,
               vm.registered ? h('span', { style: S.badge }, t('registeredBadge')) : h('span', { style: S.badge }, t('externalBadge')),
@@ -1540,6 +1861,7 @@ window.__ModuleLoader__.load({
                 ? h(Chip, { label: t('threadsLabel'), value: String(vm.resources.threads) })
                 : null,
               vm.hwVersion ? h(Chip, { label: t('hwLabel'), value: vm.hwVersion }) : null),
+            vm.metricsError && h('div', { style: S.hint }, vm.metricsError),
             (vm.nics ?? []).length > 0
               ? h('div', { style: S.kv },
                 ...vm.nics.flatMap((nic) => [
@@ -1575,6 +1897,11 @@ window.__ModuleLoader__.load({
                 disabled: vmBusy || !(stopped || suspended) || permissions.power !== true,
                 onClick: () => act('startGui', 'power', { id: vm.id, action: 'start', gui: true }, vm.id),
               }, t('startGui')),
+              h('button', {
+                style: S.button,
+                disabled: vmBusy || !(stopped || suspended) || !permissions.power || !['start','list','checkToolsState','getGuestIPAddress'].every(canCapability),
+                onClick: () => act('waitStart', 'power', { id: vm.id, action: 'start', stage: 'ip' }, vm.id),
+              }, t('waitStart')),
               h(ModeSwitch, { value: mode, onChange: (next) => setModes((current) => ({ ...current, [vm.id]: next })) }),
               h('button', {
                 style: S.button,
@@ -1631,16 +1958,20 @@ window.__ModuleLoader__.load({
                 onClick: () => act('open', 'openFolder', { id: vm.id }, vm.id, t('opened')),
               }, t('openFolder')),
               h('button', {
-                style: { ...S.button, ...S.danger },
+                style: { ...S.button, ...S.danger }, disabled: !permissions.delete,
                 onClick: () => setPanel(isPanel && panel.kind === 'remove' ? null : { id: vm.id, kind: 'remove' }),
               }, t('remove')),
+              h('button', { style: S.button, disabled: vm.missing,
+                onClick: () => setPanel(isPanel && panel.kind === 'advanced' ? null : { id: vm.id, kind: 'advanced' }),
+              }, t('advanced')),
               vmBusy ? h('span', { style: S.hint }, t('busy')) : null),
             noticeHere !== null
               ? h('div', { style: noticeHere.kind === 'error' ? S.error : S.okText }, noticeHere.text)
               : null),
+          isPanel && panel.kind === 'advanced' && h(OperationPanel, { state, vm, load }),
           isPanel && panel.kind === 'snapshots'
             ? h(SnapshotPanel, {
-              entry: vm,
+              entry: vm, readOnly: !permissions.snapshot,
               onClose: () => setPanel(null),
               onChanged: (message) => {
                 setNotice({ id: vm.id, kind: 'ok', text: message })
@@ -1670,7 +2001,7 @@ window.__ModuleLoader__.load({
           isPanel && panel.kind === 'remove'
             ? h(RemovePanel, {
               entry: vm,
-              canDelete: permissions.delete === true && canCapability('deleteVM'),
+              canDelete: permissions.delete === true, canPurge: canCapability('deleteVM'),
               onClose: () => setPanel(null),
               onChanged: (message) => {
                 setPanel(null)
@@ -1700,6 +2031,8 @@ window.__ModuleLoader__.load({
           : null,
         rootsCard,
         addCard,
+        h('div', { style: S.row }, h('button', { style: S.button, 'aria-expanded': hostOpen, onClick: () => setHostOpen(!hostOpen) }, t('hostActions'))),
+        hostOpen && h(OperationPanel, { state, load }),
         notice !== null && notice.id === null
           ? h('div', { style: notice.kind === 'error' ? S.error : S.okText }, notice.text)
           : null,
@@ -1707,7 +2040,7 @@ window.__ModuleLoader__.load({
           ? h('div', { style: { color: C.textDim } }, t('loading'))
           : state.vms.length === 0
             ? h('div', { style: { color: C.textDim } }, t('empty'))
-            : state.vms.map(renderVm),
+            : h(Fleet, { state, renderVm, load }),
         h(DiagnosticsCard, { key: 'diagnostics-card' }))
     }
 

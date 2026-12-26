@@ -1,0 +1,10 @@
+# 纵深防御：package.json 的 files 白名单已限定发布内容，这里再显式排除
+# 本机调研报告、缓存和仅供 GitHub 使用的发行元数据。
+*功能缺口调研*.md
+*调研报告*.md
+RELEASE_NOTES/
+.npm-cache/
+dist/
+test/
+scripts/
+*.tgz

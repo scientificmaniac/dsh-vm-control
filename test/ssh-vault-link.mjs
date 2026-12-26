@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { SSH_VAULT_SAVE_FIELDS, buildSshPlan } from '../lib/ssh-import.js'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const SIBLING = path.resolve(ROOT, '..', 'dsh-ssh-vault-main', 'dsh-ssh-vault-main')
+const SIBLING = process.env.DSH_SSH_VAULT_ROOT ?? path.resolve(ROOT, '..', 'dsh-ssh-vault-main', 'dsh-ssh-vault-main')
 const VAULT_API = path.join(SIBLING, 'lib', 'vault-api.js')
 const VAULT_MODULE = path.join(SIBLING, 'lib', 'vault.js')
 
