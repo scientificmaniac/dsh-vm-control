@@ -1,6 +1,6 @@
 {
   "name": "dsh-vm-control",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "VMware Workstation / Player / Fusion virtual machine control for the DeepSeek Harness — power, snapshots, live resources and network configuration",
   "keywords": [
     "dsh",
@@ -33,7 +33,7 @@
     "url": "https://github.com/scientificmaniac/dsh-vm-control/issues"
   },
   "scripts": {
-    "test": "node test/unit.mjs && node test/api.mjs && node test/client-smoke.mjs && node test/ssh-vault-link.mjs && node --test test/extended.mjs",
+    "test": "node test/unit.mjs && node test/api.mjs && node test/client-smoke.mjs && node test/ssh-vault-link.mjs && node --test test/extended.mjs test/v150-recovery.mjs test/v150-guest-cleanup.mjs test/v150-schedules.mjs test/v150-state.mjs && node test/v150-client-tests.mjs",
     "test:live": "node test/live.mjs",
     "test:disk-live": "node test/disk-live.mjs",
     "check": "node scripts/release.mjs --check-only",

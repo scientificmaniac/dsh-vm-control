@@ -4,6 +4,30 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-27
+
+This update focuses on operating scheduled jobs, preventing old backups from becoming restorable after disk deletion, cleaning guest temporary output and isolating client state. Offline regression expands to 174 checks passed, with 5 SSH-vault source checks skipped by environment. This round publishes the GitHub Release only; npm publication awaits maintainer 2FA and is deferred.
+
+### Added
+
+- New `manageSchedule` action (62 actions in the extended catalog now) supports `save` / `pause` / `resume` / `run` / `remove` / `reset`, plus `missedPolicy: once | skip`. Changes are stored as local overrides in `<dataDir>/scheduled/overrides.json` without rewriting Loader configuration. A caller without `retention` keeps the existing `keep` when saving other fields, so editing cannot silently erase retention policy.
+- `schedules` now exposes local-override state, disable reason, running/recovery status, next due and retry times, failure category and consecutive count, missed periods, independent retention cleanup, pending state and the latest 20 attempts. Settings and the operations panel can display and manage jobs.
+- Guest metrics now write into a dedicated random directory and remove the file before its directory tombstone. Cancellation, timeout or validation failure still gets an independent roughly three-second cleanup budget; an unconfirmed directory removal truthfully returns `cleaned:false`, while local temporary files are always removed.
+- Five regression files with 60 automated checks: scheduling 16, backup generations and rollback 8, guest cleanup 10, snapshot notes/state 18, and independent client interactions 8. All run under `npm test`, so both the release script and GitHub Actions execute them.
+
+### Changed
+
+- The scheduler persists a pending ID before creating and publishes the index only after creation. On restart it reconciles the actual snapshot name or pending VMX before recording or retrying. Failures keep a fixed category and backoff capped at `min(interval, 5 minutes)`; pending or retry-waiting work cannot be bypassed by `skip`, and retention debt persists and retries independently. Manual `run` executes now without consuming a future slot.
+- Before deletion, `deleteDisk` writes `.blocked` generation markers for default and current scheduled backups that reference the target disk. Restoration and retention cleanup use them to keep old backups non-restorable after a same-name disk is recreated. A pre-deletion failure removes only this attempt's markers and restores the original VMX/previous backup; archiving clears the marker.
+- Snapshot notes follow the actual tree: recreating a name without a note clears the stale note, and recursive child deletion clears only notes for names that disappeared with the removed subtree and are not shared by a surviving branch. An unverifiable tree, ambiguous target or failed deletion preserves notes.
+- Synchronize both READMEs, both SECURITY files, both changelogs and the 1.5.0 release notes with the new state semantics, permission trimming, temporary-data residue and offline verification boundaries.
+
+### Fixed
+
+- The SSH import panel now aborts stale requests and clears the old plan and unsaved input when VM identity or `knownHost` changes or the panel unmounts, so late responses cannot overwrite a new target. A failed reload no longer leaves a stale submittable form. Submitting immediately clears password/passphrase inputs and scrubs secret fields from the in-memory source object after serialization; failure never restores them.
+- Without `snapshot` permission, the status card no longer offers clickable snapshot Run/save-style writes and the advanced form disables `save` / `resume` / `run` / `reset`, leaving only `pause` / `remove`, which the backend also permits. The backend continues to reject unauthorized requests independently.
+- The schedule panel removes duplicate refresh timers and overlapping requests in favor of serial seven-second polling; switching VM or unmounting aborts an in-flight request and clears the timer. Guest cleanup recalculates remaining budget on each attempt, so a directory timeout in the first attempt no longer makes later retries misreport the budget as exhausted.
+
 ## [1.4.0] - 2026-12-26
 
 This update is released as 1.4.0 with source, tests and documentation synchronized.

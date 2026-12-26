@@ -244,9 +244,14 @@ test('guest metrics use fixed commands, validate results and clean up generated 
     assert.equal(result.cpuPercent, 25)
     assert.equal(result.memoryBytes, 524288)
     assert.equal(result.freeDiskBytes, 1048576)
-    assert.equal(calls.at(-1)[0], 'deleteFileInGuest')
-    assert.equal(calls.at(-1)[2], calls[1][2])
-    await assert.rejects(readFile(calls[1][3]))
+    const create = calls.find(argv => argv[0] === 'createDirectoryInGuest')
+    const guestDir = create[2]
+    const guestFile = guestDir + (guestFamily === 'windows' ? '\\result.txt' : '/result.txt')
+    assert.equal(calls[0][0], 'createDirectoryInGuest')
+    assert.ok(calls.some(argv => argv[0] === 'CopyFileFromGuestToHost' && argv[2] === guestFile))
+    assert.deepEqual(calls.at(-2), ['deleteFileInGuest', 'test', guestFile])
+    assert.deepEqual(calls.at(-1), ['deleteDirectoryInGuest', 'test', guestDir])
+    await assert.rejects(readFile(calls.find(argv => argv[0] === 'CopyFileFromGuestToHost')[3]))
   }
 })
 

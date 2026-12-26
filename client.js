@@ -35,8 +35,55 @@ window.__ModuleLoader__.load({
         diskRisk: '请先备份磁盘，并确认没有快照、链接克隆或其他虚拟机共用此盘。中断操作可能损坏数据。',
         diskDeleteRisk: '永久删除此磁盘及全部数据。请先备份并确认没有其他虚拟机共用此盘。',
         missingDisks: '无法恢复，缺少磁盘',
-        invalidBackup: '旧备份引用了已删除的磁盘，已归档，仅供查看。请勿手动还原。',
-        archiveFailed: '磁盘已删除，但旧备份归档失败。请核对备份中的磁盘引用，勿重复删盘。',
+        invalidBackup: '旧备份引用了已删除的磁盘，已禁止恢复，仅供查看。',
+        archiveFailed: '磁盘已删除，部分备份归档失败。请在备份巡检中重试归档。',
+        backupScope: '备份仅保存本机明文 VMX 配置。虚拟磁盘和客户机文件需另行备份。',
+        scheduleScope: '仅在 DSH 运行时检查，每分钟一次。默认将错过的周期合并补跑一次。VMX 备份需要关机。时间为本地预计时间。',
+        scheduleHelp: '保存会覆盖本机配置，保留份数留空时不清理。移除仅停用计划，恢复配置会撤销本地覆盖。立即执行会应用保留规则。',
+        scheduleNext: '下次运行',
+        scheduleDue: '已到期，等待检查',
+        scheduleRetry: '下次重试',
+        scheduleLast: '最近成功',
+        scheduleAttempt: '最近尝试',
+        scheduleFailed: '最近失败',
+        scheduleCount: '连续失败 {n} 次',
+        scheduleCleanup: '保留清理',
+        schedulePending: '等待处理',
+        scheduleRunning: '执行中',
+        scheduleMissed: '最近错过 {n} 个周期',
+        scheduleDetail: '最近执行记录',
+        scheduleOverride: '本地覆盖',
+        scheduleSave: '新增或修改',
+        schedulePause: '暂停',
+        scheduleResume: '恢复',
+        scheduleRemove: '移除计划',
+        scheduleReset: '恢复配置',
+        scheduleRun: '立即执行',
+        scheduleOnce: '合并补跑一次',
+        scheduleSkip: '跳过错过的周期',
+        scheduleSkipped: '已跳过',
+        scheduleOk: '成功',
+        schedulePaused: '已暂停',
+        scheduleReadOnly: '虚拟机只读或不在允许范围',
+        schedulePermission: '缺少所需权限或无法写入',
+        scheduleSpace: '存储空间不足',
+        scheduleBusy: '虚拟机正忙',
+        scheduleOffline: '需要关机且 vmrun 能确认关机状态',
+        scheduleLocked: '仍有磁盘或内存锁',
+        scheduleTarget: '未找到或无法确认目标虚拟机',
+        scheduleVerify: '无法确认快照列表或快照重名',
+        scheduleSnapshot: '创建快照失败，请检查 vmrun 和审计记录',
+        scheduleBackup: '无法读取 VMX 或写入备份',
+        schedulePrune: '无法清理旧记录',
+        scheduleStorage: '无法读取或保存调度配置、索引或状态',
+        scheduleTimeout: '操作超时',
+        scheduleInterrupted: '执行中断，等待恢复',
+        scheduleVmrun: '找不到 vmrun，请检查 VMware 安装路径',
+        scheduleVmState: '当前虚拟机状态不允许此操作',
+        scheduleEncrypted: '虚拟机已加密，无法直接操作',
+        scheduleHostType: 'vmrun 的宿主类型配置不正确',
+        scheduleUnsupported: '当前 VMware 版本不支持此操作',
+        ipv4Scope: '子网、NAT 转发和 DHCP 保留使用 IPv4。管理员写入及回滚仍待真机验证。',
         recordCleanupFailed: '磁盘已删除，归属记录清理失败。',
         networkNotSent: '未能连接本机 vmrest，写入请求未发出。请检查服务、端口及 TLS 配置。',
         toolsDelayed: 'VMware Tools 尚未就绪。冷启动时可延长超时，或配置静态 IP 后选择端口探测。',
@@ -267,8 +314,55 @@ window.__ModuleLoader__.load({
         diskRisk: 'Back up the disk and verify no snapshots, linked clones or other VMs use it. Interrupting maintenance can damage data.',
         diskDeleteRisk: 'Permanently erases the disk and all data. Back it up and verify no other VM shares this disk.',
         missingDisks: 'Restore blocked by missing disks',
-        invalidBackup: 'This backup references a deleted disk. The archive is for inspection only. Do not restore it manually.',
-        archiveFailed: 'Disk deleted. Archiving the old backup failed. Check its disk references before use.',
+        invalidBackup: 'This backup references a deleted disk. Restore is blocked. Preview only.',
+        archiveFailed: 'Disk deleted. Some backups could not be archived. Review backups to retry archiving.',
+        backupScope: 'Backups store local plaintext VMX settings only. Back up virtual disks and guest files separately.',
+        scheduleScope: 'DSH checks once a minute while running. Missed slots are combined into one catch-up by default. VMX backups require shutdown. Estimated times are local.',
+        scheduleHelp: 'Save overrides local settings. Leave Keep empty for no pruning. Remove preserves existing items. Reset restores configured settings. Run now applies retention.',
+        scheduleNext: 'Next run',
+        scheduleDue: 'Due, awaiting check',
+        scheduleRetry: 'Next retry',
+        scheduleLast: 'Last success',
+        scheduleAttempt: 'Last attempt',
+        scheduleFailed: 'Last failure',
+        scheduleCount: 'Consecutive failures · {n}',
+        scheduleCleanup: 'Retention cleanup',
+        schedulePending: 'Pending',
+        scheduleRunning: 'Running',
+        scheduleMissed: 'Last missed slots · {n}',
+        scheduleDetail: 'Recent attempts',
+        scheduleOverride: 'Local override',
+        scheduleSave: 'Add or edit',
+        schedulePause: 'Pause',
+        scheduleResume: 'Resume',
+        scheduleRemove: 'Remove schedule',
+        scheduleReset: 'Reset to configuration',
+        scheduleRun: 'Run now',
+        scheduleOnce: 'Catch up once',
+        scheduleSkip: 'Skip missed slots',
+        scheduleSkipped: 'Skipped',
+        scheduleOk: 'Success',
+        schedulePaused: 'Paused',
+        scheduleReadOnly: 'VM is read-only or outside the allowed list',
+        schedulePermission: 'Insufficient permissions or write access',
+        scheduleSpace: 'Insufficient disk space',
+        scheduleBusy: 'VM busy',
+        scheduleOffline: 'Power off the VM and verify its state with vmrun',
+        scheduleLocked: 'Disk or memory lock still present',
+        scheduleTarget: 'VM missing or could not be verified',
+        scheduleVerify: 'Cannot verify the snapshot list or snapshot name is ambiguous',
+        scheduleSnapshot: 'Snapshot creation failed. Check vmrun and the audit log.',
+        scheduleBackup: 'Unable to read VMX or write backup',
+        schedulePrune: 'Could not prune old items',
+        scheduleStorage: 'Cannot access schedule settings, index or state',
+        scheduleTimeout: 'Operation timed out',
+        scheduleInterrupted: 'Interrupted, awaiting recovery',
+        scheduleVmrun: 'vmrun was not found. Check the VMware installation path.',
+        scheduleVmState: 'The current VM state prevents this action',
+        scheduleEncrypted: 'The VM is encrypted',
+        scheduleHostType: 'Incorrect vmrun host type',
+        scheduleUnsupported: 'Unsupported by this VMware version',
+        ipv4Scope: 'Subnets, NAT rules and DHCP reservations use IPv4. Administrator writes and rollback await live verification.',
         recordCleanupFailed: 'Disk deleted. The ownership record could not be removed.',
         networkNotSent: 'Could not connect to local vmrest. No write was sent. Check the service, port and TLS settings.',
         toolsDelayed: 'VMware Tools is still unavailable. Allow more time for a cold boot or configure a static IP and probe a port.',
@@ -1143,6 +1237,9 @@ window.__ModuleLoader__.load({
       const [done, setDone] = useState('')
       const [busy, setBusy] = useState(false)
       const [copied, setCopied] = useState(false)
+      // 方案与表单只对生成它们的虚拟机/地址有效。knownHost 异步更新时，
+      // 不能在新方案尚未返回或加载失败时继续展示、提交旧方案。
+      const planKey = entry.id + '\n' + (props.knownHost ?? '')
 
       const probe = useCallback(async () => {
         const result = await callSshVault('list', {}, { timeoutMs: 2500 })
@@ -1154,14 +1251,15 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
-      const loadPlan = useCallback(async () => {
-        const result = await call('sshPlan', { id: entry.id, host: props.knownHost ?? '' }, t)
+      const loadPlan = useCallback(async signal => {
+        const result = await call('sshPlan', { id: entry.id, host: props.knownHost ?? '' }, t, signal)
+        if (signal?.aborted) return
         if (!result.ok) {
           setError(result.error)
           return
         }
         const next = result.value.plan
-        setPlan(next)
+        setPlan({ ...next, key: planKey })
         setForm({
           alias: next.alias,
           host: next.host,
@@ -1174,14 +1272,26 @@ window.__ModuleLoader__.load({
           description: next.description,
           tags: next.tags.join(', '),
         })
-      }, [entry.id, props.knownHost])
+      }, [entry.id, props.knownHost, planKey, t])
 
       useEffect(() => {
+        const handle = new AbortController()
+        setPlan(null)
+        setForm(null)
+        setError('')
+        setDone('')
+        setCopied(false)
         probe()
-        loadPlan()
+        loadPlan(handle.signal)
+        return () => handle.abort()
       }, [probe, loadPlan])
 
-      const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
+      const update = (key) => (event) => {
+        const value = event.target.value
+        setForm(current => key === 'authType'
+          ? { ...current, authType: value, password: '', passphrase: '' }
+          : { ...current, [key]: value })
+      }
 
       /** 表单校验：错误消息用文案键，渲染时才翻译。 */
       const validate = () => {
@@ -1226,11 +1336,22 @@ window.__ModuleLoader__.load({
         for (const field of SSH_SAVE_FIELDS) {
           if (draft[field] !== undefined) payload[field] = draft[field]
         }
+        setForm(current => ({ ...current, password: '', passphrase: '' }))
+        delete draft.password
+        delete draft.passphrase
         setBusy(true)
         // 保存走对方的路由：本地校验只是省一次往返，真正的判定（别名校验、覆盖、加密）
         // 都在 ssh-vault 里，所以它返回的错误要原样显示。
-        const result = await callSshVault('save', payload, { timeoutMs: 15000 })
-        setBusy(false)
+        let result
+        try {
+          // callSshVault serializes the payload synchronously before awaiting fetch.
+          const request = callSshVault('save', payload, { timeoutMs: 15000 })
+          delete payload.password
+          delete payload.passphrase
+          result = await request
+        } finally {
+          setBusy(false)
+        }
         if (result.state === 'ok') {
           const created = result.value?.created === true
           setDone(t(created ? 'sshSaveDone' : 'sshSaveUpdated', { alias: result.value?.alias ?? payload.alias }))
@@ -1266,13 +1387,13 @@ window.__ModuleLoader__.load({
           const user = form.username.trim()
           return `ssh${port === 22 ? '' : ` -p ${port}`} ${user.length > 0 ? `${user}@` : ''}${form.host.trim()}`
         }
-        return plan?.sshCommand ?? ''
+        return plan?.key === planKey ? plan.sshCommand : ''
       }
 
       const aliasTaken = form !== null && vault.state === 'ready'
         ? vault.hosts.some((host) => String(host.alias).toLowerCase() === form.alias.trim().toLowerCase())
         : false
-      const canImport = vault.state === 'ready' && plan !== null && plan.importAllowed !== false && busy !== true
+      const canImport = vault.state === 'ready' && plan?.key === planKey && plan.importAllowed !== false && busy !== true
 
       const vaultBadge = vault.state === 'ready'
         ? h('span', { style: S.badge }, t('sshAvailable', { version: vault.version.length > 0 ? vault.version : '—', count: vault.hosts.length }))
@@ -1318,11 +1439,11 @@ window.__ModuleLoader__.load({
                 ? h(Field, { label: t('sshKeyPath') },
                   h('input', { style: S.input, value: form.privateKeyPath, onChange: update('privateKeyPath') }))
                 : h(Field, { label: t('sshAuthPassword') },
-                  h('input', { style: S.input, type: 'password', value: form.password, onChange: update('password') }))),
+                  h('input', { style: S.input, type: 'password', disabled: busy, value: form.password, onChange: update('password') }))),
             form.authType === 'key'
               ? h('div', { style: S.fields },
                 h(Field, { label: t('sshKeyPassphrase') },
-                  h('input', { style: S.input, type: 'password', value: form.passphrase, onChange: update('passphrase') })))
+                  h('input', { style: S.input, type: 'password', disabled: busy, value: form.passphrase, onChange: update('passphrase') })))
               : null,
             h('div', { style: S.fields },
               h(Field, { label: t('sshDescription') },
@@ -1403,6 +1524,59 @@ window.__ModuleLoader__.load({
       return ''
     }
 
+    function ScheduleStatus({ kind, job, choose }) {
+      const t = useT()
+      const date = time => new Date(time).toLocaleString()
+      const messages = {
+        disabled: 'scheduleDisabled', paused: 'schedulePaused', readOnly: 'scheduleReadOnly',
+        permission: 'schedulePermission', space: 'scheduleSpace', busy: 'scheduleBusy',
+        offline: 'scheduleOffline', locked: 'scheduleLocked', target: 'scheduleTarget',
+        verify: 'scheduleVerify', snapshot: 'scheduleSnapshot', backup: 'scheduleBackup',
+        cleanup: 'schedulePrune', storage: 'scheduleStorage', timeout: 'scheduleTimeout',
+        interrupted: 'scheduleInterrupted', ok: 'scheduleOk',
+        'vmrun-missing': 'scheduleVmrun', 'vm-missing': 'scheduleTarget', 'vm-state': 'scheduleVmState',
+        encrypted: 'scheduleEncrypted', 'bad-host-type': 'scheduleHostType', unsupported: 'scheduleUnsupported',
+      }
+      const explain = code => t(messages[code] ?? 'scheduleStorage')
+      const line = (parts, warn) => h('div', { style: warn ? S.error : S.hint }, parts.filter(Boolean).join(' · '))
+      const failure = (state, prefix) => state.lastFailureAt != null && line([
+        prefix, t('scheduleFailed'), date(state.lastFailureAt), explain(state.lastFailureReason),
+        state.consecutiveFailures > 0 && t('scheduleCount', { n: state.consecutiveFailures }),
+      ], state.consecutiveFailures > 0)
+      const edit = (action, label) => h('button', { type: 'button', style: S.miniButton, disabled: job.running,
+        onClick: () => choose('manageSchedule', { scheduleKind: kind, scheduleAction: action,
+          ...(action === 'save' ? { intervalMinutes: job.intervalMinutes, keep: job.keep, missedPolicy: job.missedPolicy } : {}) }) }, t(label))
+      const cleanup = job.cleanup
+      return h('div', null,
+        h('strong', null, t(kind === 'backup' ? 'vmxBackup' : 'snapshots')),
+        job.configured && line([t('schedulePolicy', { minutes: job.intervalMinutes, keep: job.keep ?? '∞' }),
+          t(job.missedPolicy === 'skip' ? 'scheduleSkip' : 'scheduleOnce'), job.overridden && t('scheduleOverride')]),
+        job.skipReason && line([explain(job.skipReason)], job.skipReason === 'storage'),
+        job.running ? line([t('scheduleRunning')]) : job.nextRunAt != null && line([
+          t(job.retryAt != null ? 'scheduleRetry' : 'scheduleNext'), date(job.nextRunAt),
+          job.pending && job.retryAt == null && t('scheduleInterrupted'),
+          job.nextRunAt <= Date.now() && t('scheduleDue')]),
+        job.lastAttemptAt != null && line([t('scheduleAttempt'), date(job.lastAttemptAt)]),
+        job.lastSuccessAt != null && line([t('scheduleLast'), date(job.lastSuccessAt)]),
+        failure(job),
+        job.lastMissedAt != null && line([t('scheduleMissed', { n: job.missedRuns }), date(job.lastMissedAt),
+          job.lastSkippedAt === job.lastMissedAt && t('scheduleSkipped')]),
+        cleanup?.pending && line([t('scheduleCleanup'), t('schedulePending'),
+          cleanup.enabled && cleanup.retryAt != null && t('scheduleRetry') + ' ' + date(cleanup.retryAt)]),
+        cleanup?.lastSuccessAt != null && line([t('scheduleCleanup'), t('scheduleLast'), date(cleanup.lastSuccessAt)]),
+        cleanup && failure(cleanup, t('scheduleCleanup')),
+        job.canManage && h('div', { style: S.row },
+          job.canRun && edit('save', 'scheduleSave'),
+          job.configured && !job.paused && edit('pause', 'schedulePause'),
+          job.configured && job.canRun && job.paused && edit('resume', 'scheduleResume'),
+          job.enabled && job.canRun && edit('run', 'scheduleRun'),
+          job.configured && edit('remove', 'scheduleRemove'),
+          job.overridden && job.canRun && edit('reset', 'scheduleReset')),
+        job.attempts?.length > 0 && h('details', null, h('summary', null, t('scheduleDetail')),
+          ...job.attempts.map((a, i) => h('div', { key: i, style: S.hint },
+            [date(a.at), a.phase === 'cleanup' && t('scheduleCleanup'), explain(a.outcome)].filter(Boolean).join(' · ')))))
+    }
+
     function OperationResult({ action, value, choose }) {
       const t = useT()
       const lines = (items, render) => h('div', { style: { ...S.card, maxHeight: 320, overflow: 'auto', overflowWrap: 'anywhere' } },
@@ -1416,12 +1590,11 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', style: S.miniButton, onClick: () => choose('setBridgeBinding', { adapterId: row.adapterId, enabled: !row.enabled }) }, t('toggleBridge'))))
       if (action === 'inspectBackups' || action === 'migrateBackups') return h('div', { style: S.card },
         lines(value.backups, row => [row.status, row.archive || row.file || row.source, row.missingDisks?.join(', '), row.error].filter(Boolean).join(' · ')),
-        action === 'inspectBackups' && value.backups.some(row => row.status === 'missing-disks') &&
+        action === 'inspectBackups' && value.backups.some(row => row.status === 'missing-disks' || (row.invalidated && !row.archive)) &&
           h('button', { type: 'button', style: S.button, onClick: () => choose('migrateBackups') }, t('migrateHint')))
       if (value.schedules) return h('div', { style: S.card }, ...Object.entries(value.schedules).map(([kind, job]) =>
         h('div', { key: kind },
-          h('strong', null, t(kind === 'backup' ? 'vmxBackup' : 'snapshots')),
-          h('div', { style: S.hint }, job.enabled ? t('schedulePolicy', { minutes: job.intervalMinutes, keep: job.keep ?? '∞' }) : t('scheduleDisabled')),
+          h(ScheduleStatus, { kind, job, choose }),
           lines(job.items, item => h('div', { style: S.row },
             h('span', null, new Date(item.at).toLocaleString(), ' · ', item.id, item.invalidated && ' · ' + t('invalidated')),
             kind === 'backup' && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('backup', { backupId: item.id }) }, t('previewBackup')))))))
@@ -1469,6 +1642,21 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const controller = useRef(null)
       useEffect(() => () => controller.current?.abort(), [])
+      // 管理动作成功后视图切到 schedules；它展示的是当时的一次性响应。
+      // 调度器在后台继续推进，因此与概览页保持一致，定期用 schedules 刷新结果。
+      useEffect(() => {
+        if (key !== 'schedules') return undefined
+        const handle = new AbortController()
+        let timer
+        const refresh = async () => {
+          const response = await call('schedules', vm ? { id: vm.id } : {}, t, handle.signal)
+          if (handle.signal.aborted) return
+          setResult(response)
+          timer = window.setTimeout(refresh, 7000)
+        }
+        timer = window.setTimeout(refresh, 7000)
+        return () => { handle.abort(); window.clearTimeout(timer) }
+      }, [key, vm?.id, t])
       const actions = (state.actions ?? []).filter(a => a.group === group)
       const spec = actions.find(a => a.key === key) ?? actions[0]
       if (!spec) return null
@@ -1478,7 +1666,13 @@ window.__ModuleLoader__.load({
         setResult(null)
       }
       const viaRest = values.natBackend === 'vmrest'
+      const managing = spec.key === 'manageSchedule'
+      const visibleInputs = managing ? spec.inputs.filter(field =>
+        ['scheduleKind', 'scheduleAction'].includes(field.key) || (values.scheduleAction === 'save'
+          && (field.key !== 'keep' || state.permissions.retention))) : spec.inputs
       const denied = viaRest && !state.permissions.networkAdmin ? 'networkAdmin'
+        : managing && values.scheduleKind === 'snapshot' && !['pause', 'remove'].includes(values.scheduleAction)
+          && !state.permissions.snapshot ? 'snapshot'
         : spec.scope && (!state.permissions[spec.scope] || vm?.readOnly) ? spec.scope : null
       const commands = viaRest ? [] : [spec.command]
       const stage = values.stage || 'ip'
@@ -1498,8 +1692,12 @@ window.__ModuleLoader__.load({
             else setValues({ ...values, [field.key]: e.target.value })
           } }
         const choices = field.type === 'boolean' ? ['true', 'false'] : field.enum
-        return h(Field, { key: field.key, label: field.label + (field.optional ? '' : ' *') },
-          choices ? h('select', props, h('option', { value: '' }, '—'), ...choices.map(v => h('option', { key: v, value: v }, v)))
+        if (managing && field.key === 'intervalMinutes') props.required = true
+        const option = v => managing ? t(({ backup: 'vmxBackup', snapshot: 'snapshots',
+          save: 'scheduleSave', pause: 'schedulePause', resume: 'scheduleResume', run: 'scheduleRun',
+          remove: 'scheduleRemove', reset: 'scheduleReset', once: 'scheduleOnce', skip: 'scheduleSkip' })[v]) : v
+        return h(Field, { key: field.key, label: field.label + (props.required ? ' *' : '') },
+          choices ? h('select', props, h('option', { value: '' }, '—'), ...choices.map(v => h('option', { key: v, value: v }, option(v))))
             : field.multiline || field.type === 'array' ? h('textarea', { ...props, rows: 4, style: { ...S.input, height: 'auto' } })
               : h('input', { ...props, type: field.type === 'integer' ? 'number' : 'text', autoComplete: 'off' }))
       }
@@ -1507,13 +1705,14 @@ window.__ModuleLoader__.load({
         event.preventDefault()
         if (busy || denied || missing) return
         const body = { id: vm?.id, confirm: spec.confirm }
-        for (const field of spec.inputs) {
+        for (const field of visibleInputs) {
           const v = values[field.key] ?? field.default
           if (v === '' || v === undefined) continue
           body[field.key] = field.type === 'integer' ? Number(v) : field.type === 'boolean' ? String(v) === 'true'
             : field.type === 'array' ? v.split(/\r?\n/) : v
         }
-        const details = spec.scope === 'networkConfig'
+        const details = managing ? [vm?.name, ...visibleInputs.filter(f => body[f.key] !== undefined).map(f => f.label + ' · ' + body[f.key]), t('scheduleHelp')]
+          : spec.scope === 'networkConfig'
           ? spec.inputs.filter(f => body[f.key] !== undefined).map(f => f.label + ' · ' + body[f.key])
           : [vm?.name ?? body.network ?? body.trashId, body.hostPath ?? body.destination, body.networkType, body.mac, body.natBackend, body.protocol, body.guestIp, body.hostPort, body.guestPort, body.backupId, body.device, body.diskName, body.capacityGB && body.capacityGB + ' GB']
         if (spec.confirm && !window.confirm([spec.title, ...details, spec.key === 'deleteDisk' && t('diskDeleteRisk'), spec.key === 'migrateBackups' && t('migrateHint'), t('confirmAction')].filter(Boolean).join('\n'))) return
@@ -1522,6 +1721,7 @@ window.__ModuleLoader__.load({
         setBusy(true)
         setResult(null)
         const response = await call(spec.key, body, t, handle.signal)
+        if (managing && response.ok && !handle.signal.aborted) choose('schedules')
         setResult(handle.signal.aborted ? { error: t('uncertain') } : response)
         setBusy(false)
         if (spec.confirm) await load({ refresh: true })
@@ -1538,9 +1738,13 @@ window.__ModuleLoader__.load({
         spec.key === 'deleteDisk' && h('div', { style: S.error }, t('diskDeleteRisk')),
         spec.scope === 'network' && h('div', { style: S.error }, t('natWarning')),
         spec.scope === 'networkConfig' && spec.confirm && h('div', { style: S.error }, t('netConfigRisk')),
+        (['network', 'networkAdmin', 'networkConfig'].includes(spec.scope) || spec.key === 'portforwards') && h('div', { style: S.hint }, t('ipv4Scope')),
+        ['schedules', 'backup', 'restoreBackup', 'inspectBackups', 'migrateBackups'].includes(spec.key) && h('div', { style: S.hint }, t('backupScope')),
+        (spec.key === 'schedules' || managing) && h('div', { style: S.hint }, t('scheduleScope')),
+        managing && h('div', { style: S.hint }, t('scheduleHelp')),
         spec.key === 'migrateBackups' && h('div', { style: S.hint }, t('migrateHint')),
         staticReady && h('div', null, t('staticReady'), ' · ', staticReady),
-        spec.inputs.length > 0 && h('div', { style: S.fields }, ...spec.inputs.map(input)),
+        visibleInputs.length > 0 && h('div', { style: S.fields }, ...visibleInputs.map(input)),
         h('div', { style: S.row },
           h('button', { type: 'submit', style: { ...S.button, ...S.primary }, disabled: busy || !!denied || !!missing }, busy ? t('busy') : spec.title),
           busy && h('button', { type: 'button', style: S.button, onClick: () => controller.current.abort() }, t('cancel')),

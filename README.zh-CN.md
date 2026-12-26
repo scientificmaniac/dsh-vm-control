@@ -150,6 +150,16 @@ dsh plugin --profile desktop install .
 - `wait-ready` 先看 `ok`、`reached`，超时再用 `waitingFor` 排查。配置 `staticIps` 后不同阶段行为不同：`port` 在 `auto` / `static` 下只测静态地址，不回退 Tools；`ip` / `guest` 的 `auto` 才会在静态探测失败后回退 Tools；`tools` 始终不探测静态 TCP。详见下方就绪矩阵。冷启动可增加 `timeoutMs`，随开机等待则增加 `readyTimeoutMs`。
 - `deleteDisk` 成功后会检查默认 `.bak` 与该 VM 的**定时备份**：引用已删盘的副本改名为带时间戳和唯一编号的 `.invalid` 归档，返回 `backupStatus:"invalidated"` 和 `backupPath`；没有新可用备份时仍可只读预览最近的失效副本。即便后来创建同名盘，插件也拒绝恢复这些归档。若返回 `archive-failed`，磁盘已删除，请检查残留备份，避免再次删盘。旧版遗留的缺盘备份不会自动消失，先用 `inspectBackups` 预览，确认后用 `migrateBackups confirm=true` 归档；不要手工还原，彻底清理仍需自行决定。
 
+## 1.5 定时任务、备份与客户机维护
+
+- **定时任务可以安全地运营和调整。** 新动作 `manageSchedule`（受 `permissions.schedule` 控制）支持 `save` / `pause` / `resume` / `run` / `remove` / `reset`，在设置页或操作面板也能管理；`schedules` 除配置和历史条目外，还会返回本机策略是否被覆盖、暂停/只读/权限禁用原因、运行与待恢复状态、下次到期/重试时间、最近成功与失败分类、连续失败次数、最近错过的周期、保留清理状态及最近 20 次尝试（仅保留有限字段，不暴露原始报错）。时间戳沿用 Unix 毫秒，界面按本地时区展示。
+- **计划保存在本机，不改 Loader 配置。** 保存、暂停、恢复、移除或重置写入 `<dataDir>/scheduled/overrides.json` 并原子替换；`reset` 撤销本机覆盖、恢复配置来源。暂停或移除计划不删除已有快照、备份或归档。保存间隔 `intervalMinutes` 为 1–525600；`keep` 为 1–10000，留空表示不自动清理；`missedPolicy` 默认 `once`（多次错过合并补跑一次），可设为 `skip`。缺少 `snapshot` 权限时快照任务的 `save` / `resume` / `run` / `reset` 在界面禁用并由后端拒绝，`pause` / `remove` 仍可用来止损；缺少 `retention` 时只读裁剪保留数，保存其他字段不会抹掉原有 `keep`，但该权限下不会执行保留清理。
+- **调度按持久状态推进，失败不假装成功。** DSH 运行时约每分钟检查一次，首次挂载也立即检查；DSH 停止期间不会执行。创建前先写入待处理 ID，完成后才发布任务索引；进程中断后由后续检查先核对 VMware 的实际快照名或定时 VMX 字节，再决定补记或重试。失败保留固定原因分类和封顶退避（`min(间隔, 5 分钟)`），`interrupted` 等待下次检查恢复；处于待处理或待重试状态时，`skip` 也不能绕过核对。`run` 立即执行并应用保留规则；手动提前执行不会消耗未来排期。保留清理有独立状态和重试，不会因创建失败而遗忘，也只处理本任务已登记的旧记录，不碰手工快照或未知文件。旧 `.bak.invalid` 不计入可用份数且不会被清理。这些语义由离线回环和模拟 `vmrun` 验证，尚未在真实 VMware 上验证 v1.5 的全部崩溃/重启时序。
+- **删盘前后都防止旧 VMX 备份“复活”。** 默认备份和当前定时副本若引用待删磁盘，`deleteDisk` 在真正 `unlink` 前写入与备份文件代际绑定的 `.blocked` 保护标记：同一路径、同一字节内容重新生成的备份是新代际，不会被旧标记误伤。VMX 编辑或写入保护标记中途失败时，只在原盘身份未变的前提下撤销本次标记并恢复原 VMX/旧备份；若已进入删除完成后阶段则沿用失效归档语义。归档成功后清除标记，`.invalid` 仍可检查但不可恢复。保护标记是插件的保守防线，不是文件系统 ACL、加密或安全擦除；崩溃可能留下需要人工检查的标记或归档。
+- **快照备注跟随真实删除范围。** 创建同名快照时，有备注则更新并记录时间，无备注则清掉旧备注，避免把旧描述套到新快照上；仅新建其他名字不影响现有备注。单删清对应名字；递归删子快照时先读取真实快照树并确认目标唯一，只清确实随目标子树消失、且没有存活分支同名快照占用的备注。树无法核实、目标重名或删除失败时保留旧备注。
+- **客户机指标临时输出先删文件、再删私有目录。** 每次在客户机的 Linux `/tmp` 或 Windows `%TEMP%` 下创建独立随机目录，下载后清理本地与客户机产物；Linux 脚本设 `umask 077`。采集超时或外部取消后，清理仍使用独立约 3 秒预算多轮删除文件并重试目录，目录删除成功才算 `cleaned:true`；未能确认时为 `cleaned:false`，不谎报干净，本地临时目录始终回收。残留的客户机目录需人工检查，不能把 `cleaned:false` 当作无数据残留。
+- **SSH 导入与调度面板防串数据。** SSH 面板以 VM 标识与 `knownHost` 组成 `planKey`：目标切换或卸载会中止旧请求，丢弃旧方案和未保存输入，迟到响应不能覆盖当前目标；加载失败不保留可提交的旧表单。提交保存时立即清空密码或密钥口令输入，并在请求体序列化后擦除内存源对象里的秘密字段；成功、业务失败或网络失败后输入均保持为空，切换认证方式也清空输入。实际发出的同源保存请求仍须按保险库协议携带本次凭据。调度面板选择 `schedules` 后每 7 秒串行刷新，切换 VM 或卸载会中止请求并清除计时器。无 `snapshot` 权限时既隐藏状态卡的手动运行按钮，也禁用高级表单的相关写入；服务端仍独立强制校验。
+
 ## 1.3 新增操作
 
 设置页可在单台虚拟机的「更多操作」中管理磁盘、定时记录和备份。以下示例使用虚构的 Ubuntu 路径，权限按需单独开启。
@@ -302,7 +312,7 @@ config:
 | `collectMetrics` | `true` | 是否采集宿主侧 CPU/内存占用 |
 | `logging` | `false` | `true` 或 `{ enabled, dir, maxBytes }`；只控制诊断日志，审计单独配置 |
 | `staticIps` | 未设置 | 绝对 VMX 路径到字面 IP 的映射，供 `wait-ready` 静态探测和 SSH 导入使用；不验证地址归属 |
-| `schedules` | `[]` | 定时任务列表，每项含 `vm`、`kind`（backup / snapshot）、`intervalMinutes`、`keep`。启用 `permissions.schedule` 后生效 |
+| `schedules` | `[]` | 定时任务列表，每项含绝对 `vm`、`kind`（`backup` / `snapshot`）、`intervalMinutes`、可选 `keep`（1–10000）和 `missedPolicy`（`once` 默认 / `skip`）。启用 `permissions.schedule` 后生效；设置页或 `manageSchedule` 的修改存为 `<dataDir>/scheduled/overrides.json` 本地覆盖，不回写配置来源 |
 | `vmrest` | 未设置 | `{ port, username, credentialRef, tls }`；仅本机 REST，`tls` 默认 `false`，写操作和 DHCP 查询还需 `permissions.networkAdmin` |
 | `audit`、`sampleIntervalMs`、`cpuAlert`、`rssAlertMB` | `true`、未启用后台采样、`90`、`8192` | 审计与宿主采样开关及阈值；`audit:false` 停止审计，`collectMetrics:false` 停止采样 |
 | `readOnly`、`allowVms`、`readOnlyVms` | `false`、未限制、`[]` | 全局只读禁写（含 `networkConfig` 查询）；允许清单和只读 VM 清单均为绝对 VMX 路径数组，空允许清单隐藏全部 |
@@ -350,6 +360,7 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 - 改写 VMX 需通过最新的 `vmrun list` 确认关机。挂起、磁盘锁、内存锁或列表不完整都会阻止改写。单独残留的 `.vmx.lck` 不阻止改写，插件不会清除锁。
 - `purge` 删除不可恢复；回收站只是「目录搬走」，不写入系统回收站。
 - `deleteDisk` 归档的 `.bak.invalid` 只是改名并拒绝插件恢复，不是安全擦除；保留策略不会删除这些归档，仍需人工清理。插件只能核验自己的归属记录和已知快照引用，无法发现所有外部或未登记引用。
+- 定时任务仅在 DSH 运行时推进，DSH 停机期间不执行；补跑与重试基于持久化状态尽力收敛，不是数据库事务或跨进程锁。`cleaned:false` 表示客户机临时目录未确认删除；插件会清掉本地临时文件，但残留的客户机副本需人工处置。调度、回滚与清理的 v1.5 自动化均为离线模拟，不等同于真实 VMware 故障注入。
 - `configureNetwork` / `setBridgeBinding` 是 Windows 宿主网络写操作，需要管理员权限及可用的 VMware `vnetlib64.exe`；其他平台不可用。写操作可能中断网络；超时或返回 `unconfirmed` 时先核对 VMware 网络编辑器与实际连通性再决定是否重试。
 - vmrest 相关动作只连接已配置的本机服务，不负责安装、启动或提权；默认 HTTP。真实建网、修改 DHCP 保留和回滚的最终效果取决于对应 vmrest / VMware 服务。
 - 加密虚拟机的口令只能通过命令行 `-vp` 传给 vmrun（VMware 没有别的通道），因此那个进程存活期间本机进程列表里能看到它。插件只在 VMware 明确要求时才这么做。
@@ -391,6 +402,7 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 | Windows 11 · VMware Workstation 17.6（vmrun 1.17.0）· Node 26 | 7 台真实虚拟机：状态、规格、网卡、磁盘、网络表、进程采集全部通过 |
 | Windows 11 · VMware Workstation 17.6（vmrun 1.17.0）· Node 26 · v1.3.0 已发布基线 | 离线回归 110 项通过（5 项 SSH 源码联动因缺同级源码跳过）；在真实 CentOS 7 客户机验证 1、2、3 GB 建盘、冷启动识别整盘、运行中写保护、整槽卸载、永久删盘、缺盘拦截、VMX 备份与恢复、定时快照与保留、静态 IP 探测、残留锁克隆、GBK 读取及运行态采集。当时 vmrest 写宿主网络未真机验证 |
 | 同上 · 已发行 v1.4.0 真实场景复测 | `npm test` **114 项通过**（单元 60、接口 19、客户端冒烟 5、扩展 30），SSH 保险库源码联动 5 项按环境跳过；`npm run check` 通过。新增 4 组正式回归覆盖 `ipMode` / `guest` 回环矩阵、vmrest NAT 写入分类、缺盘备份归档/迁移/保留与同名盘重建，以及 `deleteDisk` 自动归档默认和定时备份。真实 VMware 只读 `networkSettings` 解析 `VMnet1/2/3/8`，`bridgeAdapters` 列出 2 个物理适配器，三次同值 `configureNetwork` 返回 `changed:false`；真实 vmrest 只读验证错误口令 HTTP 401、正确认证查询 NAT 转发与 DHCP 保留为空、停服后端口关闭。当前为非管理员，**未真机执行** `configureNetwork` / `setBridgeBinding` 的实际改动、回滚或提权，也未向真实 vmrest 写入；这些写入与异常分支仅由离线回环桩验证 |
+| 同上 · v1.5.0 离线回归（Node v26.13.0） | `npm test` **174 项通过**：单元 60、接口 19、客户端冒烟 5、扩展 30、新增 v1.5 回归 60（调度 16、恢复与防复活 8、客户机清理 10、状态与快照备注 18、独立客户端交互 8）；SSH 保险库源码联动 5 项因缺少同级源码跳过。`npm run check` 与发行构建流程通过。v1.5 验证为临时目录、真实 Store 落盘、node:vm 客户端钩子、模拟 vmrun/时钟/故障注入的离线回归，未新增真实 VMware 写入或真机故障注入结论。 |
 | dsh-ssh-vault 2.3.0（真实源码，临时保险库） | 口令 / 私钥两种认证的保存、覆盖语义、别名校验、列表脱敏全部通过 |
 | 无 VMware 的机器 | 单元 / 接口 / 客户端测试全部通过；列表与工具给出「找不到 vmrun」的引导 |
 
@@ -429,7 +441,7 @@ npm run pack:dist  # 跳过测试直接出包（离线出包用）
 ## 测试
 
 ```bash
-npm test                                   # 单元 + 接口 + 客户端冒烟，不需要 VMware
+npm test                                   # 单元 + 接口 + 客户端 + 扩展 + v1.5 离线回归，不需要 VMware
 node test/live.mjs                         # 只读联调：真的去问本机的 VMware
 node test/live.mjs "E:\Virtual Machines"   # 指定搜索目录
 ```
@@ -437,6 +449,7 @@ node test/live.mjs "E:\Virtual Machines"   # 指定搜索目录
 联调测试**不**会开关机、拍快照或删除任何东西；它验证版探测、真实 `vmrun list`、真实 VMX 解析、网络表与进程占用采集。离线和联调测试分工如下。
 
 - `test/extended.mjs` 覆盖新增动作、权限和异常分支，使用临时目录、模拟 vmrun 和本地 TCP 服务。
+- `test/v150-schedules.mjs`（16 项）覆盖本地计划覆盖与权限、手动执行、`once` / `skip` 补跑、失败退避重试、保留清理债务、写前待处理恢复、重启及损坏索引；`test/v150-recovery.mjs`（8 项）覆盖备份代际保护、归档可见性、删盘失败回滚与保留过滤；`test/v150-guest-cleanup.mjs`（10 项）覆盖 Linux/Windows 超时、取消、失败目录 tombstone 与诚实 `cleaned`；`test/v150-state.mjs`（18 项）覆盖客户机指标清理、快照备注生命周期和 SSH 密码/口令清除；`test/v150-client-tests.mjs`（8 项）驱动真实客户端组件验证 SSH 串目标、调度轮询、权限按钮与保留策略展示。
 - `test/disk-live.mjs`（`npm run test:disk-live`）在临时目录用真实 `vmware-vdiskmanager` / `vmrun` 驱动一台隔离的无系统测试虚拟机并清理产物；它不是实际客户机测试。
 - `test/unit.mjs` —— 解析、归类、存储、库存语义、权限与 SSH 导入的建议值（把 vmrun 换成假对象）；
 - `test/api.mjs` —— 设置接口的信封、信任栅栏、权限二次判定与路径来源；

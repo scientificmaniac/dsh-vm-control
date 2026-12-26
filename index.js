@@ -186,11 +186,11 @@ export function apply(ctx, config = {}) {
   })
 
   const operations = createOperations({ inventory, permissions, config, credentials: () => ctx.get('credentials') })
-  if (config.schedules?.length && permissions.schedule) {
+  if (permissions.schedule) {
     const tick = createScheduler({ inventory, config, permissions, logger: diagnostics.logger })
     ctx.effect(() => {
       const controller = new AbortController()
-      const run = () => tick(Date.now(), controller.signal)
+      const run = () => tick(undefined, controller.signal)
       const timer = setInterval(run, 60000)
       timer.unref?.()
       void run()
@@ -523,6 +523,7 @@ export function apply(ctx, config = {}) {
       + 'action=register adds a vmx that lives outside the search roots; unregister drops the entry only; delete removes the VM '
       + '(trash by default, purge with files only when permissions.delete is enabled AND confirm=true). '
       + 'Extended actions use vm except host networking, trash, restore and audit. Changes require confirm=true and separate scopes. '
+      + 'schedules shows per-VM status and Unix times in ms. manageSchedule saves local overrides. save requires intervalMinutes, omitted keep disables pruning. remove preserves products, reset restores Loader settings. '
       + 'Guest actions use preconfigured credentials. Never send passwords. '
       + 'Use natBackend=vmrest with networkAdmin for NAT via an authorized local service. Check networkSettings or bridgeAdapters before Windows network changes. '
       + 'setBridgeBinding controls the VMware bridge protocol on one physical adapter. Inspect backups before migrateBackups archives missing-disk copies. '
