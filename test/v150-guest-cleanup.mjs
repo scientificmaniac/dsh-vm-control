@@ -188,7 +188,14 @@ for (const family of ['linux', 'windows']) {
   })
 }
 
-test('an already-open guest output remains an unlinked inode and never restores a path', async t => {
+// Node 20 on Windows unlinks the open file but cannot remove its parent until the
+// handle closes, so this host-backed fixture cannot emulate a Linux guest there.
+// Node 22+ and POSIX hosts use the real unlinked-inode behaviour.
+test('an already-open guest output remains an unlinked inode and never restores a path', {
+  skip: process.platform === 'win32' && Number(process.versions.node.split('.')[0]) < 22
+    ? 'Node 20 on Windows cannot remove a directory containing an open, unlinked file'
+    : false,
+}, async t => {
   const guest = await makeGuest(t, 'linux', { holdWrite: true, openBeforeWait: true })
   const controller = new AbortController()
   const pending = guestMetrics(guest, { vmx: 'fixture.vmx', guestFamily: 'linux' }, { timeoutMs: 5000, signal: controller.signal })
