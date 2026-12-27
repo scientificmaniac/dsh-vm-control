@@ -21,7 +21,7 @@ const SOURCE = await readFile(path.join(ROOT, 'client.js'), 'utf8')
 const MARKER = "    return {\n      inject: ['slots'],"
 assert.ok(SOURCE.includes(MARKER), 'client.js 导出标记不存在，无法注入只读测试出口')
 const INSTRUMENTED = SOURCE.replace(MARKER,
-  "    return {\n      __test: { SshImportPanel, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
+  "    return {\n      __test: { VmControlSettings, ConfigPanel, SshImportPanel, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
 
 const settle = async () => {
   for (let i = 0; i < 4; i += 1) await new Promise(resolve => setImmediate(resolve))
@@ -103,6 +103,8 @@ function createClient(fetchImpl, timers) {
     document: { documentElement: { lang: 'en-US' }, visibilityState: 'visible' },
     fetch: fetchImpl,
     AbortController,
+    setInterval: () => 1,
+    clearInterval: () => {},
     setTimeout: timers.setTimeout,
     clearTimeout: timers.clearTimeout,
     console,
@@ -352,9 +354,9 @@ function mountPanel(fetchImpl, timers, { permissions = {}, vm = VM } = {}) {
 }
 
 function chooseAction(app, key) {
-  const select = hosts(app.root, 'select').find(node => node.props['aria-label'] === 'More actions')
-  assert.ok(select, '找不到更多操作下拉框')
-  select.props.onChange({ target: { value: key } })
+  const item = hosts(app.root, 'button').find(node => node.props['data-action'] === key)
+  assert.ok(item, '找不到操作入口 ' + key)
+  item.props.onClick()
   app.flush()
 }
 
@@ -708,6 +710,204 @@ await test('保留策略：无权保存间隔不清 keep；授权视图显示保
   } finally {
     await rm(temp, { recursive: true, force: true })
   }
+})
+
+await test('紧凑列表只显示当前电源动作，设置、筛选和多选按需展开，链接指向本项目', async () => {
+  const requests = []
+  const vms = ['running', 'paused', 'suspended', 'stopped', 'missing', 'running'].map((state, i) => ({
+    id: 'vm-' + i, name: 'VM ' + i, vmx: '/vms/' + i + '.vmx', state, tags: ['test'],
+    missing: state === 'missing', readOnly: i === 5, guestOS: 'ubuntu-64', cpus: 2, memoryMB: 4096,
+  }))
+  const app = createClient(async (url, init) => {
+    requests.push([url, JSON.parse(init.body)])
+    return jsonResponse({ ok: true, value: url === 'vm-control/list' ? {
+      vms, vmrun: { found: true }, permissions: { power: true, config: true, snapshot: true, delete: false },
+    } : {} })
+  }, createTimers())
+  app.mount(app.h(app.internals.VmControlSettings))
+  await settle()
+  app.flush()
+  const byLabel = label => {
+    const node = hosts(app.root, 'button').find(n => n.props['aria-label'] === label)
+    assert.ok(node, '找不到按钮 ' + label)
+    return node
+  }
+  const click = label => { byLabel(label).props.onClick(); app.flush() }
+  const inputs = type => hosts(app.root, 'input').filter(n => n.props.type === type)
+  const primary = () => hosts(app.root, 'button').filter(n => n.props.className === 'vm-btn vm-power')
+  assert.deepEqual(primary().map(text), ['Stop', 'Resume', 'Resume', 'Start'])
+  assert.equal(hosts(app.root, 'select').length, 0)
+  assert.equal(inputs('checkbox').length, 0)
+  assert.doesNotMatch(text(app.root), /Search roots|\/vms\/0\.vmx/)
+  assert.equal(requests.length, 1)
+  const pkg = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8'))
+  const links = hosts(app.root, 'a')
+  assert.deepEqual(links.map(text), ['GitHub', 'npm'])
+  assert.deepEqual(links.map(a => a.props.href), [pkg.homepage.split('#')[0], 'https://www.npmjs.com/package/' + pkg.name])
+  assert.ok(links.every(a => a.props.target === '_blank' && a.props.rel.includes('noopener')))
+  click('Management settings')
+  assert.match(text(app.root), /Search roots/)
+  await settle()
+  app.flush()
+  assert.equal(primary().length, 0)
+  assert.equal(requests.length, 1, '未打开日志页时不应读取日志')
+  click('Back to VM list')
+  click('Filters')
+  assert.equal(hosts(app.root, 'select').length, 4)
+  click('Filters')
+  click('Select')
+  assert.equal(primary().length, 0)
+  assert.equal(inputs('checkbox').length, 7)
+  assert.equal(inputs('checkbox').filter(n => n.props.disabled).length, 2)
+  click('Done')
+  hosts(app.root, 'button').find(n => n.props.className === 'vm-name vm-grow').props.onClick()
+  app.flush()
+  assert.match(text(app.root), /\/vms\/0\.vmx/)
+  click('VM 0 · More actions')
+  assert.equal(button(app.root, 'Delete').props.disabled, true)
+  for (const label of ['Stop VM 0', 'Resume VM 1', 'Resume VM 2', 'Start VM 3']) {
+    click(label)
+    await settle()
+    app.flush()
+  }
+  assert.deepEqual(requests.filter(([url]) => url === 'vm-control/power').map(([, body]) => body), [
+    { id: 'vm-0', action: 'stop', mode: 'soft' },
+    { id: 'vm-1', action: 'unpause' },
+    { id: 'vm-2', action: 'start' },
+    { id: 'vm-3', action: 'start' },
+  ])
+  app.unmount()
+})
+
+await test('配置面板：只提交改动项，标签空格差异不提交，保存后使用宿主消息', async () => {
+  const timers = createTimers()
+  const calls = []
+  const app = createClient(async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) })
+    if (url === 'vm-control/saveConfig') {
+      return jsonResponse({ ok: true, value: { ok: true, message: 'Changed notes on Alpha' } })
+    }
+    throw new Error(`unexpected fetch ${url}`)
+  }, timers)
+  const { ConfigPanel } = app.internals
+  const entry = {
+    id: 'vm-a', name: 'Alpha', state: 'stopped', cpus: 8, memoryMB: 8192,
+    nics: [{ index: 0, connectionType: 'nat', networkName: '' }],
+    toolsSyncTime: false, notes: '', tags: ['prod', 'web'], credentialRef: '',
+  }
+  const messages = []
+  app.mount(app.h(ConfigPanel, { entry, readOnly: false, onChanged: m => messages.push(m), onClose() {} }))
+  app.flush()
+  const save = () => button(app.root, 'Save changes')
+  assert.equal(save().props.disabled, true, '未改动时不能保存')
+  setControl(app, 'Tags (comma separated)', 'prod,  web')
+  assert.equal(save().props.disabled, true, '只改逗号后的空格不算改动')
+  setControl(app, 'Note', 'demo note')
+  assert.equal(save().props.disabled, false)
+  await hosts(app.root, 'form')[0].props.onSubmit({ preventDefault() {} })
+  await settle()
+  app.flush()
+  assert.deepEqual(calls, [{ url: 'vm-control/saveConfig', body: { id: 'vm-a', notes: 'demo note' } }])
+  assert.deepEqual(messages, ['Changed notes on Alpha'], '保存后应显示宿主返回的变更说明')
+  app.unmount()
+})
+
+await test('配置面板：滑块与数字框联动，按官方规格 32 vCPU / 128 GB 校验', async () => {
+  const timers = createTimers()
+  const calls = []
+  const app = createClient(async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) })
+    if (url === 'vm-control/saveConfig') return jsonResponse({ ok: true, value: { ok: true, message: 'saved' } })
+    throw new Error(`unexpected fetch ${url}`)
+  }, timers)
+  const { ConfigPanel } = app.internals
+  const entry = {
+    id: 'vm-a', name: 'Alpha', state: 'stopped', cpus: 8, memoryMB: 8192,
+    nics: [{ index: 0, connectionType: 'nat', networkName: '' }],
+    toolsSyncTime: false, notes: '', tags: [], credentialRef: '',
+  }
+  app.mount(app.h(ConfigPanel, { entry, readOnly: false, onChanged() {}, onClose() {} }))
+  app.flush()
+  const ranges = () => hosts(app.root, 'input').filter(n => n.props.type === 'range')
+  const number = label => hosts(app.root, 'input').find(n => n.props.type === 'number' && n.props['aria-label'] === label)
+  const save = () => button(app.root, 'Save changes')
+  assert.equal(ranges().length, 2)
+  assert.deepEqual(hosts(app.root, 'input').filter(n => n.props.type === 'number').map(n => n.props.value), ['8', '8192'])
+  assert.equal(ranges()[0].props['aria-valuetext'], '8 vCPU')
+  ranges()[0].props.onChange({ target: { value: '9' } })
+  app.flush()
+  assert.equal(number('vCPUs').props.value, '9')
+  assert.equal(ranges()[0].props['aria-valuetext'], '9 vCPU')
+  number('vCPUs').props.onChange({ target: { value: '33' } })
+  app.flush()
+  assert.match(text(app.root), /Enter an integer from 1 to 32\./)
+  assert.equal(save().props.disabled, true, '超过官方 32 vCPU 上限时不能保存')
+  number('vCPUs').props.onChange({ target: { value: '32' } })
+  app.flush()
+  assert.equal(save().props.disabled, false)
+  ranges()[0].props.onChange({ target: { value: '1' } })
+  app.flush()
+  number('Memory (MB)').props.onChange({ target: { value: '131076' } })
+  app.flush()
+  assert.match(text(app.root), /Enter a multiple of 4 from 4 to 131072 MB\./)
+  assert.equal(save().props.disabled, true)
+  number('Memory (MB)').props.onChange({ target: { value: '131072' } })
+  app.flush()
+  assert.equal(save().props.disabled, false)
+  assert.equal(ranges()[1].props['aria-valuetext'], '131072 MB')
+  button(app.root, '8G').props.onClick()
+  app.flush()
+  assert.equal(number('Memory (MB)').props.value, '8192')
+  await hosts(app.root, 'form')[0].props.onSubmit({ preventDefault() {} })
+  await settle()
+  app.flush()
+  // 内存回到初始值 8192 后不算改动，只提交 cpus。
+  assert.deepEqual(calls, [{ url: 'vm-control/saveConfig', body: { id: 'vm-a', cpus: 1 } }])
+  app.unmount()
+})
+
+await test('操作目录：先选任务再显示字段，隐藏与当前选项无关的字段', async () => {
+  const timers = createTimers()
+  const calls = []
+  const fetch = async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) })
+    if (url === 'vm-control/wait-ready') return jsonResponse({ ok: true, value: { ok: true, stage: 'ip', elapsedMs: 5 } })
+    throw new Error(`unexpected fetch ${url}`)
+  }
+  const app = mountPanel(fetch, timers)
+  const selects = () => hosts(app.root, 'select')
+  const numbers = () => hosts(app.root, 'input').filter(n => n.props.type === 'number')
+  assert.equal(selects().length, 0, '未选任务时不应渲染任何参数字段')
+  assert.equal(numbers().length, 0)
+  assert.match(text(app.root), /Manage & restore/)
+  chooseAction(app, 'wait-ready')
+  assert.equal(selects().length, 1, '等待就绪只显示阶段选择')
+  assert.equal(selects()[0].props.value, 'ip')
+  assert.deepEqual(numbers().map(n => n.props.value), ['', '2500'], '默认隐藏端口，仅保留超时与轮询')
+  selects()[0].props.onChange({ target: { value: 'port' } })
+  app.flush()
+  assert.deepEqual(numbers().map(n => n.props.value), ['22', '', '2500'], '选端口阶段才显示端口字段')
+  selects()[0].props.onChange({ target: { value: 'running' } })
+  app.flush()
+  assert.deepEqual(numbers().map(n => n.props.value), ['', '2500'], '只看运行状态时隐藏端口字段')
+  await hosts(app.root, 'form')[0].props.onSubmit({ preventDefault() {} })
+  await settle()
+  app.flush()
+  assert.deepEqual(calls, [{ url: 'vm-control/wait-ready', body: { id: 'vm-a', confirm: false, stage: 'running', intervalMs: 2500 } }])
+  hosts(app.root, 'button').find(n => n.props['aria-label'] === 'Back to actions').props.onClick()
+  app.flush()
+  chooseAction(app, 'manageSchedule')
+  assert.equal(selects().length, 2, '管理定时任务只显示任务类型与操作')
+  assert.equal(numbers().length, 0, '未选保存时不显示间隔和保留份数')
+  setControl(app, choose(MANAGE, 'scheduleKind').label, 'backup')
+  setControl(app, choose(MANAGE, 'scheduleAction').label, 'save')
+  assert.equal(selects().length, 3, '保存时才显示错过策略')
+  assert.equal(numbers().length, 2, '保存时才显示间隔与保留份数')
+  setControl(app, choose(MANAGE, 'scheduleAction').label, 'pause')
+  assert.equal(selects().length, 2)
+  assert.equal(numbers().length, 0)
+  assert.equal(calls.length, 1, '只浏览表单不应发出写请求')
+  app.unmount()
 })
 
 if (failures.length) {

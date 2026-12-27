@@ -28,7 +28,7 @@
 The plugin drives VMware's own `vmrun` (shipped with Workstation / Player / Fusion) and offers three complementary surfaces:
 
 - **Four model-facing tools** — `vm_list`, `vm_power`, `vm_snapshot`, `vm_config`. The agent addresses VMs by name or vmx path.
-- **Settings panel** — cards with state, specification, live CPU/memory use, NICs and paths, plus power, snapshot, config and delete actions. The list refreshes on an interval and stops while the page is hidden.
+- **Settings panel** — a compact VM list with status and live resource use or hardware specs. Select a name for NICs and paths and to manage snapshots and configuration, or use the row’s **…** menu for actions. Settings live behind the gear in a separate management page, and each VM’s operations open on their own page where fields appear after choosing a task. CPU and memory configuration offers both sliders and exact inputs within VMware’s official specs. Refresh pauses while the page is hidden.
 - **`/vm` command** — inspect state, power and snapshot without going through the model.
 - **dsh-ssh-vault integration** — pick a VM and push its address, port, user and auth into the SSH vault in one step; degrades to a copyable command when that plugin is absent. See [the integration section](#dsh-ssh-vault-integration).
 
@@ -58,8 +58,8 @@ dsh plugin --profile desktop install .
 ## Quick start
 
 1. Open **Settings → VMware VMs**.
-2. Add the folder that holds your VMs under "Search roots" (for example `E:\Virtual Machines`). Existing `*.vmx` files appear; VMs created later show up automatically. VMs outside the roots can be added individually with "Add VM".
-3. Use the card buttons to power, snapshot and reconfigure.
+2. Open the gear in the upper right and add your VM folder under **Search roots** (for example `E:\Virtual Machines`). Existing `*.vmx` files and new VMs appear automatically. Use **Add VM** for individual files.
+3. Use **Start**, **Stop** or **Resume** on the row. Stop asks for confirmation and uses soft shutdown. Select a name to manage snapshots and configuration or open **Power options** for other startup and shutdown modes.
 4. In the conversation, ask "start Kali and tell me how much memory it uses" — the model calls `vm_power` then `vm_list`.
 
 ## Tools
@@ -100,7 +100,7 @@ Once a VM runs sshd, the natural next step is to add it to the SSH vault (`dsh-s
 
 | Entry | What happens |
 | --- | --- |
-| Settings · VM card · "SSH import" | Opens the panel: probes the vault, prepares suggested values, writes on confirm |
+| Settings · VM row · **…** · "SSH import" | Opens the panel: probes the vault, prepares suggested values, writes on confirm |
 | `vm_config action=ssh vm=<name>` | Returns the proposal (alias / host / user / auth / equivalent command) plus where to click |
 
 Tools deliberately **cannot** write the vault: its ciphertext is encrypted with ssh-vault's own key and no other plugin has a legitimate way to write that file. The model prepares the data and tells you where to confirm.
@@ -146,6 +146,13 @@ So an absent sibling locks nothing: power, snapshots, parameters and deletion be
 - Check `ok` and `reached` first on a readiness result, then `waitingFor` on timeout. With `staticIps`, `port` in `auto` / `static` mode probes only the static address and does not fall back to Tools; `ip` / `guest` in `auto` mode do fall back; `tools` never probes static TCP. See the readiness matrix below. Allow extra time for cold boots via `timeoutMs`, or `readyTimeoutMs` when passed to `start`.
 - After `deleteDisk`, both the default `.bak` and this VM's **scheduled backups** are checked: copies that reference the deleted disk are renamed to unique `.invalid` archives. The result reports `backupStatus:"invalidated"` and `backupPath`. Until a new usable backup exists, the latest invalid archive remains available for read-only inspection. Recreating the same filename does not allow restoration. If archiving returns `archive-failed`, the disk has already been deleted; review the remaining backup so you do not delete it again. Older missing-disk backups are not rewritten automatically: preview them with `inspectBackups`, then explicitly archive them with `migrateBackups confirm=true`. Never restore them manually. Deleting the archived files remains your decision.
 
+## Settings interaction and hardware specs in 1.6
+
+- **Three navigation levels stay separate.** Rows keep only state, specs or live usage and the currently available primary action (Start / Stop / Resume); Filters, Select and sorting expand on demand. The gear opens a dedicated management page for version and permissions, search roots, diagnostics, port forwarding, trash and audit, instead of unfolding beside the VM list. The GitHub and npm buttons at the bottom open the repository and package page.
+- **Pick a task first, then fill in its fields.** The row’s **…** menu holds common actions and **More actions**. **More actions** is a separate page where actions can be browsed by category or searched; a task’s fields appear only after it is selected. For example `wait-ready` starts with just the stage selector and shows the port field only for `port`, with no unrelated fields for `running`; `manageSchedule` shows interval, retention and missed-policy fields only for `save`. Switching actions clears the previous inputs and result, and leaving with unsaved changes to a confirm-style action or to search roots asks first.
+- **Only changed fields are submitted.** The configuration panel diffs against the values shown when it opened, so editing a note alone does not resubmit CPU, memory or NIC settings, and a tag list that differs only in commas or spacing is not a change. A successful save shows the message returned by the backend.
+- **CPU and memory follow official specs.** The configuration panel offers side-by-side vCPU and memory sliders, each paired with an exact number input; the memory field also shows the GiB equivalent. Ranges follow VMware’s official single-VM specification: whole vCPUs from 1 to 32, and memory from 4 to 131072 MB (4 MB–128 GB, in 4 MB steps). Memory slider stops use common sizes (4 MB, 256 MB, 512 MB, 1 GB, 2 GB, 3 GB, 4 GB and upward to 128 GB); exact values go in the number input. The settings page, `vm_config` descriptions and backend validation share these limits. Slider ranges are fixed to the official specs and neither read nor display host resources; whether the host can actually back a configuration is left to VMware when saving.
+
 ## Scheduling, backup and guest safety in 1.5
 
 - **Scheduled jobs can now be operated and adjusted safely.** The new `manageSchedule` action (gated by `permissions.schedule`) supports `save` / `pause` / `resume` / `run` / `remove` / `reset`, both in settings and the operations panel. `schedules` now reports whether local policy overrides the configured job, why it is disabled (paused, read-only or missing permission), running and recovery state, next due/retry time, last success and failure category, consecutive failures, missed periods, independent retention-cleanup state and the latest 20 attempts (limited fields only, never raw error text). Timestamps remain Unix milliseconds and the UI formats them in local time.
@@ -188,7 +195,7 @@ So an absent sibling locks nothing: power, snapshots, parameters and deletion be
 
 ## Extended operations in 1.2
 
-Use **More actions** on a VM or the host panel for NAT, trash and audit. Search, filter and group VMs, then confirm batch start, soft stop or snapshots. Run `/vm help` for the action and parameter list. Extended actions share names across `vm_config`, POST routes and commands. Changes require `confirm: true`.
+Open the gear for version information, permissions, search roots, diagnostics, port forwarding, trash and audit. Choose **… → More actions** on a VM for a separate actions page, browsable by category or search, where the fields appear after picking a task. Use **Filters** to filter, sort or group the list and **Select** to confirm a batch start, soft stop or snapshot. The GitHub and npm buttons at the bottom open the repository and package page. Run `/vm help` for the action and parameter list. Extended actions share names across `vm_config`, POST routes and commands. Changes require `confirm: true`.
 
 ```text
 /vm "Kali Linux" wait-ready port 22
@@ -275,7 +282,7 @@ vmrun errors are English prose where the same `Cannot open VM` may mean a bad pa
 | `vmrun-missing` | `vmrun` not found |
 | `timeout` | no answer within the limit; check the state before retrying |
 
-The settings page's "Error log" is off by default; when enabled, tool and API failures are written with a stack to `dataDir/logs/diagnostics.log`, and anything shaped like `-vp <password>` is redacted first.
+In the management page opened from the settings gear, the error log is read only when its tab is opened. Logging is off by default; when enabled, tool and API failures are written with a stack to `dataDir/logs/diagnostics.log`, and anything shaped like `-vp <password>` is redacted first.
 
 ## Version compatibility and extensibility
 
@@ -296,6 +303,7 @@ The settings page's "Error log" is off by default; when enabled, tool and API fa
 - vmrest actions only contact the configured local service; the plugin neither installs nor starts it nor elevates privileges. HTTP is the default. The actual result of creating networks, changing DHCP reservations or rolling back depends on that vmrest / VMware service.
 - An encrypted VM's password can only reach vmrun on its command line (`-vp`) — VMware offers no other channel — so it is visible in the local process list for that process's lifetime. The plugin only does this when VMware asks for it.
 - Only local VMware products are managed; ESXi / vCenter (`-T viserver`) is out of scope.
+- CPU and memory ranges are fixed to VMware's official single-VM specs of 32 vCPUs and 128 GB and do not follow host resources. `vm_config set` or settings input beyond those ranges is rejected by the plugin; a value inside the range that the host cannot actually provide is rejected by VMware when saving.
 
 ## Security
 
@@ -334,6 +342,7 @@ The layering rule is simple: a new action puts **argument assembly in `vmrun.js`
 | Windows 11 · VMware Workstation 17.6 (vmrun 1.17.0) · Node 26 · released v1.3.0 baseline | 110 offline checks passed (5 SSH-vault source checks skipped without the sibling source). A real CentOS 7 guest verified 1/2/3 GB disks, cold-boot recognition, write protection while running, full-slot detach, permanent deletion, missing-disk guards, VMX backup/restore, scheduled snapshots and retention, static-IP probing, cloning past a stale lock, GBK reads and live metrics. Host-network writes through vmrest were not exercised on real hardware at that time |
 | Same host · released v1.4.0 real-scenario retest | `npm test` passed **114 checks** (60 unit, 19 API, 5 client-smoke, 30 extended); 5 SSH-vault source checks were skipped by environment; `npm run check` passed. Four new regression groups cover the `ipMode` / `guest` loopback matrix, vmrest NAT write classification, missing-disk backup archiving/migration/retention and same-name disk recreation, and `deleteDisk` automatically archiving default and scheduled backups. Real VMware read-only `networkSettings` parsed `VMnet1/2/3/8`, `bridgeAdapters` listed 2 physical adapters, and three same-value `configureNetwork` calls returned `changed:false`. Real vmrest read-only checks received HTTP 401 for a wrong password, returned empty NAT-forwarding and DHCP-binding lists with valid authentication, and stopped listening after shutdown. The account is not an administrator: actual `configureNetwork` / `setBridgeBinding` changes, rollback or elevation and writes to real vmrest were **not exercised on real hardware**; those write and failure branches are covered only by offline loopback stubs |
 | Same host · v1.5.0 offline regression (Node v26.13.0) | `npm test` passed **174 checks**: 60 unit, 19 API, 5 client-smoke, 30 extended and 60 new v1.5 checks (16 scheduling, 8 recovery/anti-resurrection, 10 guest cleanup, 18 state/snapshot notes and 8 independent client interactions); the 5 SSH-vault source checks were skipped because the sibling source is absent. `npm run check` and the release build passed. The v1.5 coverage uses temporary directories, real Store persistence, node:vm client hooks and simulated vmrun/clock/faults; it adds no real VMware write or real-guest fault-injection claim. |
+| Same host · v1.6.0 offline regression (Node v26.13.0) | `npm test` passed **178 checks**: 60 unit, 19 API, 5 client-smoke, 30 extended, 52 v1.5 checks and 12 independent client interactions; the 5 SSH-vault source checks were skipped because the sibling source is absent. `npm run check` and the release build passed. New v1.6 client regressions cover the compact list, config panel submitting only changed fields, CPU/memory slider and number-input linkage with official-spec validation, and action fields appearing after task selection. A headless-browser review also exercised settings management, the action directory, the config panel and sliders against simulated API data; no real VMware write was involved. |
 | dsh-ssh-vault 2.3.0 (real source, temp vault) | Password and key auth saves, overwrite semantics, alias validation and masked listing all pass |
 | A machine without VMware | Unit / API / client tests pass; the list and tools explain what to install |
 
@@ -364,6 +373,13 @@ npm run pack:dist  # pack without tests (offline packaging)
    ```
 
 4. The tag triggers `.github/workflows/release.yml`, which **re-runs** the tests and packaging (no reuse of older artifacts), then attaches the `.tgz` and `SHA256SUMS.txt` to a GitHub Release whose body comes from `RELEASE_NOTES/v<version>.md`.
+5. To publish to npm, run this from the maintainer's machine against the official registry (some accounts may require a 2FA one-time code):
+
+   ```bash
+   npm publish --registry=https://registry.npmjs.org
+   ```
+
+   npm packs the same commit locally, so the file contents match the Actions artifacts, but tarball timestamps and checksums belong to their respective channel.
 
 `SHA256SUMS.txt` describes **the artifact built by Actions**. Re-running `npm run release` locally produces slightly different bytes (npm writes file mtimes into the tar headers), so trust the checksum attached to the release; the package *contents* are verified entry by entry in step 5 and match locally.
 
@@ -372,7 +388,7 @@ A tag that disagrees with `package.json` makes the release job fail — a mislab
 ## Tests
 
 ```bash
-npm test                                   # unit + API + client + extended + v1.5 offline regression, no VMware required
+npm test                                   # unit + API + client + extended + v1.5/v1.6 offline regression, no VMware required
 node test/live.mjs                         # read-only live run against the local VMware
 node test/live.mjs "E:\Virtual Machines"   # explicit search root
 ```
@@ -380,7 +396,7 @@ node test/live.mjs "E:\Virtual Machines"   # explicit search root
 The live test never powers, snapshots or deletes anything; it verifies version detection, the real `vmrun list`, real VMX parsing, the host network table and process sampling. The test suites cover the following areas.
 
 - `test/extended.mjs` covers extended actions, permission checks, failures, temporary VM files and a loopback TCP service.
-- `test/v150-schedules.mjs` (16) covers local overrides and permissions, manual runs, `once` / `skip` catch-up, failure backoff, retention debt, write-ahead pending recovery, restarts and corrupt indexes; `test/v150-recovery.mjs` (8) covers backup-generation guards, archive visibility, disk-deletion rollback and retention filtering; `test/v150-guest-cleanup.mjs` (10) covers Linux/Windows timeout, cancellation, failed directory tombstones and truthful `cleaned`; `test/v150-state.mjs` (18) covers guest-metrics cleanup, snapshot-note lifecycle and SSH password/passphrase clearing; `test/v150-client-tests.mjs` (8) drives real client components for SSH target isolation, schedule polling, permission buttons and retention display.
+- `test/v150-schedules.mjs` (16) covers local overrides and permissions, manual runs, `once` / `skip` catch-up, failure backoff, retention debt, write-ahead pending recovery, restarts and corrupt indexes; `test/v150-recovery.mjs` (8) covers backup-generation guards, archive visibility, disk-deletion rollback and retention filtering; `test/v150-guest-cleanup.mjs` (10) covers Linux/Windows timeout, cancellation, failed directory tombstones and truthful `cleaned`; `test/v150-state.mjs` (18) covers guest-metrics cleanup, snapshot-note lifecycle and SSH password/passphrase clearing; `test/v150-client-tests.mjs` (12) drives real client components for SSH target isolation, schedule polling, permission buttons and retention display, plus the v1.6 compact list, config-panel changed-field submission, slider and official-spec validation, and task-first action fields.
 - `test/disk-live.mjs` (`npm run test:disk-live`) drives real vdiskmanager / vmrun against an isolated fake Workstation VM in a temporary directory and cleans it up; it is not a real guest test.
 - `test/unit.mjs` — parsing, classification, storage, inventory semantics, permissions and the SSH import suggestions (with vmrun replaced by a fake);
 - `test/api.mjs` — the settings API envelope, trust gate, second permission check and path sourcing;

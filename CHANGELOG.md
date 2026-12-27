@@ -4,6 +4,27 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-27
+
+This update reworks settings navigation and the per-VM operation flow, and aligns CPU/memory ranges with VMware's official single-VM specification. Offline regression expands to **178 checks passed**, with 5 SSH-vault source checks skipped by environment; this round publishes both the GitHub Release and the npm package.
+
+### Added
+
+- CPU and memory sliders in the config panel, with linked number inputs for exact values and a GiB conversion next to memory. Shared limits match VMware's official single-VM specs: vCPU is an integer from 1–32; memory is 4–131072 MB (4 MB–128 GB) in multiples of 4 MB. Sliders use these fixed official ranges and never read or display host resources; `vm_config` parameter descriptions, backend validation, settings hints and sliders share the same constants.
+- Four new client-component regressions cover the compact list and dedicated management page, config-panel changed-field submission, slider/number-input linkage with official-limit validation, and task-first operation fields.
+
+### Changed
+
+- **Three settings navigation levels are separate.** Rows keep only state, specs or live usage and the current primary action; filters, multi-select and sorting expand on demand. The gear opens a dedicated management page for version and permissions, search roots, error log, port forwarding, trash and audit instead of unfolding beside the VM list. Per-VM actions live in the row's “…” menu; More actions opens a standalone page browsable by category or search, and fields appear only after a task is chosen.
+- **Only changed configuration is submitted.** Editing notes or tags no longer resubmits CPU, memory and other hardware fields; hardware inputs are locked for running VMs with a shut-down hint; success shows the backend message, failure keeps input; leaving with unsaved edits asks for confirmation. Tags are normalized and compared by comma/whitespace; a custom network name is submitted only when relevant.
+- **Action forms show only relevant fields.** `wait-ready` shows the port only for stage `port` or a static address, and `manageSchedule` shows interval, retention and missed policy only for `save`; required marks follow visible fields; switching actions clears input, results and the edit flag. The error log is read only when its tab is opened.
+- Bilingual READMEs gain a 1.6 interaction and hardware-spec section, updated verified-environment records and npm publication steps; version bumped to 1.6.0.
+
+### Fixed
+
+- Fixed More actions auto-selecting wait-ready and showing its full parameter set even for stopped VMs; tasks are now chosen first and reveal relevant fields.
+- Fixed edits to notes or tags submitting the whole hardware configuration; save payloads now contain only keys changed from initial values.
+
 ## [1.5.0] - 2026-12-27
 
 This update focuses on operating scheduled jobs, preventing old backups from becoming restorable after disk deletion, cleaning guest temporary output and isolating client state. Offline regression expands to 174 checks passed, with 5 SSH-vault source checks skipped by environment. This round publishes the GitHub Release only; npm publication awaits maintainer 2FA and is deferred.

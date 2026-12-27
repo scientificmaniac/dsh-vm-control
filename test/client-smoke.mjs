@@ -145,6 +145,15 @@ await test('apply 注册设置页、四个工具卡片、命令视图与 dock', 
   assert.equal(sections[0].definition.label(), 'sectionTitle')
   assert.equal(typeof sections[0].Component, 'function')
 
+  const icons = byName('settings.section.icon')
+  assert.equal(icons.length, 1)
+  assert.equal(icons[0].definition.id, sections[0].definition.id)
+  const icon = icons[0].Component({ size: 18 })
+  assert.equal(icon.type, 'svg')
+  assert.equal(icon.props.width, 18)
+  assert.equal(icon.props.height, 18)
+  assert.equal(icon.props.stroke, 'currentColor')
+
   const views = byName('tool.call.toolview').map((item) => item.definition.key).sort()
   assert.deepEqual(views, ['vm_config', 'vm_list', 'vm_power', 'vm_snapshot'])
 

@@ -27,6 +27,7 @@ import {
   t,
 } from './lib/i18n.js'
 import { Inventory } from './lib/inventory.js'
+import { MAX_MEMORY_MB, MAX_VCPUS } from './lib/hardware.js'
 import {
   entrySummary,
   isPowerAction,
@@ -548,8 +549,14 @@ export function apply(ctx, config = {}) {
         vmx: { type: 'string', description: 'Absolute path to a .vmx file. Required for register.' },
         name: { type: 'string', description: 'Display name recorded by the plugin. Defaults to the VMX displayName on register.' },
         display_name: { type: 'string', description: 'On set: write this value into the VMX displayName entry.' },
-        cpus: { type: 'integer', description: 'On set: number of vCPUs (1-128). Cores per socket is clamped to fit.' },
-        memoryMB: { type: 'integer', description: 'On set: memory size in MB, a multiple of 4.' },
+        cpus: {
+          type: 'integer', minimum: 1, maximum: MAX_VCPUS,
+          description: `On set: number of vCPUs (1-${MAX_VCPUS}). Cores per socket is clamped to fit.`,
+        },
+        memoryMB: {
+          type: 'integer', minimum: 4, maximum: MAX_MEMORY_MB, multipleOf: 4,
+          description: `On set: memory in MB (4-${MAX_MEMORY_MB}), a multiple of 4.`,
+        },
         nic_mode: {
           type: 'string',
           enum: ['nat', 'bridged', 'hostonly', 'custom'],

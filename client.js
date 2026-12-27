@@ -10,8 +10,8 @@
  * 界面这一层的取舍：
  * - **状态实时化**：打开设置页后按固定间隔拉一次 `list`，页面隐藏时停止。资源占用本来
  *   就有 2.5 秒的宿主侧缓存，所以这个间隔不会真的每秒去问 PowerShell。
- * - **危险动作分三级**：「只移除记录」「移到回收站」「彻底删除」是三个不同的按钮，
- *   而不是一个「删除」加一个复选框。默认关闭的 `permissions.delete` 只会禁掉第三个。
+ * - **危险动作分三级**：「只移除记录」「移到回收站」「彻底删除」各自独立，
+ *   都受 permissions.delete 限制，彻底删除还需确认。
  * - **失败就地显示**：动作的错误出现在那张卡片上，而不是页面顶端——点按钮的人正看着
  *   按钮旁边。
  */
@@ -25,12 +25,86 @@ window.__ModuleLoader__.load({
     // —— 文案 ——
     const DICT = {
       zh: {
+        sliderFor: '{label}滑块',
+        setResource: '设置{label}为 {value}',
+        backList: '返回虚拟机列表',
+        backActions: '返回操作列表',
+        general: '常规',
+        hostTools: '宿主工具',
+        hostNetwork: '虚拟网络',
+        hostRecords: '回收站与审计',
+        hostOther: '其他工具',
+        rootRemoveAsk: '从搜索范围移除“{path}”？磁盘文件会保留。',
+        clearLogsAsk: '确认清空已有的错误日志？',
+        discard: '放弃尚未保存的更改？',
+        about: '版本与权限',
+        searchActions: '搜索操作',
+        switchAction: '更换操作',
+        needsRunning: '需要先启动虚拟机。',
+        needsStopped: '请先关闭虚拟机再执行此操作。',
+        targetGone: '列表中已找不到这台虚拟机，请返回列表刷新。',
+        selectOne: '请选择',
+        unchanged: '保持不变',
+        enabledOpt: '启用',
+        disabledOpt: '停用',
+        waitFor: '等待目标',
+        waitRunning: '虚拟机运行',
+        waitTools: 'VMware Tools 就绪',
+        waitIp: '获取 IP 地址',
+        waitPort: 'TCP 端口可连接',
+        waitGuest: '客户机就绪',
+        waitHint: '此操作只检查状态，不会启动或恢复虚拟机。',
+        waitGuestHint: 'VMware Tools 就绪或已配置的静态 IP 端口可连接时完成。',
+        addressSource: '地址来源',
+        autoSource: '自动选择',
+        staticSource: '仅静态 IP',
+        toolsSource: '仅 VMware Tools',
+        timing: '超时与轮询',
+        timeoutLabel: '超时（毫秒）',
+        intervalLabel: '轮询间隔（毫秒）',
+        readyDone: '已就绪',
+        waitTimeout: '等待超时',
+        waitCancelled: '已停止等待',
+        stopWaiting: '停止等待',
+        vmIdentity: '名称与标记',
+        vmSpecs: '虚拟硬件',
+        vmExtras: '其他设置',
+        editOff: '关机后可修改名称、硬件和时间同步。备注、标签和凭据引用可单独保存。',
+        memoryHint: '请输入 4 至 {max} MB 之间的数值，且须为 4 的倍数。',
+        cpuHint: '请输入 1 至 {max} 之间的整数。',
+        customHint: '请填写自定义网络名，例如 VMnet2。',
+        nameHint: '请输入虚拟机名称。',
+        saveChanges: '保存更改',
+        moreOptions: '更多选项',
+        quickHelp: '说明与限制',
+        applyFailed: '操作未完成，请检查当前配置。',
+        manageStats: '状态与资源',
+        manageBackup: '定时任务与备份',
+        manageSystem: '克隆与维护',
+        hardwareBase: '虚拟设备',
+        hardwareDisks: '磁盘管理',
+        shareFolder: '共享文件夹',
+        shareVars: '变量',
+        guestTasks: '系统与进程',
+        guestFiles: '文件与目录',
+        senderBusy: '操作进行中，请等待完成或先取消。',
+        expandDisk: '扩容',
+        compactDisk: '压缩',
+        defragDisk: '碎片整理',
+        mountIso: '挂载 ISO',
+        ejectIso: '弹出 ISO',
+        attachDisk: '连接已有磁盘',
+        detachDisk: '移除磁盘连接',
+        fullClone: '完整克隆',
+        linkedClone: '链接克隆',
+        accessRead: '只读',
+        accessWrite: '可读写',
+        networkInput: '网卡 0',
         advanced: '更多操作',
         overview: '管理与恢复',
         hardware: '硬件与磁盘',
         sharing: '共享与变量',
         guest: '客户机操作',
-        hostActions: '端口转发、回收站与审计',
         guestRisk: '使用配置绑定的 DSH 凭据。vmrun 运行时，本机进程列表可能短暂显示客户机账号和口令。',
         diskRisk: '请先备份磁盘，并确认没有快照、链接克隆或其他虚拟机共用此盘。中断操作可能损坏数据。',
         diskDeleteRisk: '永久删除此磁盘及全部数据。请先备份并确认没有其他虚拟机共用此盘。',
@@ -117,6 +191,21 @@ window.__ModuleLoader__.load({
         recover: '还原',
         uncertain: '操作结果未确认，请先检查目标状态再决定是否重试。',
         selectVm: '选择',
+        manage: '管理设置',
+        totalVms: '共 {count} 台',
+        runningVms: '{count} 台运行中',
+        quickSearch: '搜索虚拟机',
+        filters: '筛选',
+        multiSelect: '多选',
+        done: '完成',
+        selectAll: '全选',
+        cores: '{count} 核',
+        osLabel: '系统',
+        hardwareLabel: '配置',
+        details: '详细信息',
+        powerOptions: '电源选项',
+        confirmPower: '确认对「{name}」执行{action}？',
+        confirmHard: '将强制执行，可能丢失未保存的数据。',
         searchVm: '搜索名称、路径、系统、标签或备注',
         allStates: '全部状态',
         allTags: '全部标签',
@@ -139,7 +228,7 @@ window.__ModuleLoader__.load({
         addHint: '指向磁盘上已有的 .vmx；插件只记录路径，不复制也不移动文件',
         vmxPlaceholder: 'E:\\Virtual Machines\\Kali\\Kali.vmx',
         addSubmit: '添加',
-        empty: '还没有发现虚拟机。加一个搜索目录，或直接添加某个 .vmx 文件。',
+        empty: '还没有发现虚拟机。点右上角齿轮添加搜索目录，或直接添加 .vmx 文件。',
         loading: '加载中…',
         lastUpdated: '更新于',
         never: '尚未刷新',
@@ -164,7 +253,7 @@ window.__ModuleLoader__.load({
         stateRunning: '运行中',
         statePaused: '已暂停',
         stateSuspended: '已挂起',
-        stateStopped: '已停止',
+        stateStopped: '已关机',
         stateMissing: '文件缺失',
         stateUnknown: '未知',
         cpuLabel: 'CPU',
@@ -200,7 +289,7 @@ window.__ModuleLoader__.load({
         snapshotDeleteConfirm: '删除快照「{name}」？',
         config: '参数',
         configTitle: '虚拟机参数',
-        configHint: '参数写在 vmx 里，只能在关机状态下修改；改前会留一份 .bak。',
+        configHint: '更改虚拟硬件或名称需要关机，修改前会备份 VMX 文件。',
         configNeedsOff: '虚拟机当前是{state}，请先关机再改参数。',
         cpus: 'vCPU 数量',
         memory: '内存（MB）',
@@ -238,7 +327,6 @@ window.__ModuleLoader__.load({
         guestIp: '客户机 IP',
         guestUnavailable: '取不到客户机信息：虚拟机未运行，或 VMware Tools 未就绪。',
         busy: '处理中…',
-        invalidValue: '请填写合法的数值。',
         transportError: '无法连接到宿主：路由不可用。',
         routeMissing: '宿主没有注册设置接口：插件文件已更新，但宿主进程仍在运行旧代码。请重启 DSH Desktop。',
         notAuthorized: '请求被宿主拒绝（未认证）。请刷新页面后重试。',
@@ -304,12 +392,86 @@ window.__ModuleLoader__.load({
         toolList: '列出虚拟机',
       },
       en: {
+        sliderFor: '{label} slider',
+        setResource: 'Set {label} to {value}',
+        backList: 'Back to VM list',
+        backActions: 'Back to actions',
+        general: 'General',
+        hostTools: 'Host tools',
+        hostNetwork: 'Virtual networks',
+        hostRecords: 'Trash and audit',
+        hostOther: 'Other tools',
+        rootRemoveAsk: 'Stop scanning “{path}”? Files on disk will be kept.',
+        clearLogsAsk: 'Clear the existing error log?',
+        discard: 'Discard unsaved changes?',
+        about: 'Version and permissions',
+        searchActions: 'Search actions',
+        switchAction: 'Change action',
+        needsRunning: 'Start the VM first.',
+        needsStopped: 'Shut down the VM before running this action.',
+        targetGone: 'This VM is no longer available. Go back and refresh the list.',
+        selectOne: 'Select…',
+        unchanged: 'No change',
+        enabledOpt: 'Enabled',
+        disabledOpt: 'Disabled',
+        waitFor: 'Wait for',
+        waitRunning: 'VM running',
+        waitTools: 'VMware Tools ready',
+        waitIp: 'IP address available',
+        waitPort: 'TCP port reachable',
+        waitGuest: 'Guest ready',
+        waitHint: 'This only checks status. It will not power on or resume the VM.',
+        waitGuestHint: 'Wait for VMware Tools or a reachable port at the configured static IP.',
+        addressSource: 'Address source',
+        autoSource: 'Automatic',
+        staticSource: 'Static IP only',
+        toolsSource: 'VMware Tools only',
+        timing: 'Timeout and polling',
+        timeoutLabel: 'Timeout (ms)',
+        intervalLabel: 'Poll interval (ms)',
+        readyDone: 'Ready',
+        waitTimeout: 'Timed out',
+        waitCancelled: 'Stopped waiting',
+        stopWaiting: 'Stop waiting',
+        vmIdentity: 'Name and labels',
+        vmSpecs: 'Virtual hardware',
+        vmExtras: 'Other settings',
+        editOff: 'Shut down to edit the name, hardware or time sync. Notes, tags and credentials can be saved separately.',
+        memoryHint: 'Enter a multiple of 4 from 4 to {max} MB.',
+        cpuHint: 'Enter an integer from 1 to {max}.',
+        customHint: 'Enter a custom network name such as VMnet2.',
+        nameHint: 'Enter a VM name.',
+        saveChanges: 'Save changes',
+        moreOptions: 'More options',
+        quickHelp: 'Notes and restrictions',
+        applyFailed: 'Could not apply the changes. Check the current configuration.',
+        manageStats: 'Status and resources',
+        manageBackup: 'Schedules and backups',
+        manageSystem: 'Cloning and maintenance',
+        hardwareBase: 'Virtual devices',
+        hardwareDisks: 'Disk management',
+        shareFolder: 'Shared folders',
+        shareVars: 'Variables',
+        guestTasks: 'System and processes',
+        guestFiles: 'Files and directories',
+        senderBusy: 'Wait for this operation to finish or cancel it first.',
+        expandDisk: 'Expand',
+        compactDisk: 'Compact',
+        defragDisk: 'Defragment',
+        mountIso: 'Mount ISO',
+        ejectIso: 'Eject ISO',
+        attachDisk: 'Attach disk',
+        detachDisk: 'Detach disk',
+        fullClone: 'Full clone',
+        linkedClone: 'Linked clone',
+        accessRead: 'Read only',
+        accessWrite: 'Read and write',
+        networkInput: 'Network adapter 0',
         advanced: 'More actions',
         overview: 'Manage & restore',
         hardware: 'Hardware & disks',
         sharing: 'Shares & variables',
         guest: 'Guest operations',
-        hostActions: 'Port forwarding, trash & audit',
         guestRisk: 'Uses the configured DSH credential. The guest login can briefly appear in the local process list.',
         diskRisk: 'Back up the disk and verify no snapshots, linked clones or other VMs use it. Interrupting maintenance can damage data.',
         diskDeleteRisk: 'Permanently erases the disk and all data. Back it up and verify no other VM shares this disk.',
@@ -396,6 +558,21 @@ window.__ModuleLoader__.load({
         recover: 'Restore',
         uncertain: 'Outcome unconfirmed. Check the target before retrying.',
         selectVm: 'Select',
+        manage: 'Management settings',
+        totalVms: '{count} total',
+        runningVms: '{count} running',
+        quickSearch: 'Search VMs',
+        filters: 'Filters',
+        multiSelect: 'Select',
+        done: 'Done',
+        selectAll: 'Select all',
+        cores: '{count} vCPU',
+        osLabel: 'OS',
+        hardwareLabel: 'Hardware',
+        details: 'Details',
+        powerOptions: 'Power options',
+        confirmPower: 'Confirm {action} for “{name}”?',
+        confirmHard: 'Forcing this operation may lose unsaved data.',
         searchVm: 'Search names, paths, OS, tags or notes',
         allStates: 'All states',
         allTags: 'All tags',
@@ -418,7 +595,7 @@ window.__ModuleLoader__.load({
         addHint: 'Point at an existing .vmx; the plugin records the path and never copies or moves files',
         vmxPlaceholder: 'E:\\Virtual Machines\\Kali\\Kali.vmx',
         addSubmit: 'Add',
-        empty: 'No VMs found yet. Add a search root, or add a single .vmx file.',
+        empty: 'No VMs found. Use the gear to add a search root, or add a .vmx file directly.',
         loading: 'Loading…',
         lastUpdated: 'updated',
         never: 'not refreshed yet',
@@ -479,7 +656,7 @@ window.__ModuleLoader__.load({
         snapshotDeleteConfirm: 'Delete snapshot "{name}"?',
         config: 'Config',
         configTitle: 'VM parameters',
-        configHint: 'These live in the vmx and can only change while the VM is powered off; a .bak is left behind.',
+        configHint: 'Power off before changing the hardware or name. The VMX file is backed up first.',
         configNeedsOff: 'The VM is {state}; power it off before changing parameters.',
         cpus: 'vCPUs',
         memory: 'Memory (MB)',
@@ -517,7 +694,6 @@ window.__ModuleLoader__.load({
         guestIp: 'Guest IP',
         guestUnavailable: 'Guest information is unavailable: the VM is not running, or VMware Tools is not ready.',
         busy: 'Working…',
-        invalidValue: 'Enter a valid number.',
         transportError: 'Cannot reach the host: route unavailable.',
         routeMissing: 'The host has no settings route: the plugin files are updated but the host process is still running the old code. Restart DSH Desktop.',
         notAuthorized: 'The host rejected the request (not authenticated). Refresh the page and try again.',
@@ -640,12 +816,8 @@ window.__ModuleLoader__.load({
 
     const S = {
       page: { display: 'flex', flexDirection: 'column', gap: '14px', color: C.text, fontSize: '13px', lineHeight: 1.6 },
-      head: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' },
-      titleRow: { display: 'flex', alignItems: 'center', gap: '8px' },
-      titleIcon: { flex: 'none', color: C.text },
-      h: { margin: 0, fontSize: '15px', fontWeight: 600, color: C.text },
-      intro: { margin: '4px 0 0', color: C.textDim, maxWidth: '66ch' },
-      meta: { marginTop: '6px', color: C.textDim, fontSize: '12px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      h: { margin: 0, fontSize: '18px', fontWeight: 600, color: C.text, lineHeight: 1.45 },
+      meta: { color: C.textDim, fontSize: '12px', overflowWrap: 'anywhere' },
       metaRow: { display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px', color: C.textDim, fontSize: '12px', minWidth: 0 },
       metaPath: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, fontFamily: MONO },
       button: {
@@ -680,7 +852,6 @@ window.__ModuleLoader__.load({
       },
       chipLabel: { color: C.textDim, fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '.04em' },
       row: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' },
-      divider: { height: '0.5px', background: C.borderSubtle, margin: '2px 0' },
       form: { border: `0.5px solid ${C.border}`, borderRadius: C.radiusMd, background: C.surfaceStrong, padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' },
       fields: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' },
       field: { display: 'flex', flexDirection: 'column', gap: '3px' },
@@ -705,17 +876,178 @@ window.__ModuleLoader__.load({
     }
 
     /** 状态点颜色。 */
-    const STATE_DOT = {
-      running: { background: C.ok },
-      paused: { background: C.warn },
-      suspended: { background: C.info },
-      stopped: { background: C.textDim },
-      missing: { background: C.bad },
-      unknown: { background: C.textDim },
+    const STATE_COLOR = {
+      running: C.ok,
+      paused: C.warn,
+      suspended: C.warn,
+      stopped: C.textDim,
+      missing: C.bad,
+      unknown: C.textDim,
     }
 
     const SCOPE = 'dsh-vm-control'
+    const SECTION_ID = 'vm-control'
+    const PROJECT_LINKS = [
+      ['GitHub', 'https://github.com/scientificmaniac/dsh-vm-control'],
+      ['npm', 'https://www.npmjs.com/package/dsh-vm-control'],
+    ]
+    // 容器宽度取决于设置侧栏，不能用整个桌面窗口的宽度决定布局。
+    const LIST_CSS = `
+      .${SCOPE} { container: vm-list / inline-size; min-width: 0; overflow-wrap: anywhere; }
+      .${SCOPE} .vm-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .${SCOPE} .vm-grow { flex: 1; min-width: 0; }
+      .${SCOPE} .vm-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        flex: none; box-sizing: border-box; min-height: 34px; padding: 0 11px;
+        appearance: none; background: transparent; border: 1px solid ${C.borderSubtle};
+        border-radius: ${C.radiusMd}; cursor: pointer; color: ${C.text};
+        font: inherit; font-weight: 500; line-height: 1.4; white-space: nowrap; text-decoration: none;
+      }
+      .${SCOPE} .vm-btn[aria-expanded=true], .${SCOPE} .vm-btn[aria-pressed=true],
+      .${SCOPE} a.vm-btn:hover { background: ${C.surface}; border-color: ${C.border}; }
+      .${SCOPE} .vm-icon { width: 32px; padding: 0; color: ${C.textDim}; border-color: transparent; }
+      .${SCOPE} .vm-search { padding: 0 11px; border-radius: ${C.radiusMd}; color: ${C.textDim}; background: ${C.surface}; }
+      .${SCOPE} .vm-search:focus-within { outline: 1px solid ${C.border}; }
+      .${SCOPE} .vm-search input {
+        min-width: 0; width: 100%; height: 35px; margin: 0; padding: 0;
+        font: inherit; color: ${C.text}; background: transparent; border: none; box-shadow: none;
+      }
+      .${SCOPE} .vm-filters { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+      .${SCOPE} .vm-item { padding: 0; }
+      .${SCOPE} .vm-item + .vm-item { border-top: 1px solid ${C.borderSubtle}; }
+      .${SCOPE} .vm-line { min-height: 68px; }
+      .${SCOPE} .vm-name {
+        display: flex; align-items: center; gap: 14px; padding: 6px 3px;
+        background: transparent; text-align: left; white-space: normal; border: 0;
+        border-radius: ${C.radiusMd}; cursor: pointer; font: inherit; color: inherit;
+      }
+      .${SCOPE} .vm-name[aria-pressed=true] { background: ${C.surface}; }
+      .${SCOPE} .vm-name strong { font-size: 14px; font-weight: 600; line-height: 1.45; }
+      .${SCOPE} .vm-name .vm-chevron { visibility: hidden; }
+      .${SCOPE} .vm-name:is(:hover,:focus-visible,[aria-expanded=true]) .vm-chevron { visibility: visible; }
+      .${SCOPE} .vm-stat { display: block; color: ${C.textDim}; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .${SCOPE} .vm-status { width: 82px; font-size: 12px; flex: none; gap: 7px; }
+      .${SCOPE} .vm-power { min-height: 29px; min-width: 59px; font-size: 12.5px; }
+      .${SCOPE} .vm-menu {
+        position: absolute; right: 0; z-index: 10; width: min(178px, 84cqi); max-height: 75vh; overflow-y: auto;
+        background: var(--dsw-alias-bg-layer-1, Canvas); border: 1px solid ${C.borderSubtle};
+        border-radius: 11px; box-shadow: 0 5px 24px rgba(0,0,0,.14); padding: 5px;
+      }
+      .${SCOPE} .vm-menu button { width: 100%; min-height: 32px; white-space: normal; justify-content: flex-start; border: none; }
+      .${SCOPE} .vm-menu hr { border: none; border-top: 1px solid ${C.borderSubtle}; margin: 4px 6px; }
+      .${SCOPE} .vm-detail { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 16px; font-size: 12px; }
+      .${SCOPE} .vm-footer { border-top: 1px solid ${C.borderSubtle}; padding-top: 12px; flex-wrap: wrap; }
+      .${SCOPE} .vm-footer .vm-btn { min-height: 29px; font-size: 12px; padding: 0 9px; }
+      @container vm-list (max-width: 500px) {
+        .${SCOPE} .vm-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .${SCOPE} .vm-bar { gap: 5px; }
+        .${SCOPE} .vm-name { gap: 9px; }
+        .${SCOPE} .vm-status { width: 66px; }
+        .${SCOPE} .vm-power { min-width: 49px; padding: 0 8px; }
+      }
+      @container vm-list (max-width: 420px) {
+        .${SCOPE} .vm-label, .${SCOPE} .vm-chevron { display: none; }
+        .${SCOPE} .vm-toolbar .vm-btn, .${SCOPE} .vm-add { width: 34px; padding: 0; }
+        .${SCOPE} .vm-toolbar .vm-btn.vm-filtered { width: auto; padding: 0 6px; }
+        .${SCOPE} .vm-line { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 3px 6px; padding: 7px 0; }
+        .${SCOPE} .vm-name { grid-area: 1/1/3/2; }
+        .${SCOPE} .vm-name strong { font-size: 13px; }
+        .${SCOPE} .vm-stat { font-size: 11.5px; }
+        .${SCOPE} .vm-status { grid-area: 1/2; justify-content: center; width: auto; }
+        .${SCOPE} .vm-line:not(:has(.vm-power)) .vm-status { grid-row: 1/3; }
+        .${SCOPE} .vm-power { grid-area: 2/2; }
+        .${SCOPE} .vm-end { grid-area: 1/3/3/4; }
+        .${SCOPE} .vm-detail { column-gap: 9px; }
+      }
+      @container vm-list (max-width: 315px) {
+        .${SCOPE} .vm-logo { display: none; }
+      }
+    `
+    const EDITOR_CSS = `
+      .${SCOPE} .vm-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+      .${SCOPE} .vm-subhead { padding: 2px 0 14px; border-bottom: 1px solid ${C.borderSubtle}; gap: 12px; }
+      .${SCOPE} .vm-subhead .vm-icon { border: 1px solid ${C.borderSubtle}; }
+      .${SCOPE} .vm-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+      .${SCOPE} .vm-section + .vm-section { border-top: 1px solid ${C.borderSubtle}; padding-top: 14px; }
+      .${SCOPE} .vm-resource { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .${SCOPE} .vm-resources.vm-fields { column-gap: 26px; }
+      .${SCOPE} .vm-resource > .vm-bar { flex-wrap: wrap; gap: 4px 6px; }
+      .${SCOPE} .vm-conversion { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .${SCOPE} .vm-number {
+        border-radius: ${C.radiusMd}; border: 1px solid ${C.border}; background: ${C.inputBg};
+        display: flex; align-items: center; gap: 4px; width: 105px; box-sizing: border-box;
+        padding-right: 9px; color: ${C.textDim}; font-size: 11px;
+      }
+      .${SCOPE} .vm-number > span { flex: none; white-space: nowrap; }
+      .${SCOPE} .vm-number:focus-within { border-color: ${C.textDim}; }
+      .${SCOPE} .vm-editor .vm-number input[type=number] {
+        background: transparent; border: none; min-height: 30px; padding: 4px 2px 4px 8px; flex: 1;
+        text-align: right; font-variant-numeric: tabular-nums;
+      }
+      .${SCOPE} .vm-editor input.vm-slider[type=range] {
+        appearance: none; display: block; width: 100%; height: 24px; min-height: 24px;
+        margin: 0; padding: 0; border: none; background: transparent; cursor: pointer; color: ${C.text};
+      }
+      .${SCOPE} .vm-editor input.vm-slider:disabled { cursor: not-allowed; opacity: .4; }
+      .${SCOPE} .vm-slider::-webkit-slider-runnable-track {
+        height: 4px; border-radius: 4px;
+        background: linear-gradient(to right, currentColor var(--vm-progress), ${C.surfaceStrong} var(--vm-progress));
+      }
+      .${SCOPE} .vm-slider::-webkit-slider-thumb {
+        appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: currentColor;
+        box-shadow: 0 1px 3px rgba(0,0,0,.2);
+      }
+      .${SCOPE} .vm-slider::-moz-range-track { height: 4px; border-radius: 4px; background: ${C.surfaceStrong}; }
+      .${SCOPE} .vm-slider::-moz-range-progress { height: 4px; background: currentColor; }
+      .${SCOPE} .vm-slider::-moz-range-thumb { background: currentColor; border: none; }
+      .${SCOPE} .vm-ticks { position: relative; height: 21px; margin: 0 7px; }
+      .${SCOPE} .vm-ticks button {
+        font: inherit; font-size: 11px; position: absolute; transform: translateX(-50%); white-space: nowrap;
+        background: transparent; border: none; padding: 0 3px; min-width: 22px; height: 21px;
+        color: ${C.textDim}; border-radius: 4px; cursor: pointer;
+      }
+      .${SCOPE} .vm-ticks button:first-child { transform: translateX(-8px); }
+      .${SCOPE} .vm-ticks button:last-child { transform: translateX(calc(-100% + 8px)); }
+      .${SCOPE} .vm-ticks button[aria-pressed=true] { font-weight: 600; color: ${C.text}; background: ${C.surface}; }
+      .${SCOPE} .vm-section h4, .${SCOPE} .vm-heading { font: inherit; font-size: 14px; color: ${C.text}; margin: 0; font-weight: 600; }
+      .${SCOPE} .vm-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid ${C.borderSubtle}; }
+      .${SCOPE} .vm-tabs button {
+        min-height: 37px; padding: 0 10px; cursor: pointer; font: inherit; color: ${C.textDim};
+        background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 5px 5px 0 0;
+      }
+      .${SCOPE} .vm-tabs button[aria-pressed=true] { font-weight: 600; border-bottom-color: ${C.text}; color: ${C.text}; }
+      .${SCOPE} .vm-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px 15px; }
+      .${SCOPE} .vm-action {
+        display: flex; gap: 8px; align-items: center; text-align: left; justify-content: space-between;
+        background: transparent; padding: 10px 6px; min-height: 42px; font: inherit; cursor: pointer; color: inherit;
+        border: none; border-bottom: 1px solid ${C.borderSubtle}; white-space: normal; min-width: 0;
+      }
+      .${SCOPE} .vm-action svg { color: ${C.textDim}; }
+      .${SCOPE} .vm-kicker { font-size: 12px; color: ${C.textDim}; font-weight: 500; }
+      .${SCOPE} .vm-fields { display: grid; gap: 13px 16px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .${SCOPE} .vm-fields > :only-child, .${SCOPE} .vm-wide { grid-column: 1 / -1; }
+      .${SCOPE} .vm-editor label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+      .${SCOPE} .vm-editor :is(input:not([type=checkbox]),select,textarea) {
+        font: inherit; font-size: 13px; background: ${C.inputBg}; color: ${C.text}; min-width: 0;
+        border: 1px solid ${C.border}; border-radius: ${C.radiusMd}; box-sizing: border-box;
+        min-height: 34px; width: 100%; padding: 6px 9px;
+      }
+      .${SCOPE} .vm-editor textarea { resize: vertical; }
+      .${SCOPE} .vm-editor :disabled { opacity: .6; }
+      .${SCOPE} .vm-tip { padding: 10px 12px; border-radius: ${C.radiusMd}; background: ${C.surface}; font-size: 12px; }
+      .${SCOPE} .vm-submit { justify-content: flex-end; border-top: 1px solid ${C.borderSubtle}; padding-top: 14px; flex-wrap: wrap; }
+      .${SCOPE} .vm-stack summary { cursor: pointer; color: ${C.textDim}; font-size: 12.5px; }
+      .${SCOPE} .vm-stack details[open] > summary { margin-bottom: 10px; }
+      .${SCOPE} .vm-stack .vm-subtle { border: none; min-height: 30px; color: ${C.textDim}; padding: 0 7px; }
+      .${SCOPE} .vm-root { display: flex; align-items: center; gap: 8px; background: ${C.surface}; border-radius: ${C.radiusMd}; padding: 9px 12px; }
+      @container vm-list (max-width: 450px) {
+        .${SCOPE} .vm-actions, .${SCOPE} .vm-fields { grid-template-columns: minmax(0,1fr); }
+        .${SCOPE} .vm-tabs button { font-size: 12px; padding: 0 6px; }
+        .${SCOPE} .vm-subhead { gap: 7px; }
+      }
+    `
     const CSS = [
+      LIST_CSS, EDITOR_CSS,
       `.${SCOPE} button { transition: background-color .12s ease, border-color .12s ease; }`,
       `.${SCOPE} button:not([data-variant="primary"]):hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,0.12)); }`,
       `.${SCOPE} button:not([data-variant="primary"]):active:not(:disabled) { background: var(--dsw-alias-interactive-bg-active, rgba(127,127,127,0.18)); }`,
@@ -857,6 +1189,81 @@ window.__ModuleLoader__.load({
       return label === key ? t('stateUnknown') : label
     }
 
+    // 与设置页共用 SECTION_ID，由宿主在导航按钮内按当前字号和前景色绘制。
+    function VmSettingsIcon({ size = 16 } = {}) {
+      return h('svg', {
+        viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+        style: { display: 'block', flex: 'none' },
+      }, h('rect', { x: 2, y: 3.5, width: 20, height: 14.5, rx: 2.5 }),
+      h('path', { d: 'M8 21h8M12 18v3' }),
+      h('path', { d: 'M10 7.3v6.9l5.7-3.45Z', fill: 'currentColor', strokeWidth: 1 }))
+    }
+
+    const GLYPHS = {
+      back: 'M20 12H4m7-7-7 7 7 7',
+      next: 'M9 6l6 6-6 6',
+      locked: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+      clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+      history: 'M3 19h18M4 15l5-6 5 4 6-9',
+      drive: 'M3 14 6 4h12l3 10v6H3ZM3 14h18M7 17h1',
+      network: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4m-6 4v-4h12v4',
+      tools: 'M15 4a5 5 0 0 0-6 6l-6 6a3 3 0 0 0 5 4l6-6a5 5 0 0 0 6-6l-4 3-4-4z',
+      refresh: 'M20 10A8 8 0 0 0 6.5 6L4 9m0-5v5h5m-5 5a8 8 0 0 0 13.5 4l2.5-3m0 5v-5h-5',
+      settings: 'M10 2h4l.7 2.4 2.2 1.3 2.5-.5 2 3.6-1.7 1.9v2.6l1.7 1.9-2 3.6-2.5-.5-2.2 1.3L14 22h-4l-.7-2.4-2.2-1.3-2.5.5-2-3.6 1.7-1.9v-2.6L2.6 8.8l2-3.6 2.5.5 2.2-1.3L10 2Zm5.4 10a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0Z',
+      search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+      plus: 'M5 12h14M12 5v14',
+      filter: 'M3 6h3m5 0h10M3 17h10m5 0h3M11 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+      select: 'M17 3H6Q3 3 3 6v12q0 3 3 3h12q3 0 3-3v-7M8 11l4 4 9-10',
+      close: 'M6 6l12 12M18 6 6 18',
+      up: 'M6 15l6-6 6 6',
+      down: 'M6 9l6 6 6-6',
+      more: 'M5 12h.02M12 12h.02M19 12h.02',
+      external: 'M14 4h6v6M20 4 10 14M10 5H5v14h14v-5',
+      snapshots: 'M3 7h4l1.5-3h7L17 7h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+      power: 'M12 2v10m-5-7a9 9 0 1 0 10 0',
+      ssh: 'M4 5l7 7-7 7m9 0h7',
+      folder: 'M2 19V5h7l2 2h11v12Z',
+      remove: 'M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15m-8 4v7m4-7v7',
+      info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5M12 8h.01',
+    }
+
+    const glyph = (name, size = 16) => h('svg', {
+      width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+      strokeWidth: name === 'more' ? 3.8 : 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+      'aria-hidden': true, style: { flex: 'none' },
+    }, h('path', { d: GLYPHS[name] }))
+
+    // 只用 VMX 提供的系统类型。图案内联，加载本地列表不会向外部网站请求图标。
+    function GuestIcon({ vm }) {
+      const os = (vm.guestOS || vm.guestFamily || '').toLowerCase()
+      const path = (fill, d) => h('path', { fill, d })
+      let shape
+      if (/^win/.test(os)) {
+        shape = path('#1684df', 'M3 3h12v12H3zm14 0h12v12H17zM3 17h12v12H3zm14 0h12v12H17z')
+      } else if (os.startsWith('centos')) {
+        shape = ['#a12d94', '#e9a814', '#2874a6', '#78a834'].map((fill, i) =>
+          h('path', { key: i, fill, transform: `rotate(${i * 90} 16 16)`,
+            d: 'M16 0l3.6 3.6h-7.2zm-5 4.8h4.4V14l-7-7Zm5.6 0H21l2.6 2.6-7 6.6ZM4.8 4.8h4.5L6.7 7.4l7.1 7.9h-9Z' }))
+      } else if (os.startsWith('ubuntu')) {
+        shape = h('g', { transform: 'rotate(-30 16 16)' },
+          h('circle', { fill: '#e85420', cx: 16, cy: 16, r: 15 }),
+          h('circle', { fill: 'none', stroke: '#fff', strokeWidth: 3, cx: 16, cy: 16, r: 7.9 }),
+          ...[0, 120, 240].map(a => h('g', { key: a, transform: `rotate(${a} 16 16)`, stroke: '#e85420', strokeWidth: 1.2 },
+            h('circle', { cx: 16, cy: 6.5, r: 2.9, fill: '#fff' }), h('path', { d: 'M16 20v7' }))))
+      } else if (os.startsWith('debian')) {
+        shape = path('#d61955', 'M21 31C8 29 2 19 5 10 7 3 14 0 21 3c8 3 9 11 4 16-4 4-11 3-13-2-2-5 2-9 6-8-3 0-6 4-4 7 2 4 7 4 9 0 3-5 0-11-6-11C11 5 7 10 8 17c0 6 6 12 13 14ZM17 14c1 2 3 1 4-1 0 3-3 5-4 1Z')
+      } else if (os.startsWith('rocky')) {
+        shape = h('g', null, h('circle', { cx: 16, cy: 16, r: 14.5, fill: '#19ad8c' }),
+          path('#fff', 'M3.2 22.9 16 10l9.5 9.5-4.2 4.2-5.3-5.3-9.3 9.3Z'))
+      } else if (vm.guestFamily === 'linux') {
+        shape = h('path', { stroke: C.info, strokeWidth: 2, strokeLinecap: 'round', fill: 'none', d: 'M3 5h26v22H3ZM9 12l4 4-4 4m8 0h5' })
+      }
+      return h('span', { className: 'vm-logo', style: { flex: 'none', color: C.textDim } },
+        shape ? h('svg', { width: 30, height: 30, viewBox: '0 0 32 32', 'aria-hidden': true, style: { display: 'block' } }, shape)
+          : h(VmSettingsIcon, { size: 30 }))
+    }
+
     /** 一行表单字段。 */
     function Field(props) {
       return h('label', { style: S.field },
@@ -887,13 +1294,14 @@ window.__ModuleLoader__.load({
      * 诊断日志卡片：一个开关、日志路径、最近几条记录。
      * 自我约束与 SSH 保险库插件一致：关闭时插件完全不写日志。
      */
-    function DiagnosticsCard() {
+    function DiagnosticsCard({ guard }) {
       const t = useT()
       const tRef = useRef(t)
       tRef.current = t
       const [state, setState] = useState({ status: 'loading', enabled: false, path: '', bytes: 0, entries: [], error: '' })
       const [busy, setBusy] = useState(false)
       const [cleared, setCleared] = useState(false)
+      useLeaveGuard(guard, busy, false)
 
       const apply = (value) => {
         setState({
@@ -925,7 +1333,7 @@ window.__ModuleLoader__.load({
 
       const size = state.bytes > 0 ? ` · ${(state.bytes / 1024).toFixed(1)} KB` : ''
 
-      return h('div', { style: S.card },
+      return h('div', { className: 'vm-section' },
         h('div', { style: S.cardHead },
           h('span', { style: S.name }, t('diagTitle')),
           h('span', { style: state.enabled ? S.okText : { ...S.badge, borderColor: 'transparent' } },
@@ -946,8 +1354,8 @@ window.__ModuleLoader__.load({
           h('button', { style: S.button, disabled: busy, onClick: () => run('openLogs', {}) }, t('diagOpen')),
           h('button', {
             style: { ...S.button, ...S.danger },
-            disabled: busy,
-            onClick: async () => { if (await run('clearDiagnostics', {})) setCleared(true) },
+            disabled: busy || (!state.bytes && !state.entries.length),
+            onClick: async () => { if (window.confirm(t('clearLogsAsk')) && await run('clearDiagnostics', {})) setCleared(true) },
           }, t('diagClear')),
           busy ? h('span', { style: S.hint }, t('diagBusy')) : null,
           cleared && !busy ? h('span', { style: S.okText }, t('diagCleared')) : null),
@@ -969,6 +1377,7 @@ window.__ModuleLoader__.load({
       const [name, setName] = useState('')
       const [note, setNote] = useState('')
       const [busy, setBusy] = useState(false)
+      useLeaveGuard(props.guard, busy, !!(name || note))
 
       const load = useCallback(async () => {
         const result = await call('snapshots', { id: entry.id }, t)
@@ -991,7 +1400,7 @@ window.__ModuleLoader__.load({
         return true
       }
 
-      return h('div', { style: S.form },
+      return h('div', { className: 'vm-stack' },
         h('div', { style: S.cardHead }, h('span', { style: S.name }, t('snapshots'))),
         state.items.length === 0
           ? h('div', { style: S.hint }, state.status === 'loading' ? t('loading') : t('snapshotEmpty'))
@@ -1041,125 +1450,167 @@ window.__ModuleLoader__.load({
         state.error.length > 0 ? h('div', { style: S.error }, state.error) : null)
     }
 
-    /**
-     * 参数面板：改 VMX 里可安全调整的几项。
-     * @param props - 条目、权限与回调。
-     */
-    function ConfigPanel(props) {
+    // 与 lib/hardware.js 的单台虚拟机规格一致。内存滑块常用区间密，输入框按 VMX 的 MB 精确编辑。
+    const MAX_VCPUS = 32
+    const MAX_MEMORY_MB = 128 * 1024
+    const MEMORY_STOPS = [
+      4, 256, 512, 1024, 2048, 3072, 4096, 5120, 6144, 7168, 8192, 10240, 12288, 14336, 16384,
+      20480, 24576, 28672, 32768, 40960, 49152, 57344, 65536, 81920, 98304, 114688, MAX_MEMORY_MB,
+    ]
+    const validCpu = n => Number.isInteger(n) && n >= 1 && n <= MAX_VCPUS
+    const validMemory = n => Number.isInteger(n) && n >= 4 && n <= MAX_MEMORY_MB && n % 4 === 0
+
+    function ResourceControl({ field, value, disabled, change }) {
       const t = useT()
-      const entry = props.entry
-      const [form, setForm] = useState({
-        displayName: entry.name,
-        cpus: String(entry.cpus || 1),
-        memory: String(entry.memoryMB || 1024),
-        nicMode: entry.nics?.[0]?.connectionType ?? 'nat',
-        nicName: entry.nics?.[0]?.networkName ?? '',
-        toolsSync: entry.toolsSyncTime === true,
-        notes: entry.notes ?? '',
-        tags: (entry.tags ?? []).join(', '),
-        credentialRef: entry.credentialRef ?? '',
+      const memory = field === 'memoryMB'
+      const label = t(memory ? 'memory' : 'cpus')
+      const n = Number(value)
+      const valid = memory ? validMemory(n) : validCpu(n)
+      // 输入非预设内存时保留精确值，打开页面或单独改 CPU 不会把内存取整。
+      const stops = memory && valid && !MEMORY_STOPS.includes(n)
+        ? [...MEMORY_STOPS, n].sort((a, b) => a - b) : MEMORY_STOPS
+      const ticks = memory ? [4, 4096, 8192, 16384, 32768, MAX_MEMORY_MB] : [1, 8, 16, 24, MAX_VCPUS]
+      const min = memory ? 0 : 1
+      const max = memory ? stops.length - 1 : MAX_VCPUS
+      const position = v => memory ? stops.indexOf(v) : v
+      const index = valid ? position(n) : n > (memory ? MAX_MEMORY_MB : MAX_VCPUS) ? max : min
+      const percent = v => ((v - min) * 100 / (max - min)) + '%'
+      const text = v => memory ? v + ' MB' : t('cores', { count: v })
+      const tick = v => !memory ? v : v === 4 ? '4M' : v / 1024 + 'G'
+      return h('div', { className: 'vm-resource' },
+        h('div', { className: 'vm-bar' },
+          h('span', { style: S.label }, t(memory ? 'memLabel' : 'cpus')),
+          memory && valid && h('span', { className: 'vm-conversion' }, Number((n / 1024).toFixed(3)) + ' GiB'),
+          h('span', { className: 'vm-grow' }),
+          h('div', { className: 'vm-number' },
+            h('input', { type: 'number', value, min: memory ? 4 : 1, max: memory ? MAX_MEMORY_MB : MAX_VCPUS,
+              step: memory ? 4 : 1, disabled, 'aria-label': label, 'aria-invalid': !valid,
+              onChange: e => change(e.target.value) }),
+            h('span', { 'aria-hidden': true }, memory ? 'MB' : 'vCPU'))),
+        h('input', { type: 'range', className: 'vm-slider', min, max, step: 1, value: index, disabled,
+          'aria-label': t('sliderFor', { label }), 'aria-valuetext': text(memory ? stops[index] : index),
+          style: { '--vm-progress': percent(index) },
+          onChange: e => change(memory ? String(stops[Number(e.target.value)]) : e.target.value) }),
+        h('div', { className: 'vm-ticks' }, ...ticks.map(v => h('button', {
+          key: v, type: 'button', title: text(v), 'aria-label': t('setResource', { label, value: text(v) }),
+          disabled, 'aria-pressed': n === v, onClick: () => change(String(v)),
+          style: { left: percent(position(v)) },
+        }, tick(v)))))
+    }
+
+    // 配置面板仅提交变化项，并区分需关机的 VMX 设置与可在线修改的登记信息。
+    function ConfigPanel({ entry, readOnly, onChanged, onClose, guard }) {
+      const t = useT()
+      // 列表每 7 秒更新一次，编辑基线只在进入当前虚拟机时建立。
+      const [initial] = useState(() => {
+        const nic = entry.nics?.find(n => n.index === 0)
+        return {
+          displayName: entry.name, cpus: String(entry.cpus || 1), memoryMB: String(entry.memoryMB || 1024),
+          nicMode: nic?.connectionType ?? '', nicName: nic?.networkName ?? '', toolsSyncTime: entry.toolsSyncTime === true,
+          notes: entry.notes ?? '', tags: (entry.tags ?? []).join(', '), credentialRef: entry.credentialRef ?? '',
+        }
       })
+      const [form, setForm] = useState(initial)
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
       const [networks, setNetworks] = useState([])
-
-      useEffect(() => {
-        let alive = true
-        call('networks', {}, t).then((result) => {
-          if (alive && result.ok) setNetworks(result.value.networks ?? [])
-        })
-        return () => { alive = false }
-      }, [])
-
-      const off = entry.state !== 'stopped'
-      const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
-
-      const submit = async () => {
-        setError('')
-        const cpus = Number(form.cpus)
-        const memory = Number(form.memory)
-        if (!Number.isInteger(cpus) || cpus < 1 || cpus > 128) {
-          setError(t('invalidValue'))
-          return
-        }
-        if (!Number.isInteger(memory) || memory < 4 || memory > 1048576) {
-          setError(t('invalidValue'))
-          return
-        }
-        setBusy(true)
-        const result = await call('saveConfig', {
-          id: entry.id,
-          displayName: form.displayName,
-          cpus,
-          memoryMB: memory,
-          nicMode: form.nicMode,
-          nicName: form.nicName,
-          toolsSyncTime: form.toolsSync,
-          notes: form.notes,
-          tags: form.tags.split(',').map((tag) => tag.trim()).filter((tag) => tag.length > 0),
-          credentialRef: form.credentialRef,
-        }, t)
-        setBusy(false)
-        if (!result.ok) {
-          setError(result.error)
-          return
-        }
-        props.onChanged(result.value?.message ?? t('saved'))
+      const stopped = entry.state === 'stopped'
+      const hardwareLocked = busy || readOnly || !stopped
+      const custom = form.nicMode === 'custom'
+      const patch = {}
+      const tagsOf = value => value.split(',').map(tag => tag.trim()).filter(Boolean)
+      const initialTags = tagsOf(initial.tags)
+      for (const key of Object.keys(initial)) {
+        if (form[key] === initial[key] || (key === 'nicName' && !custom)) continue
+        if (key === 'tags') {
+          // 标签只比较解析后的值，避免只改逗号后的空格也提交一次变更。
+          const nextTags = tagsOf(form.tags)
+          if (nextTags.length !== initialTags.length || nextTags.some((tag, index) => tag !== initialTags[index])) {
+            patch.tags = nextTags
+          }
+        } else if (key === 'cpus' || key === 'memoryMB') patch[key] = Number(form[key])
+        else patch[key] = form[key]
       }
-
-      return h('div', { style: S.form },
-        h('div', { style: S.cardHead },
-          h('span', { style: S.name }, t('configTitle')),
-          off ? h('span', { style: S.badgeBad }, t('configNeedsOff', { state: stateLabel(entry.state, t) })) : null),
-        h('div', { style: S.hint }, t('configHint')),
-        h('div', { style: S.fields },
-          h(Field, { label: t('displayName') },
-            h('input', { style: S.input, value: form.displayName, onChange: update('displayName') })),
-          h(Field, { label: t('cpus') },
-            h('input', { style: S.input, value: form.cpus, inputMode: 'numeric', onChange: update('cpus') })),
-          h(Field, { label: t('memory') },
-            h('input', { style: S.input, value: form.memory, inputMode: 'numeric', onChange: update('memory') })),
-          h(Field, { label: t('nicMode') },
-            h('select', { style: S.input, value: form.nicMode, onChange: update('nicMode') },
-              h('option', { value: 'nat' }, t('nicNat')),
-              h('option', { value: 'bridged' }, t('nicBridged')),
-              h('option', { value: 'hostonly' }, t('nicHostonly')),
-              h('option', { value: 'custom' }, t('nicCustom')))),
-          form.nicMode === 'custom'
-            ? h(Field, { label: t('nicName') },
-              h('input', {
-                style: S.input,
-                value: form.nicName,
-                list: 'dsh-vm-control-networks',
-                onChange: update('nicName'),
-              }),
-              h('datalist', { id: 'dsh-vm-control-networks' },
-                ...networks.map((network) => h('option', { key: network.name, value: network.name }))))
-            : null,
+      // 宿主只在 nicMode 存在时写入网络名。单改网络名也需要带上 custom。
+      if (custom && ('nicMode' in patch || 'nicName' in patch)) {
+        patch.nicMode = 'custom'
+        patch.nicName = form.nicName.trim()
+      }
+      const changed = Object.keys(patch)
+      const editsVmx = changed.some(key => !['notes', 'tags', 'credentialRef'].includes(key))
+      const invalid = !stopped && editsVmx ? t('configNeedsOff', { state: stateLabel(entry.state, t) })
+        : 'displayName' in patch && !form.displayName.trim() ? t('nameHint')
+          : 'cpus' in patch && !validCpu(patch.cpus) ? t('cpuHint', { max: MAX_VCPUS })
+            : 'memoryMB' in patch && !validMemory(patch.memoryMB) ? t('memoryHint', { max: MAX_MEMORY_MB })
+              : 'nicName' in patch && !patch.nicName ? t('customHint') : ''
+      const canSave = !readOnly && !busy && !invalid && changed.length > 0
+      useLeaveGuard(guard, busy, changed.length > 0)
+      useEffect(() => {
+        if (!custom || hardwareLocked) return
+        const controller = new AbortController()
+        call('networks', {}, t, controller.signal).then(result => {
+          if (result.ok && !controller.signal.aborted) setNetworks(result.value.networks ?? [])
+        })
+        return () => controller.abort()
+      }, [custom, stopped, readOnly])
+      const change = (key, value) => {
+        setForm(current => ({ ...current, [key]: value }))
+        setError('')
+      }
+      const update = key => event => change(key, event.target.type === 'checkbox' ? event.target.checked : event.target.value)
+      const submit = async event => {
+        event.preventDefault()
+        if (!canSave) return
+        setBusy(true)
+        setError('')
+        const result = await call('saveConfig', { id: entry.id, ...patch }, t)
+        setBusy(false)
+        if (!result.ok || result.value?.ok === false) {
+          setError(result.error || result.value?.message || t('applyFailed'))
+          return
+        }
+        onChanged(result.value?.message || t('saved'))
+      }
+      const field = (key, label, attrs = {}) => h(Field, { label: t(label) },
+        h('input', { value: form[key], disabled: busy || readOnly, onChange: update(key), ...attrs }))
+      return h('form', { className: 'vm-stack vm-editor', 'aria-label': t('configTitle'), onSubmit: submit },
+        !stopped && h('div', { className: 'vm-tip' }, t('editOff')),
+        h('section', { className: 'vm-section' },
+          h('h4', null, t('vmIdentity')),
+          h('div', { className: 'vm-fields' },
+            field('displayName', 'displayName', { disabled: hardwareLocked }),
+            field('tags', 'tagsLabel')),
+          field('notes', 'notesLabel')),
+        h('section', { className: 'vm-section' },
+          h('h4', null, t('vmSpecs')),
+          h('div', { className: 'vm-fields vm-resources' },
+            ...['cpus', 'memoryMB'].map(key => h(ResourceControl, {
+              key, field: key, value: form[key], disabled: hardwareLocked, change: value => change(key, value),
+            }))),
+          h('div', { className: 'vm-fields' },
+            h(Field, { label: t('networkInput') + ' · ' + t('nicMode') },
+              h('select', { value: form.nicMode, disabled: hardwareLocked, onChange: update('nicMode') },
+                !initial.nicMode && h('option', { value: '' }, t('unchanged')),
+                h('option', { value: 'nat' }, t('nicNat')),
+                h('option', { value: 'bridged' }, t('nicBridged')),
+                h('option', { value: 'hostonly' }, t('nicHostonly')),
+                h('option', { value: 'custom' }, t('nicCustom')))),
+            custom && field('nicName', 'nicName', { list: 'dsh-vm-control-networks', disabled: hardwareLocked })),
+          custom && h('datalist', { id: 'dsh-vm-control-networks' },
+            ...networks.map(network => h('option', { key: network.name, value: network.name }))),
+          h('label', { style: { ...S.row, flexDirection: 'row' } },
+            h('input', { type: 'checkbox', checked: form.toolsSyncTime, disabled: hardwareLocked, onChange: update('toolsSyncTime') }),
+            t('toolsSync'))),
+        h('details', null,
+          h('summary', null, t('vmExtras')),
           h(Field, { label: t('credentialRef'), hint: t('credentialRefHint') },
-            h('input', { style: S.input, value: form.credentialRef, onChange: update('credentialRef') }))),
-        h('div', { style: S.fields },
-          h(Field, { label: t('notesLabel') },
-            h('input', { style: S.input, value: form.notes, onChange: update('notes') })),
-          h(Field, { label: t('tagsLabel') },
-            h('input', { style: S.input, value: form.tags, onChange: update('tags') }))),
-        h('label', { style: S.row },
-          h('input', {
-            type: 'checkbox',
-            checked: form.toolsSync,
-            onChange: (event) => setForm((current) => ({ ...current, toolsSync: event.target.checked })),
-          }),
-          t('toolsSync')),
-        error.length > 0 ? h('div', { style: S.error }, error) : null,
-        h('div', { style: S.row },
-          h('button', {
-            'data-variant': 'primary',
-            style: { ...S.button, ...S.primary },
-            disabled: busy || off || props.readOnly === true,
-            onClick: submit,
-          }, busy ? t('busy') : t('save')),
-          h('button', { style: S.button, disabled: busy, onClick: props.onClose }, t('cancel')),
-          off ? h('span', { style: S.hint }, t('configNeedsOff', { state: stateLabel(entry.state, t) })) : null))
+            h('input', { value: form.credentialRef, disabled: busy || readOnly, onChange: update('credentialRef'), autoComplete: 'off' }))),
+        (invalid || error) && h('div', { role: 'alert', style: S.error }, invalid || error),
+        editsVmx && stopped && h('div', { style: S.meta }, t('configHint')),
+        h('div', { className: 'vm-bar vm-submit' },
+          h('button', { type: 'button', className: 'vm-btn', disabled: busy, onClick: onClose }, t('cancel')),
+          h('button', { type: 'submit', 'data-variant': 'primary', className: 'vm-btn', style: S.primary, disabled: !canSave },
+            busy ? t('busy') : t('saveChanges'))))
     }
 
     /**
@@ -1172,6 +1623,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
 
+      useLeaveGuard(props.guard, busy, false)
       const run = async (mode) => {
         setError('')
         if (mode === 'purge' && !window.confirm(t('removePurgeConfirm', { name: entry.name }))) return
@@ -1237,6 +1689,7 @@ window.__ModuleLoader__.load({
       const [done, setDone] = useState('')
       const [busy, setBusy] = useState(false)
       const [copied, setCopied] = useState(false)
+      useLeaveGuard(props.guard, busy, !!(form?.password || form?.passphrase))
       // 方案与表单只对生成它们的虚拟机/地址有效。knownHost 异步更新时，
       // 不能在新方案尚未返回或加载失败时继续展示、提交旧方案。
       const planKey = entry.id + '\n' + (props.knownHost ?? '')
@@ -1601,8 +2054,11 @@ window.__ModuleLoader__.load({
       if (value.bindings) return lines(value.bindings, row => h('div', { style: S.row },
         h('span', null, row.mac + ' → ' + row.ip),
         h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deleteDhcpBinding', { network: value.network, mac: row.mac }) }, t('remove'))))
-      if (action === 'wait-ready') return h('div', { style: value.ok ? S.okText : S.error },
-        [value.reason, value.reached + ' / ' + value.stage, value.readyVia, value.tools, value.ip, value.ipSource, value.port, value.elapsedMs + ' ms', readinessHint(value, t)].filter(Boolean).join(' · '))
+      if (action === 'wait-ready') return h('div', { className: 'vm-tip' },
+        h('div', { style: value.ok ? S.okText : S.error },
+          value.ok ? t('readyDone') : t(value.reason === 'cancelled' ? 'waitCancelled' : 'waitTimeout'),
+          ' · ', t(readyStages[value.stage] ?? 'waitFor'), ' · ', value.elapsedMs, ' ms'),
+        h('div', null, [value.tools, value.ip, value.port && 'TCP ' + value.port, readinessHint(value, t)].filter(Boolean).join(' · ')))
       if (action === 'storage') return h('div', { style: S.card },
         h('div', { style: S.chips }, ...['totalBytes', 'diskBytes', 'snapshotBytes', 'freeBytes'].map(key =>
           h(Chip, { key, label: t(key), value: value[key] === 0 ? '0 B' : formatBytes(value[key]) }))),
@@ -1632,10 +2088,156 @@ window.__ModuleLoader__.load({
         value.output || value.value || JSON.stringify(value, null, 2))
     }
 
-    function OperationPanel({ state, vm, load }) {
+    // 切换到别的页面前先让当前编辑器处理尚未提交的数据。
+    function useLeaveGuard(guard, busy, dirty) {
+      const t = useT()
+      useEffect(() => {
+        if (!guard) return
+        guard.current = () => {
+          if (busy) { window.alert(t('senderBusy')); return false }
+          return !dirty || window.confirm(t('discard'))
+        }
+        return () => { guard.current = null }
+      }, [guard, busy, dirty, t])
+    }
+
+    function SectionTabs({ tabs, current, select, label }) {
+      const t = useT()
+      return h('div', { className: 'vm-tabs', role: 'group', 'aria-label': label },
+        ...tabs.map(tab => h('button', { type: 'button', key: tab,
+          'aria-pressed': current === tab, onClick: () => select(tab) }, t(tab))))
+    }
+
+    // 这里只决定导航和表单呈现。可用操作、权限以及字段始终由宿主的 catalog 提供。
+    const TASK_SECTIONS = {
+      overview: [
+        ['manageStats', 'history', ['history', 'storage', 'wait-ready']],
+        ['manageBackup', 'clock', ['schedules', 'manageSchedule', 'backup', 'inspectBackups', 'migrateBackups', 'restoreBackup']],
+        ['manageSystem', 'tools'],
+      ],
+      hardware: [
+        ['hardwareDisks', 'drive', ['diskMaintenance', 'createDisk', 'deleteDisk']],
+        ['hardwareBase', 'settings'],
+      ],
+      sharing: [
+        ['shareVars', 'ssh', ['readVariable', 'writeVariable']],
+        ['shareFolder', 'folder'],
+      ],
+      guest: [
+        ['guestTasks', 'ssh', ['guestMetrics', 'listProcessesInGuest', 'runProgramInGuest', 'runScriptInGuest', 'killProcessInGuest', 'typeKeystrokesInGuest']],
+        ['guestFiles', 'folder'],
+      ],
+      host: [
+        ['hostRecords', 'clock', ['trash', 'restore', 'audit']],
+        ['hostOther', 'tools', ['downloadPhotonVM', 'networkEditor']],
+        ['hostNetwork', 'network'],
+      ],
+    }
+    const offlineTasks = new Set(['adapter', 'hardware', 'media', 'controller', 'clone', 'upgradevm',
+      'migrateBackups', 'restoreBackup', 'diskMaintenance', 'createDisk', 'deleteDisk'])
+    function powerRequirement(spec, vm) {
+      if (!vm?.state) return null
+      if (offlineTasks.has(spec.key) && vm.state !== 'stopped') return 'needsStopped'
+      const live = spec.group === 'guest' || (spec.group === 'sharing' && spec.key !== 'shares')
+        || ['connectNamedDevice', 'disconnectNamedDevice', 'captureScreen', 'installTools'].includes(spec.key)
+      return live && vm.state !== 'running' ? 'needsRunning' : null
+    }
+
+    function ActionDirectory({ actions, vm, permissions, group, setGroup, query, setQuery, choose }) {
       const t = useT()
       const groups = vm ? ['overview', 'hardware', 'sharing', 'guest'] : ['host']
-      const [group, setGroup] = useState(groups[0])
+      const search = query.trim().toLowerCase()
+      const sections = (search ? groups : [group]).flatMap(g => {
+        const definitions = TASK_SECTIONS[g]
+        const items = actions.filter(spec => spec.group === g)
+        return definitions.map(([label, icon, keys]) => {
+          const entries = items.filter(spec => (keys ? keys.includes(spec.key) : !definitions.some(([, , list]) => list?.includes(spec.key)))
+            && [spec.title, spec.key, t(label), g !== 'host' && t(g)].filter(Boolean).join(' ').toLowerCase().includes(search))
+          if (!entries.length) return null
+          return h('section', { key: label },
+            h('div', { className: 'vm-bar vm-kicker' }, glyph(icon, 15), t(label)),
+            h('div', { className: 'vm-actions' }, ...entries.map(spec => {
+              const locked = spec.scope && (!permissions[spec.scope] || vm?.readOnly)
+              const reason = powerRequirement(spec, vm)
+              const hint = locked ? vm?.readOnly ? t('readonlyVm') : t('permDenied', { scope: spec.scope }) : reason ? t(reason) : ''
+              return h('button', {
+                key: spec.key, type: 'button', className: 'vm-action', title: hint || spec.title,
+                'data-action': spec.key, onClick: () => choose(spec.key),
+              }, h('span', null, spec.title), glyph(locked ? 'locked' : reason ? 'power' : 'next', 14))
+            })))
+        })
+      }).filter(Boolean)
+      return h('div', { className: 'vm-stack' },
+        h('label', { className: 'vm-bar vm-search' }, glyph('search'),
+          h('input', { type: 'search', value: query, placeholder: t('searchActions'), 'aria-label': t('searchActions'),
+            onChange: e => setQuery(e.target.value) })),
+        vm && !search && h(SectionTabs, { tabs: groups, current: group, select: setGroup, label: t('advanced') }),
+        ...sections, !sections.length && h('div', { role: 'status', style: S.meta }, t('noItems')))
+    }
+
+    const readyStages = { running: 'waitRunning', tools: 'waitTools', ip: 'waitIp', port: 'waitPort', guest: 'waitGuest' }
+    const optionKeys = {
+      ...readyStages, auto: 'autoSource', static: 'staticSource', true: 'enabledOpt', false: 'disabledOpt',
+      backup: 'vmxBackup', snapshot: 'snapshots', save: 'scheduleSave', pause: 'schedulePause', resume: 'scheduleResume',
+      run: 'scheduleRun', remove: 'scheduleRemove', reset: 'scheduleReset', once: 'scheduleOnce', skip: 'scheduleSkip',
+      mount: 'mountIso', eject: 'ejectIso', attach: 'attachDisk', detach: 'detachDisk',
+      expand: 'expandDisk', compact: 'compactDisk', defrag: 'defragDisk', full: 'fullClone', linked: 'linkedClone',
+      readonly: 'accessRead', writable: 'accessWrite', nat: 'nicNat', bridged: 'nicBridged', hostonly: 'nicHostonly',
+      hostOnly: 'nicHostonly', custom: 'nicCustom',
+    }
+    const limits = {
+      port: [1, 65535], hostPort: [1, 65535], guestPort: [1, 65535], timeoutMs: [1, 1800000],
+      intervalMs: [10, 60000], nicIndex: [0, 9], vramMB: [1, 1024], intervalMinutes: [1, 525600], keep: [1, 10000],
+    }
+    const optionLabel = (field, value, t) => {
+      if (!field.enum && field.type !== 'boolean') return value
+      if (field.key === 'ipMode' && value === 'tools') return t('toolsSource')
+      return optionKeys[value] ? t(optionKeys[value]) : value
+    }
+
+    // 同一份字段清单用于绘制、校验和提交，切换选项后不再发送已隐藏的值。
+    function operationFields(spec, values, vm, permissions, t) {
+      const fields = spec.inputs
+      const required = new Set()
+      const labels = { stage: 'waitFor', timeoutMs: 'timeoutLabel', intervalMs: 'intervalLabel', ipMode: 'addressSource' }
+      const stage = values.stage || 'ip'
+      const address = ['port', 'ip', 'guest'].includes(stage)
+      const useStatic = address && values.ipMode !== 'tools' && !!vm?.staticIp
+      const accept = field => {
+        const k = field.key
+        if (spec.key === 'wait-ready') {
+          if (k === 'ipMode') return address && !!vm?.staticIp
+          if (k === 'port') return stage === 'port' || useStatic
+        }
+        if (spec.key === 'manageSchedule' && !['scheduleKind', 'scheduleAction'].includes(k)) {
+          required.add('intervalMinutes')
+          return values.scheduleAction === 'save' && (k !== 'keep' || permissions.retention)
+        }
+        if (spec.key === 'adapter' && k === 'nicName') {
+          required.add(k)
+          return values.nicMode === 'custom'
+        }
+        if (spec.key === 'media' && k === 'hostPath') {
+          required.add(k)
+          return ['attach', 'mount'].includes(values.media)
+        }
+        if (spec.key === 'diskMaintenance' && k === 'capacityGB') {
+          required.add(k)
+          return values.operation === 'expand'
+        }
+        return true
+      }
+      return fields.filter(accept).map(field => ({
+        ...field, label: labels[field.key] ? t(labels[field.key]) : field.label,
+        required: !field.optional || required.has(field.key),
+      }))
+    }
+
+    function OperationPanel({ state, vm, load, guard }) {
+      const [query, setQuery] = useState('')
+      const [edited, setEdited] = useState(false)
+      const t = useT()
+      const [group, setGroup] = useState(vm ? 'overview' : 'host')
       const [key, setKey] = useState('')
       const [values, setValues] = useState({})
       const [result, setResult] = useState(null)
@@ -1657,110 +2259,220 @@ window.__ModuleLoader__.load({
         timer = window.setTimeout(refresh, 7000)
         return () => { handle.abort(); window.clearTimeout(timer) }
       }, [key, vm?.id, t])
-      const actions = (state.actions ?? []).filter(a => a.group === group)
-      const spec = actions.find(a => a.key === key) ?? actions[0]
-      if (!spec) return null
+      const all = (state.actions ?? []).filter(a => vm ? a.group !== 'host' : a.group === 'host')
+      const spec = all.find(a => a.key === key)
+      const dirty = !!spec?.confirm && edited && (!result?.ok || result.value?.ok === false)
+      useLeaveGuard(guard, busy, dirty)
       const choose = (next, fields = {}) => {
         setKey(next)
         setValues(fields)
         setResult(null)
+        setEdited(false)
       }
+      if (!spec) return h(ActionDirectory, { actions: all, vm, permissions: state.permissions, group, setGroup, query, setQuery, choose })
+
       const viaRest = values.natBackend === 'vmrest'
       const managing = spec.key === 'manageSchedule'
-      const visibleInputs = managing ? spec.inputs.filter(field =>
-        ['scheduleKind', 'scheduleAction'].includes(field.key) || (values.scheduleAction === 'save'
-          && (field.key !== 'keep' || state.permissions.retention))) : spec.inputs
+      const waiting = spec.key === 'wait-ready'
+      const visibleInputs = operationFields(spec, values, vm, state.permissions, t)
       const denied = viaRest && !state.permissions.networkAdmin ? 'networkAdmin'
         : managing && values.scheduleKind === 'snapshot' && !['pause', 'remove'].includes(values.scheduleAction)
           && !state.permissions.snapshot ? 'snapshot'
         : spec.scope && (!state.permissions[spec.scope] || vm?.readOnly) ? spec.scope : null
       const commands = viaRest ? [] : [spec.command]
       const stage = values.stage || 'ip'
-      const staticReady = spec.key === 'wait-ready' && ['port', 'ip', 'guest'].includes(stage) && values.ipMode !== 'tools' && vm?.staticIp
-      if (spec.key === 'wait-ready' && stage !== 'running' && !staticReady) {
+      const staticReady = waiting && ['port', 'ip', 'guest'].includes(stage) && values.ipMode !== 'tools' && vm?.staticIp
+      if (waiting && stage !== 'running' && !staticReady) {
         commands.push('checkToolsState')
         if (stage === 'ip' || stage === 'port') commands.push('getGuestIPAddress')
       }
       const missing = commands.find(c => c && (!state.vmrun.found || (state.vmrun.capabilitiesKnown && !state.vmrun.capabilities.includes(c))))
         || (['networkEditor', 'diskMaintenance'].includes(spec.key) && !state.platformTools.includes(spec.key) && spec.key)
         || (spec.key === 'createDisk' && !state.platformTools.includes('diskMaintenance') && 'vmware-vdiskmanager')
+      const reason = powerRequirement(spec, vm)
+      const blocked = denied ? vm?.readOnly ? t('readonlyVm') : t('permDenied', { scope: denied })
+        : missing ? t('unavailable') + ' · ' + missing : reason ? t(reason) : ''
+      const val = field => values[field.key] ?? field.default ?? ''
+      const incomplete = visibleInputs.some(f => f.required && String(val(f)).trim() === '')
       const input = field => {
-        const value = values[field.key] ?? field.default ?? ''
-        const props = { value: String(value), disabled: busy, required: !field.optional, style: S.input,
+        const k = field.key
+        const props = { value: String(val(field)), disabled: busy, required: field.required,
           onChange: e => {
-            if (spec.key === 'configureNetwork' && field.key === 'network') setValues({ network: e.target.value })
-            else setValues({ ...values, [field.key]: e.target.value })
+            const next = e.target.value
+            const reset = (spec.key === 'configureNetwork' && k === 'network') || (managing && k === 'scheduleKind')
+            const draft = reset ? { [k]: next } : { ...values, [k]: next }
+            if (k === 'nicIndex') { delete draft.nicMode; delete draft.nicName; delete draft.nicPresent }
+            setValues(draft)
+            setEdited(true)
+            setResult(null)
           } }
         const choices = field.type === 'boolean' ? ['true', 'false'] : field.enum
-        if (managing && field.key === 'intervalMinutes') props.required = true
-        const option = v => managing ? t(({ backup: 'vmxBackup', snapshot: 'snapshots',
-          save: 'scheduleSave', pause: 'schedulePause', resume: 'scheduleResume', run: 'scheduleRun',
-          remove: 'scheduleRemove', reset: 'scheduleReset', once: 'scheduleOnce', skip: 'scheduleSkip' })[v]) : v
-        return h(Field, { key: field.key, label: field.label + (props.required ? ' *' : '') },
-          choices ? h('select', props, h('option', { value: '' }, '—'), ...choices.map(v => h('option', { key: v, value: v }, option(v))))
-            : field.multiline || field.type === 'array' ? h('textarea', { ...props, rows: 4, style: { ...S.input, height: 'auto' } })
-              : h('input', { ...props, type: field.type === 'integer' ? 'number' : 'text', autoComplete: 'off' }))
+        const wide = field.multiline || field.type === 'array' || ['destination', 'hostPath', 'guestPath', 'description', 'script'].includes(k)
+        const [min, max] = limits[k] ?? []
+        return h('label', { key: k, className: wide ? 'vm-wide' : undefined },
+          h('span', { style: S.label }, field.label + (field.required ? ' *' : '')),
+          choices ? h('select', props,
+            field.default === undefined && h('option', { value: '' }, t(field.required ? 'selectOne' : 'unchanged')),
+            ...choices.map(v => h('option', { key: v, value: v }, optionLabel(field, v, t))))
+            : field.multiline || field.type === 'array' ? h('textarea', { ...props, rows: 4 })
+              : h('input', { ...props, type: field.type === 'integer' ? 'number' : 'text', min, max,
+                placeholder: waiting && k === 'timeoutMs' ? '240000' : undefined, autoComplete: 'off' }))
       }
       const submit = async event => {
         event.preventDefault()
-        if (busy || denied || missing) return
+        if (busy || blocked || incomplete) return
         const body = { id: vm?.id, confirm: spec.confirm }
         for (const field of visibleInputs) {
-          const v = values[field.key] ?? field.default
-          if (v === '' || v === undefined) continue
+          const v = val(field)
+          if (v === '') continue
           body[field.key] = field.type === 'integer' ? Number(v) : field.type === 'boolean' ? String(v) === 'true'
             : field.type === 'array' ? v.split(/\r?\n/) : v
         }
-        const details = managing ? [vm?.name, ...visibleInputs.filter(f => body[f.key] !== undefined).map(f => f.label + ' · ' + body[f.key]), t('scheduleHelp')]
-          : spec.scope === 'networkConfig'
-          ? spec.inputs.filter(f => body[f.key] !== undefined).map(f => f.label + ' · ' + body[f.key])
-          : [vm?.name ?? body.network ?? body.trashId, body.hostPath ?? body.destination, body.networkType, body.mac, body.natBackend, body.protocol, body.guestIp, body.hostPort, body.guestPort, body.backupId, body.device, body.diskName, body.capacityGB && body.capacityGB + ' GB']
-        if (spec.confirm && !window.confirm([spec.title, ...details, spec.key === 'deleteDisk' && t('diskDeleteRisk'), spec.key === 'migrateBackups' && t('migrateHint'), t('confirmAction')].filter(Boolean).join('\n'))) return
+        const details = visibleInputs.filter(f => body[f.key] !== undefined && !['script', 'keys', 'value', 'argv'].includes(f.key))
+          .map(f => f.label + ' · ' + optionLabel(f, body[f.key], t))
+        if (spec.confirm && !window.confirm([spec.title, vm?.name, vm?.vmx, ...details, managing && t('scheduleHelp'),
+          spec.key === 'deleteDisk' && t('diskDeleteRisk'), spec.key === 'migrateBackups' && t('migrateHint'),
+          t('confirmAction')].filter(Boolean).join('\n'))) return
         const handle = new AbortController()
         controller.current = handle
         setBusy(true)
         setResult(null)
         const response = await call(spec.key, body, t, handle.signal)
-        if (managing && response.ok && !handle.signal.aborted) choose('schedules')
-        setResult(handle.signal.aborted ? { error: t('uncertain') } : response)
+        if (handle.signal.aborted) setResult({ error: waiting ? t('waitCancelled') : t('uncertain') })
+        else {
+          if (managing && response.ok && response.value?.ok !== false) choose('schedules')
+          setResult(response)
+        }
         setBusy(false)
         if (spec.confirm) await load({ refresh: true })
       }
-      return h('form', { style: S.form, onSubmit: submit },
-        groups.length > 1 && h('div', { style: S.row }, ...groups.map(g => h('button', {
-          key: g, type: 'button', style: { ...S.button, ...(g === group ? S.primary : {}) }, disabled: busy,
-          onClick: () => { setGroup(g); choose('') },
-        }, t(g)))),
-        h('select', { style: S.input, 'aria-label': t('advanced'), disabled: busy, value: spec.key, onChange: e => choose(e.target.value) },
-          ...actions.map(a => h('option', { key: a.key, value: a.key }, a.title))),
-        group === 'guest' && h('div', { style: S.hint }, t('guestRisk')),
-        spec.key === 'diskMaintenance' && h('div', { style: S.error }, t('diskRisk')),
-        spec.key === 'deleteDisk' && h('div', { style: S.error }, t('diskDeleteRisk')),
-        spec.scope === 'network' && h('div', { style: S.error }, t('natWarning')),
-        spec.scope === 'networkConfig' && spec.confirm && h('div', { style: S.error }, t('netConfigRisk')),
-        (['network', 'networkAdmin', 'networkConfig'].includes(spec.scope) || spec.key === 'portforwards') && h('div', { style: S.hint }, t('ipv4Scope')),
-        ['schedules', 'backup', 'restoreBackup', 'inspectBackups', 'migrateBackups'].includes(spec.key) && h('div', { style: S.hint }, t('backupScope')),
-        (spec.key === 'schedules' || managing) && h('div', { style: S.hint }, t('scheduleScope')),
-        managing && h('div', { style: S.hint }, t('scheduleHelp')),
-        spec.key === 'migrateBackups' && h('div', { style: S.hint }, t('migrateHint')),
-        staticReady && h('div', null, t('staticReady'), ' · ', staticReady),
-        visibleInputs.length > 0 && h('div', { style: S.fields }, ...visibleInputs.map(input)),
-        h('div', { style: S.row },
-          h('button', { type: 'submit', style: { ...S.button, ...S.primary }, disabled: busy || !!denied || !!missing }, busy ? t('busy') : spec.title),
-          busy && h('button', { type: 'button', style: S.button, onClick: () => controller.current.abort() }, t('cancel')),
-          denied && h('span', { style: S.hint }, vm?.readOnly ? t('readonlyVm') : t('permDenied', { scope: denied })),
-          missing && h('span', { style: S.badgeBad }, t('unavailable') + ' · ' + missing)),
-        result && (result.ok ? h(OperationResult, { action: spec.key, value: result.value, choose })
+      const notes = [
+        spec.group === 'guest' && t('guestRisk'),
+        spec.key === 'diskMaintenance' && t('diskRisk'),
+        spec.key === 'deleteDisk' && t('diskDeleteRisk'),
+        spec.scope === 'network' && t('natWarning'),
+        spec.scope === 'networkConfig' && spec.confirm && t('netConfigRisk'),
+        spec.key === 'migrateBackups' && t('migrateHint'),
+        waiting && vm?.state !== 'running' && t('waitHint'),
+        waiting && stage === 'guest' && t('waitGuestHint'),
+        staticReady && t('staticReady') + ' · ' + staticReady,
+      ].filter(Boolean)
+      const help = [
+        (['network', 'networkAdmin', 'networkConfig'].includes(spec.scope) || spec.key === 'portforwards') && t('ipv4Scope'),
+        ['schedules', 'backup', 'restoreBackup', 'inspectBackups', 'migrateBackups'].includes(spec.key) && t('backupScope'),
+        (spec.key === 'schedules' || managing) && t('scheduleScope'),
+        managing && t('scheduleHelp'),
+      ].filter(Boolean)
+      const timing = visibleInputs.filter(f => ['timeoutMs', 'intervalMs'].includes(f.key) && f.optional)
+      const main = visibleInputs.filter(f => !timing.includes(f))
+      return h('form', { key: spec.key, className: 'vm-stack vm-editor', onSubmit: submit },
+        h('div', { className: 'vm-bar' },
+          h('h4', { className: 'vm-heading vm-grow' }, spec.title),
+          h('button', { type: 'button', className: 'vm-btn vm-subtle', disabled: busy, 'aria-label': t('backActions'),
+            onClick: () => { if (!dirty || window.confirm(t('discard'))) choose('') },
+          }, glyph('back', 14), t('switchAction'))),
+        ...notes.map(note => h('div', { className: 'vm-tip', key: note }, note)),
+        main.length > 0 && h('div', { className: 'vm-fields' }, ...main.map(input)),
+        timing.length > 0 && h('details', null,
+          h('summary', null, t(waiting ? 'timing' : 'moreOptions')),
+          h('div', { className: 'vm-fields' }, ...timing.map(input))),
+        help.length > 0 && h('details', null, h('summary', null, t('quickHelp')),
+          ...help.map(text => h('div', { key: text, style: S.meta }, text))),
+        blocked && h('div', { className: 'vm-bar vm-tip', role: 'status' }, glyph(denied ? 'locked' : 'info'), blocked),
+        h('div', { className: 'vm-bar vm-submit' },
+          busy && h('button', { type: 'button', className: 'vm-btn', onClick: () => controller.current.abort() }, t(waiting ? 'stopWaiting' : 'cancel')),
+          h('button', { type: 'submit', className: 'vm-btn', 'data-variant': 'primary', style: { ...S.primary, whiteSpace: 'normal', flexShrink: 1 },
+            disabled: busy || !!blocked || incomplete }, busy ? t('busy') : spec.title)),
+        result && h('div', { role: 'status' }, result.ok ? h(OperationResult, { action: spec.key, value: result.value, choose })
           : h('div', { style: S.error }, result.error)))
     }
 
-    function Fleet({ state, renderVm, load }) {
+    function VmMenu({ vm, children }) {
+      const t = useT()
+      const [open, setOpen] = useState(false)
+      const wrapper = useRef(null)
+      const button = useRef(null)
+      const popup = useRef(null)
+      useEffect(() => {
+        if (!open || !popup.current) return
+        const menu = popup.current
+        // 设置内容在可滚动面板内，尽量向有空间的一侧打开。
+        const box = wrapper.current.getBoundingClientRect()
+        const height = menu.offsetHeight
+        if (box.bottom + height > window.innerHeight && box.top >= height) menu.style.bottom = '100%'
+        menu.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        const dismiss = event => { if (!wrapper.current?.contains(event.target)) setOpen(false) }
+        document.addEventListener('pointerdown', dismiss)
+        return () => document.removeEventListener('pointerdown', dismiss)
+      }, [open])
+
+      return h('div', {
+        ref: wrapper, className: 'vm-end', style: { position: 'relative' },
+        onBlur: e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) },
+        onKeyDown: e => {
+          if (open && e.key === 'Escape') {
+            e.stopPropagation()
+            setOpen(false)
+            button.current?.focus()
+          }
+        },
+      },
+      h('button', {
+        ref: button, type: 'button', className: 'vm-btn vm-icon', title: t('advanced'),
+        'aria-label': vm.name + ' · ' + t('advanced'), 'aria-expanded': open, onClick: () => setOpen(!open),
+      }, glyph('more', 19)),
+      open && h('div', {
+        className: 'vm-menu', ref: popup, role: 'group', 'aria-label': t('advanced'),
+        onClick: e => {
+          if (e.target.closest('button')) { setOpen(false); button.current?.focus() }
+        },
+      }, children))
+    }
+
+    const hardwareSummary = (vm, t) => [
+      vm.cpus > 0 && t('cores', { count: vm.cpus }),
+      vm.memoryMB > 0 && (vm.memoryMB % 1024 === 0 ? vm.memoryMB / 1024 + ' GB ' : vm.memoryMB + ' MB ') + t('memLabel'),
+    ].filter(Boolean).join('  ·  ')
+
+    const resourceSummary = (vm, t) => vm.resources
+      ? `${t('cpuLabel')} ${Number(vm.resources.cpuPercent ?? 0).toFixed(1)}%  ·  ${t('memLabel')} ${formatBytes(vm.resources.workingSetBytes)}`
+      : hardwareSummary(vm, t)
+
+    function VmDetails({ vm, guest }) {
+      const t = useT()
+      const rows = [
+        [t('osLabel'), [vm.guestOS, vm.registered ? t('registeredBadge') : t('externalBadge'),
+          vm.encrypted && t('encryptedBadge'), ...(vm.tags ?? [])].filter(Boolean).join(' · ')],
+        [t('hardwareLabel'), [hardwareSummary(vm, t), vm.hwVersion && t('hwLabel') + ' ' + vm.hwVersion, vm.resources?.threads > 0 && t('threadsLabel') + ' ' + vm.resources.threads].filter(Boolean).join(' · ')],
+        ...(vm.nics ?? []).map(nic => [t('nicLabel') + ' ' + nic.index,
+          [nic.connectionType, nic.networkName, nic.virtualDev, nic.mac, !nic.startConnected && 'off'].filter(Boolean).join(' · ')]),
+        !vm.nics?.length && [t('nicLabel'), t('noNic')],
+        guest && [t('toolsState'), guest.tools || '—'],
+        guest && [t('guestIp'), guest.ip || '—'],
+        vm.notes && [t('notesLabel'), vm.notes],
+        [t('pathLabel'), vm.vmx],
+      ]
+      return h('div', { className: 'vm-detail' },
+        ...rows.filter(row => row && row[1]).flatMap(([label, value], i) => [
+          h('span', { style: S.label, key: i + '-k' }, label),
+          h('span', { key: i + '-v', style: value === vm.vmx ? { fontFamily: MONO } : undefined }, value),
+        ]))
+    }
+
+    function Fleet({ state, renderVm, load, hidden }) {
       const t = useT()
       const [filters, setFilters] = useState({ query: '', state: '', tag: '', os: '', order: '' })
       const [selected, setSelected] = useState([])
+      const [multi, setMulti] = useState(false)
+      const [showFilters, setShowFilters] = useState(false)
+      const filterCount = ['state', 'tag', 'os', 'order'].filter(k => filters[k]).length
       const [busy, setBusy] = useState(false)
       const [report, setReport] = useState([])
-      const update = key => e => setFilters({ ...filters, [key]: e.target.value })
+      if (hidden) return null
+      const update = key => e => {
+        setFilters({ ...filters, [key]: e.target.value })
+        setSelected([])
+      }
       const visible = state.vms.filter(vm =>
         (!filters.state || filters.state === vm.state) && (!filters.os || vm.guestOS === filters.os)
         && (!filters.tag || vm.tags.includes(filters.tag))
@@ -1787,32 +2499,51 @@ window.__ModuleLoader__.load({
       const menu = (key, label, values, name = v => v) => h('select', {
         value: filters[key], onChange: update(key), style: { ...S.input, flex: '1 1 125px', minWidth: 0 }, 'aria-label': label,
       }, h('option', { value: '' }, label), ...[...new Set(values.filter(Boolean))].map(v => h('option', { key: v, value: v }, name(v))))
-      const cards = visible.flatMap((vm, i) => {
+      const rows = visible.flatMap((vm, i) => {
         const group = groupOf(vm)
-        const toggle = h('input', {
-          type: 'checkbox', checked: selected.includes(vm.id), disabled: busy || vm.readOnly || vm.missing,
-          'aria-label': t('selectVm') + ' ' + vm.name,
-          onChange: e => setSelected(e.target.checked ? [...selected, vm.id] : selected.filter(id => id !== vm.id)),
-        })
-        return [group && (!i || groupOf(visible[i - 1]) !== group) ? h('strong', { key: 'group-' + group }, group) : null, renderVm(vm, toggle)]
+        const checked = selected.includes(vm.id)
+        const choice = multi ? {
+          checked,
+          disabled: busy || vm.readOnly || vm.missing,
+          onChange: () => setSelected(checked ? selected.filter(id => id !== vm.id) : [...selected, vm.id]),
+        } : null
+        return [group && (!i || groupOf(visible[i - 1]) !== group)
+          ? h('strong', { key: 'group-' + group, style: { display: 'block', marginTop: 12 } }, group)
+          : null, renderVm(vm, choice)]
       })
-      return h('div', { style: S.page },
-        h('div', { style: S.card },
-          h('input', { value: filters.query, style: S.input, type: 'search', placeholder: t('searchVm'), 'aria-label': t('searchVm'), onChange: update('query') }),
-          h('div', { style: S.row },
-            menu('state', t('allStates'), state.vms.map(v => v.state), v => stateLabel(v, t)),
-            menu('tag', t('allTags'), state.vms.flatMap(v => v.tags)),
-            menu('os', t('allSystems'), state.vms.map(v => v.guestOS)),
-            menu('order', t('byState'), ['byName', 'byTag', 'byOs'], v => t(v))),
-          h('div', { style: S.row },
-            h('button', { style: S.button, disabled: busy || !eligible.length, onClick: () => setSelected(chosen.length === eligible.length ? [] : eligible.map(v => v.id)) }, t('selectVisible')),
-            h('span', { style: S.hint }, t('batchCount', { count: chosen.length, total: visible.length })),
-            ...['start', 'stop', 'snapshotCreate'].map(action => h('button', {
-              key: action, style: S.button, disabled: busy || !chosen.length || !state.permissions[action === 'snapshotCreate' ? 'snapshot' : 'power'],
-              onClick: () => run(action),
-            }, t(action))), busy && h('span', null, t('busy'))),
-          ...report.map(row => h('div', { key: row.vm.id, style: row.ok ? S.okText : S.error }, row.vm.name + ' · ' + row.text))),
-        ...cards, !visible.length && h('div', { style: S.hint }, t('noItems')))
+
+      return h('div', null,
+        h('div', { className: 'vm-bar vm-toolbar', style: { marginBottom: 8 } },
+          h('label', { className: 'vm-bar vm-grow vm-search' }, glyph('search'),
+            h('input', { value: filters.query, type: 'search', placeholder: t('quickSearch'), title: t('searchVm'),
+              'aria-label': t('searchVm'), onChange: update('query') })),
+          h('button', {
+            type: 'button', className: 'vm-btn' + (filterCount ? ' vm-filtered' : ''),
+            title: t('filters'), 'aria-label': t('filters'), 'aria-expanded': showFilters, onClick: () => setShowFilters(!showFilters),
+          }, glyph('filter'), h('span', { className: 'vm-label' }, t('filters')), filterCount || null),
+          h('button', {
+            type: 'button', className: 'vm-btn', disabled: busy, 'aria-pressed': multi,
+            title: multi ? t('done') : t('multiSelect'), 'aria-label': multi ? t('done') : t('multiSelect'),
+            onClick: () => { setSelected([]); setMulti(!multi) },
+          }, glyph(multi ? 'close' : 'select'), h('span', { className: 'vm-label' }, multi ? t('done') : t('multiSelect')))),
+        showFilters && h('div', { className: 'vm-filters' },
+          menu('state', t('allStates'), state.vms.map(v => v.state), v => stateLabel(v, t)),
+          menu('tag', t('allTags'), state.vms.flatMap(v => v.tags)),
+          menu('os', t('allSystems'), state.vms.map(v => v.guestOS)),
+          menu('order', t('byState'), ['byName', 'byTag', 'byOs'], v => t(v))),
+        multi && h('div', { style: { ...S.row, padding: '10px 0' } },
+          h('label', { className: 'vm-bar', title: t('selectVisible') },
+            h('input', { type: 'checkbox', disabled: busy || !eligible.length,
+              checked: eligible.length > 0 && chosen.length === eligible.length,
+              onChange: e => setSelected(e.target.checked ? eligible.map(v => v.id) : []),
+            }), t('selectAll')),
+          h('span', { style: S.hint, 'aria-live': 'polite' }, t('batchCount', { count: chosen.length, total: visible.length })),
+          ...['start', 'stop', 'snapshotCreate'].map(action => h('button', {
+            key: action, style: S.button, disabled: busy || !chosen.length || !state.permissions[action === 'snapshotCreate' ? 'snapshot' : 'power'],
+            onClick: () => run(action),
+          }, t(action))), busy && h('span', null, t('busy'))),
+        ...report.map(row => h('div', { key: row.vm.id, style: row.ok ? S.okText : S.error }, row.vm.name + ' · ' + row.text)),
+        h('div', null, ...rows, !visible.length && h('div', { style: S.hint }, t('noItems'))))
     }
 
     /** 设置页主体。 */
@@ -1839,10 +2570,55 @@ window.__ModuleLoader__.load({
       const [modes, setModes] = useState({})
       const [rootsOpen, setRootsOpen] = useState(false)
       const [rootsDraft, setRootsDraft] = useState('')
-      const [addOpen, setAddOpen] = useState(false)
       const [addDraft, setAddDraft] = useState({ vmx: '', name: '' })
       const [guests, setGuests] = useState({})
-      const [hostOpen, setHostOpen] = useState(false)
+      const guard = useRef(null)
+      const container = useRef(null)
+      const origin = useRef(null)
+      const screen = panel && panel.kind !== 'details' ? panel.kind : ''
+      const manageOpen = screen === 'manage'
+      const addOpen = screen === 'add'
+      const current = screen && panel.id ? state.vms.find(vm => vm.id === panel.id) : null
+      const open = next => {
+        if (next.kind !== 'details') {
+          const root = container.current
+          let scroller = root?.parentElement
+          while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
+          const parent = scroller ?? document.scrollingElement
+          origin.current = { parent, top: parent?.scrollTop, id: next.id, kind: next.kind }
+          setNotice(null)
+        }
+        setPanel(next)
+      }
+      const leave = () => {
+        if (busy === 'roots' || busy === 'add' || guard.current?.() === false) return
+        if (addOpen && (addDraft.name || addDraft.vmx) && !window.confirm(t('discard'))) return
+        if (manageOpen && rootsDraft && !window.confirm(t('discard'))) return
+        setAddDraft({ vmx: '', name: '' })
+        setRootsDraft('')
+        setRootsOpen(false)
+        setPanel(null)
+      }
+      const switchTab = tab => {
+        if (tab === panel.tab || busy === 'roots' || guard.current?.() === false) return
+        setNotice(null)
+        setPanel({ kind: 'manage', tab })
+      }
+      useEffect(() => {
+        const root = container.current
+        if (!root) return
+        if (screen) {
+          root.querySelector('.vm-subhead button')?.focus({ preventScroll: true })
+          root.scrollIntoView({ block: 'start', inline: 'nearest' })
+        } else if (origin.current) {
+          const { parent, top, id, kind } = origin.current
+          const target = id ? [...root.querySelectorAll('.vm-item')].find(item => item.dataset.vm === id)?.querySelector('.vm-name')
+            : root.querySelector(kind === 'manage' ? '.vm-manage' : '.vm-add')
+          target?.focus({ preventScroll: true })
+          if (parent) parent.scrollTop = top
+          origin.current = null
+        }
+      }, [screen])
 
       const load = useCallback(async (options = {}) => {
         const result = await call('list', { refresh: options.refresh === true }, tRef.current)
@@ -1934,128 +2710,90 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const dotFor = (vm) => ({ ...S.dot, ...(STATE_DOT[vm.state] ?? STATE_DOT.unknown) })
+      const header = h('div', { className: 'vm-bar' },
+        h('div', { className: 'vm-grow' },
+          h('h3', { style: S.h, title: t('intro') }, t('heading')),
+          state.status === 'ready' && !state.error && h('div', { style: { ...S.row, ...S.meta, marginTop: 3 } },
+            t('totalVms', { count: state.vms.length }),
+            h('span', { className: 'vm-bar', style: { color: C.ok } },
+              h('span', { style: { ...S.dot, background: C.ok } }),
+              t('runningVms', { count: state.vms.filter(vm => vm.state === 'running').length })))),
+        h('button', {
+          className: 'vm-btn vm-icon', disabled: busy === 'refresh', onClick: refresh,
+          'aria-label': busy === 'refresh' ? t('refreshing') : t('refresh'), title: t('refresh'),
+        }, glyph('refresh')),
+        h('button', {
+          className: 'vm-btn vm-icon vm-manage', title: t('manage'), 'aria-label': t('manage'),
+          onClick: () => open({ kind: 'manage', tab: 'general' }),
+        }, glyph('settings')),
+        h('button', {
+          className: 'vm-btn vm-add', 'data-variant': 'primary', style: S.primary, disabled: !permissions.config,
+          title: t('add'), 'aria-label': t('add'), onClick: () => open({ kind: 'add' }),
+        }, glyph('plus'), h('span', { className: 'vm-label' }, t('add'))))
 
-      const header = h('div', { style: S.head },
-        h('div', { style: { minWidth: 0 } },
-          h('div', { style: S.titleRow },
-            h('svg', {
-              viewBox: '0 0 24 24', width: 18, height: 18, style: S.titleIcon, 'aria-hidden': true,
-              fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+      const footer = h('div', { className: 'vm-bar vm-footer' },
+        h('span', { className: 'vm-grow', style: S.meta }, state.at > 0 ? `${t('lastUpdated')} ${formatClock(state.at)}` : t('never')),
+        ...PROJECT_LINKS.map(([name, href]) => h('a', {
+          key: name, href, target: '_blank', rel: 'noopener noreferrer', className: 'vm-btn', title: href,
+        }, name, glyph('external', 13))))
+
+      const saveRoots = async paths => {
+        if (busy === 'roots' || !permissions.config) return
+        setBusy('roots')
+        setNotice(null)
+        const result = await call('setRoots', { roots: paths }, tRef.current)
+        if (result.ok) {
+          setRootsDraft('')
+          setRootsOpen(false)
+          setNotice({ id: null, kind: 'ok', text: t('rootsSaved') })
+          await load({ refresh: true })
+        } else setNotice({ id: null, kind: 'error', text: result.error })
+        setBusy('')
+      }
+      const rootsCard = h('section', { className: 'vm-section' },
+        h('div', { className: 'vm-bar' },
+          h('h4', { className: 'vm-grow' }, t('rootsTitle'), ' ', state.roots.length),
+          !rootsOpen && h('button', { className: 'vm-btn', disabled: !permissions.config || busy === 'roots',
+            onClick: () => { setNotice(null); setRootsOpen(true) } }, glyph('plus', 14), t('rootsAdd'))),
+        h('div', { style: S.meta }, t('rootsHint')),
+        ...state.roots.map(root => h('div', { key: root.path, className: 'vm-root' },
+          glyph('folder'),
+          h('span', { className: 'vm-grow', style: { fontFamily: MONO, fontSize: 12 } }, root.path,
+            !root.exists && h('span', { style: S.error }, ' · ', t('rootsMissing'))),
+          permissions.config && h('button', {
+            type: 'button', className: 'vm-btn vm-subtle', disabled: busy === 'roots' || rootsOpen,
+            onClick: () => {
+              if (window.confirm(t('rootRemoveAsk', { path: root.path }))) saveRoots(state.roots.filter(r => r.path !== root.path).map(r => r.path))
             },
-            h('rect', { x: 2.5, y: 4, width: 19, height: 13, rx: 2.5 }),
-            h('path', { d: 'M8 20.5h8M12 17v3.5' }),
-            h('rect', { x: 5.5, y: 7, width: 6, height: 4, rx: 1 }),
-            h('path', { d: 'M14.5 7.5h3.5M14.5 10h2.5M5.5 14h12' })),
-            h('h3', { style: S.h }, t('heading'))),
-          h('p', { style: S.intro }, t('intro')),
-          state.status === 'ready' && state.error.length === 0
-            ? h('div', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } },
-              h('div', {
-                style: S.meta,
-                title: state.vmrun.path,
-              }, [
-                `dsh-vm-control v${state.version || '—'}`,
-                state.vmrun.found
-                  ? `${state.vmrun.hostType || '—'} · vmrun ${state.vmrun.version || '—'}`
-                  : t('vmrunMissing'),
-                `${t('lastUpdated')} ${state.at > 0 ? formatClock(state.at) : t('never')}`,
-              ].join('　·　')))
-            : null),
-        h('div', { style: { ...S.row, flex: 'none' } },
-          h('button', { style: S.button, disabled: busy === 'refresh', onClick: refresh },
-            busy === 'refresh' ? t('refreshing') : t('refresh')),
-          h('button', {
-            'data-variant': 'primary',
-            style: { ...S.button, ...S.primary }, disabled: !permissions.config,
-            onClick: () => { setAddOpen(!addOpen); setPanel(null) },
-          }, t('add'))))
-
-      const rootsCard = h('div', { style: S.card },
-        h('div', { style: S.cardHead },
-          h('span', { style: S.name }, t('rootsTitle')),
-          h('span', { style: S.hint }, `${state.roots.length}`),
-          h('button', {
-            style: S.miniButton,
-            disabled: !permissions.config,
-            onClick: () => setRootsOpen(!rootsOpen),
-          }, rootsOpen ? t('cancel') : t('rootsAdd'))),
-        h('div', { style: S.hint }, t('rootsHint')),
-        rootsOpen
-          ? h('div', null,
-            h('div', { style: S.fields },
-              ...state.roots.map((root) => h('div', { key: root.path, style: { ...S.row, justifyContent: 'space-between' } },
-                h('span', { style: { ...S.metaPath, flex: '1 1 auto' }, title: root.path }, root.path),
-                root.exists !== true ? h('span', { style: S.badgeBad }, t('rootsMissing')) : null,
-                h('button', {
-                  style: S.miniButton,
-                  disabled: busy === 'roots',
-                  onClick: async () => {
-                    setBusy('roots')
-                    const result = await call('setRoots', {
-                      roots: state.roots.filter((item) => item.path !== root.path).map((item) => item.path),
-                    }, tRef.current)
-                    setBusy('')
-                    if (result.ok) {
-                      setNotice({ id: null, kind: 'ok', text: t('rootsSaved') })
-                      await load({ refresh: true })
-                    } else {
-                      setNotice({ id: null, kind: 'error', text: result.error })
-                    }
-                  },
-                }, t('rootsRemove'))))),
-            h('div', { style: S.row },
-              h('input', {
-                style: { ...S.input, flex: '1 1 240px' },
-                value: rootsDraft,
-                placeholder: t('rootsPlaceholder'),
-                onChange: (event) => setRootsDraft(event.target.value),
-              }),
-              h('button', {
-                style: S.button,
-                disabled: busy === 'roots' || rootsDraft.trim().length === 0,
-                onClick: async () => {
-                  const candidate = rootsDraft.trim()
-                  if (!/^[A-Za-z]:[\\/]/.test(candidate) && !candidate.startsWith('/')) {
-                    setNotice({ id: null, kind: 'error', text: t('rootsNeedAbsolute') })
-                    return
-                  }
-                  setBusy('roots')
-                  const result = await call('setRoots', {
-                    roots: [...state.roots.map((item) => item.path), candidate],
-                  }, tRef.current)
-                  setBusy('')
-                  if (result.ok) {
-                    setRootsDraft('')
-                    setNotice({ id: null, kind: 'ok', text: t('rootsSaved') })
-                    await load({ refresh: true })
-                  } else {
-                    setNotice({ id: null, kind: 'error', text: result.error })
-                  }
-                },
-              }, t('rootsAdd'))))
-          : state.roots.length === 0
-            ? h('div', { style: S.hint }, t('rootsEmpty'))
-            : h('div', { style: S.kv },
-              ...state.roots.flatMap((root) => [
-                h('span', { key: `${root.path}-p`, style: S.metaPath, title: root.path }, root.path),
-                h('span', { key: `${root.path}-s` }, root.exists === true ? '' : t('rootsMissing')),
-              ])))
+          }, t('rootsRemove')))),
+        !state.roots.length && !rootsOpen && h('div', { style: S.meta }, t('rootsEmpty')),
+        rootsOpen && h('form', { className: 'vm-editor vm-section', onSubmit: e => {
+          e.preventDefault()
+          const candidate = rootsDraft.trim()
+          if (!/^[A-Za-z]:[\\/]/.test(candidate) && !candidate.startsWith('/')) {
+            setNotice({ id: null, kind: 'error', text: t('rootsNeedAbsolute') })
+            return
+          }
+          saveRoots([...state.roots.map(r => r.path), candidate])
+        } },
+        h('input', { value: rootsDraft, autoFocus: true, required: true, disabled: busy === 'roots',
+          placeholder: t('rootsPlaceholder'), 'aria-label': t('rootsTitle'), onChange: e => { setRootsDraft(e.target.value); setNotice(null) } }),
+        h('div', { style: S.row },
+          h('button', { type: 'submit', className: 'vm-btn', style: S.primary, disabled: busy === 'roots' || !rootsDraft.trim() }, t('rootsAdd')),
+          h('button', { type: 'button', className: 'vm-btn', disabled: busy === 'roots',
+            onClick: () => { setRootsOpen(false); setRootsDraft(''); setNotice(null) } }, t('cancel')))))
 
       const addCard = addOpen
-        ? h('div', { style: S.form },
-          h('div', { style: S.cardHead }, h('span', { style: S.name }, t('add'))),
-          h('div', { style: S.fields },
+        ? h('div', { className: 'vm-editor vm-stack' },
+          h('div', { className: 'vm-section' },
             h(Field, { label: 'vmx', hint: t('addHint') },
               h('input', {
-                style: S.input,
                 value: addDraft.vmx,
                 placeholder: t('vmxPlaceholder'),
                 onChange: (event) => setAddDraft((current) => ({ ...current, vmx: event.target.value })),
               })),
             h(Field, { label: t('displayName') },
               h('input', {
-                style: S.input,
                 value: addDraft.name,
                 onChange: (event) => setAddDraft((current) => ({ ...current, name: event.target.value })),
               }))),
@@ -2076,176 +2814,83 @@ window.__ModuleLoader__.load({
                   return
                 }
                 setAddDraft({ vmx: '', name: '' })
-                setAddOpen(false)
+                setPanel(null)
                 setNotice({ id: null, kind: 'ok', text: result.value?.message ?? '' })
                 await load({ refresh: true })
               },
             }, busy === 'add' ? t('busy') : t('addSubmit')),
-            h('button', { style: S.button, onClick: () => setAddOpen(false) }, t('cancel'))))
+            h('button', { style: S.button, disabled: busy === 'add', onClick: leave }, t('cancel'))))
         : null
 
-      const renderVm = (vm, toggle) => {
+      const renderVm = (vm, choice, standalone = false) => {
         const permissions = vm.readOnly ? {} : state.permissions
-        const mode = modes[vm.id] ?? 'soft'
-        const guest = guests[vm.id]
-        const isPanel = panel !== null && panel.id === vm.id
+        const isPanel = panel?.id === vm.id
+        const kind = isPanel ? panel.kind : null
+        const show = next => open({ id: vm.id, kind: next })
         const vmBusy = busy.startsWith(`${vm.id}:`)
-        const noticeHere = notice !== null && notice.id === vm.id ? notice : null
+        const noticeHere = notice?.id === vm.id ? notice : null
         const running = vm.state === 'running'
         const paused = vm.state === 'paused'
-        const stopped = vm.state === 'stopped'
-        const suspended = vm.state === 'suspended'
+        const startable = vm.state === 'stopped' || vm.state === 'suspended'
+        const mode = modes[vm.id] ?? 'soft'
+        const powerAllowed = !vm.missing && permissions.power === true
+        const hasPowerOptions = powerAllowed && (startable || running || paused)
+        const power = (key, action, extra = {}) => {
+          if (!powerAllowed || vmBusy) return
+          if (action === 'stop' || action === 'reset' || extra.mode === 'hard') {
+            const prompt = t('confirmPower', { action: t(key), name: vm.name }) + '\n' + vm.vmx
+            if (!window.confirm(extra.mode === 'hard' ? prompt + '\n' + t('confirmHard') : prompt)) return
+          }
+          act(key, 'power', { id: vm.id, action, ...extra }, vm.id)
+        }
+        // 挂起的虚拟机用 start 恢复，只有暂停状态才使用 unpause。
+        const primary = running ? ['stop', 'stop', { mode: 'soft' }]
+          : paused && canCapability('unpause') ? ['resume', 'unpause']
+            : startable ? [vm.state === 'suspended' ? 'resume' : 'start', 'start'] : null
+        const powerButton = (key, action, extra, disabled = false) => h('button', {
+          type: 'button', style: S.button, disabled: vmBusy || !powerAllowed || disabled,
+          onClick: () => power(key, action, extra),
+        }, t(key))
+        const shortcut = (target, label, icon, disabled = vm.missing, title) => h('button', {
+          type: 'button', className: icon ? 'vm-btn' : undefined, style: icon ? undefined : S.button,
+          disabled, title, onClick: () => show(target),
+        }, icon && glyph(icon), t(label))
+        const configHint = permissions.config ? t('configHint') : t('permDenied', { scope: 'config' })
+        const statusColor = STATE_COLOR[vm.state] ?? STATE_COLOR.unknown
 
-        return h('div', { key: vm.id, style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
-          h('div', { style: S.card },
-            h('div', { style: S.cardHead },
-              toggle,
-              vm.readOnly && h('span', { style: S.badge }, t('readonlyVm')),
-              ...(vm.alerts ?? []).map(alert => h('span', { key: alert, style: S.badgeBad }, '⚠ ' + alert)),
-              h('span', { style: dotFor(vm), title: stateLabel(vm.state, t) }),
-              h('span', { style: S.name }, vm.name),
-              h('span', { style: { ...S.badge, color: C.text } }, stateLabel(vm.state, t)),
-              ...(vm.tags ?? []).map((tag, i) => h('span', { key: i, style: S.badge }, tag)),
-              vm.guestOS ? h('span', { style: S.badge }, vm.guestOS) : null,
-              vm.encrypted ? h('span', { style: S.badge }, t('encryptedBadge')) : null,
-              vm.registered ? h('span', { style: S.badge }, t('registeredBadge')) : h('span', { style: S.badge }, t('externalBadge')),
-              vm.missing ? h('span', { style: S.badgeBad }, t('missingBadge')) : null),
-            h('div', { style: S.chips },
-              h(Chip, { label: 'vCPU', value: vm.cpus > 0 ? String(vm.cpus) : '—' }),
-              h(Chip, { label: t('memLabel'), value: vm.memoryMB > 0 ? `${vm.memoryMB} MB` : '—' }),
-              vm.resources
-                ? h(Chip, { label: t('cpuLabel'), value: `${Number(vm.resources.cpuPercent ?? 0).toFixed(1)}%` })
-                : null,
-              vm.resources
-                ? h(Chip, { label: 'RSS', value: formatBytes(vm.resources.workingSetBytes) })
-                : null,
-              vm.resources && vm.resources.threads > 0
-                ? h(Chip, { label: t('threadsLabel'), value: String(vm.resources.threads) })
-                : null,
-              vm.hwVersion ? h(Chip, { label: t('hwLabel'), value: vm.hwVersion }) : null),
-            vm.metricsError && h('div', { style: S.hint }, vm.metricsError),
-            (vm.nics ?? []).length > 0
-              ? h('div', { style: S.kv },
-                ...vm.nics.flatMap((nic) => [
-                  h('span', { key: `${nic.index}-k`, style: S.label }, `${t('nicLabel')} ${nic.index}`),
-                  h('span', { key: `${nic.index}-v`, style: { fontFamily: MONO, fontSize: '11.5px' } }, [
-                    nic.connectionType,
-                    nic.networkName,
-                    nic.virtualDev,
-                    nic.mac,
-                    nic.startConnected ? '' : `(${t('nicLabel')} off)`,
-                  ].filter((part) => typeof part === 'string' && part.length > 0).join(' · ')),
-                ]))
-              : h('div', { style: S.hint }, t('noNic')),
-            guest !== undefined
-              ? h('div', { style: S.kv },
-                h('span', { style: S.label }, t('toolsState')),
-                h('span', null, guest.tools || '—'),
-                h('span', { style: S.label }, t('guestIp')),
-                h('span', { style: { fontFamily: MONO } }, guest.ip || '—'))
-              : null,
-            h('div', { style: { ...S.metaRow } },
-              h('span', { style: S.label }, t('pathLabel')),
-              h('span', { style: { ...S.metaPath, flex: '1 1 auto' }, title: vm.vmx }, vm.vmx)),
-            h('div', { style: S.divider }),
+        if (standalone) return h('div', { key: vm.id, className: 'vm-stack' },
+          vmBusy && h('span', { role: 'status', style: S.meta }, t('busy')),
+          noticeHere && h('div', { role: 'status', style: noticeHere.kind === 'error' ? S.error : S.okText }, noticeHere.text),
+          kind === 'power' && h('div', { className: 'vm-stack' },
+            h('span', { style: S.name }, t('powerOptions')),
             h('div', { style: S.row },
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !(stopped || suspended) || permissions.power !== true,
-                onClick: () => act('start', 'power', { id: vm.id, action: 'start' }, vm.id),
-              }, t('start')),
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !(stopped || suspended) || permissions.power !== true,
-                onClick: () => act('startGui', 'power', { id: vm.id, action: 'start', gui: true }, vm.id),
-              }, t('startGui')),
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !(stopped || suspended) || !permissions.power || !['start','list','checkToolsState','getGuestIPAddress'].every(canCapability),
-                onClick: () => act('waitStart', 'power', { id: vm.id, action: 'start', stage: 'ip' }, vm.id),
-              }, t('waitStart')),
-              h(ModeSwitch, { value: mode, onChange: (next) => setModes((current) => ({ ...current, [vm.id]: next })) }),
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !(running || paused) || permissions.power !== true,
-                onClick: () => act('stop', 'power', { id: vm.id, action: 'stop', mode }, vm.id),
-              }, t('stop')),
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !running || permissions.power !== true,
-                onClick: () => act('suspend', 'power', { id: vm.id, action: 'suspend', mode }, vm.id),
-              }, t('suspend')),
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !running || permissions.power !== true || !canCapability('pause'),
-                onClick: () => act('pause', 'power', { id: vm.id, action: 'pause' }, vm.id),
-              }, t('pause')),
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !(paused || running) || permissions.power !== true || !canCapability('unpause'),
-                onClick: () => act('resume', 'power', { id: vm.id, action: 'unpause' }, vm.id),
-              }, t('resume')),
-              h('button', {
-                style: S.button,
-                disabled: vmBusy || !(running || paused) || permissions.power !== true,
-                onClick: () => act('reset', 'power', { id: vm.id, action: 'reset', mode }, vm.id),
-              }, t('reset'))),
-            h('div', { style: S.row },
-              h('button', {
-                style: S.button,
-                disabled: vm.missing,
-                onClick: () => setPanel(isPanel && panel.kind === 'snapshots' ? null : { id: vm.id, kind: 'snapshots' }),
-              }, t('snapshots')),
-              h('button', {
-                style: S.button,
-                disabled: vm.missing || permissions.config !== true,
-                title: permissions.config === true ? t('configHint') : t('permDenied', { scope: 'config' }),
-                onClick: () => setPanel(isPanel && panel.kind === 'config' ? null : { id: vm.id, kind: 'config' }),
-              }, t('config')),
-              h('button', {
-                style: S.button,
-                disabled: vm.missing || !(running || paused),
-                title: t('guestInfo'),
-                onClick: () => fetchGuest(vm),
-              }, vmBusy && busy.endsWith(':guest') ? t('guestFetching') : t('guestInfo')),
-              h('button', {
-                style: S.button,
-                disabled: vm.missing,
-                title: permissions.config === true ? t('sshPanelIntro') : t('sshPermissionOff'),
-                onClick: () => setPanel(isPanel && panel.kind === 'ssh' ? null : { id: vm.id, kind: 'ssh' }),
-              }, t('sshImport')),
-              h('button', {
-                style: S.button,
-                disabled: vm.missing,
-                onClick: () => act('open', 'openFolder', { id: vm.id }, vm.id, t('opened')),
-              }, t('openFolder')),
-              h('button', {
-                style: { ...S.button, ...S.danger }, disabled: !permissions.delete,
-                onClick: () => setPanel(isPanel && panel.kind === 'remove' ? null : { id: vm.id, kind: 'remove' }),
-              }, t('remove')),
-              h('button', { style: S.button, disabled: vm.missing,
-                onClick: () => setPanel(isPanel && panel.kind === 'advanced' ? null : { id: vm.id, kind: 'advanced' }),
-              }, t('advanced')),
-              vmBusy ? h('span', { style: S.hint }, t('busy')) : null),
-            noticeHere !== null
-              ? h('div', { style: noticeHere.kind === 'error' ? S.error : S.okText }, noticeHere.text)
-              : null),
-          isPanel && panel.kind === 'advanced' && h(OperationPanel, { state, vm, load }),
-          isPanel && panel.kind === 'snapshots'
+              startable && powerButton('start', 'start'),
+              startable && powerButton('startGui', 'start', { gui: true }),
+              startable && powerButton('waitStart', 'start', { stage: 'ip' },
+                !['start', 'list', 'checkToolsState', 'getGuestIPAddress'].every(canCapability)),
+              (running || paused) && h(ModeSwitch, { value: mode, onChange: next => setModes(current => ({ ...current, [vm.id]: next })) }),
+              (running || paused) && powerButton('stop', 'stop', { mode }),
+              running && powerButton('suspend', 'suspend', { mode }),
+              running && powerButton('pause', 'pause', {}, !canCapability('pause')),
+              paused && powerButton('resume', 'unpause', {}, !canCapability('unpause')),
+              (running || paused) && powerButton('reset', 'reset', { mode }),
+              h('button', { style: S.button, onClick: leave }, t('cancel')))),
+          kind === 'advanced' && h(OperationPanel, { state, vm, load, guard }),
+          kind === 'snapshots'
             ? h(SnapshotPanel, {
               entry: vm, readOnly: !permissions.snapshot,
-              onClose: () => setPanel(null),
+              guard, onClose: leave,
               onChanged: (message) => {
                 setNotice({ id: vm.id, kind: 'ok', text: message })
                 load({ refresh: true })
               },
             })
             : null,
-          isPanel && panel.kind === 'config'
+          kind === 'config'
             ? h(ConfigPanel, {
               entry: vm,
               readOnly: permissions.config !== true,
-              onClose: () => setPanel(null),
+              guard, onClose: leave,
               onChanged: (message) => {
                 setPanel(null)
                 setNotice({ id: vm.id, kind: 'ok', text: message })
@@ -2253,18 +2898,18 @@ window.__ModuleLoader__.load({
               },
             })
             : null,
-          isPanel && panel.kind === 'ssh'
+          kind === 'ssh'
             ? h(SshImportPanel, {
               entry: vm,
               knownHost: guests[vm.id]?.ip ?? '',
-              onClose: () => setPanel(null),
+              guard, onClose: leave,
             })
             : null,
-          isPanel && panel.kind === 'remove'
+          kind === 'remove'
             ? h(RemovePanel, {
               entry: vm,
               canDelete: permissions.delete === true, canPurge: canCapability('deleteVM'),
-              onClose: () => setPanel(null),
+              guard, onClose: leave,
               onChanged: (message) => {
                 setPanel(null)
                 setNotice(null)
@@ -2273,37 +2918,109 @@ window.__ModuleLoader__.load({
               },
             })
             : null)
+
+        return h('div', { key: vm.id, className: 'vm-item', 'data-vm': vm.id },
+          h('div', { className: 'vm-bar vm-line' },
+            h('button', {
+              type: 'button', className: 'vm-name vm-grow', title: vm.vmx,
+              'aria-expanded': choice ? undefined : isPanel, 'aria-pressed': choice?.checked, disabled: choice?.disabled,
+              onClick: choice ? choice.onChange : () => isPanel ? setPanel(null) : show('details'),
+            },
+            h(GuestIcon, { vm }),
+            h('span', { className: 'vm-grow' },
+              h('span', { className: 'vm-bar' },
+                h('strong', null, vm.name),
+                !choice && h('span', { className: 'vm-chevron', style: { color: C.textDim } }, glyph(isPanel ? 'up' : 'down', 13))),
+              h('span', { className: 'vm-stat' },
+                [vm.readOnly && t('readonlyVm'), vm.encrypted && t('encryptedBadge'),
+                  vm.missing ? t('missingBadge') : resourceSummary(vm, t) || vm.guestOS].filter(Boolean).join(' · ')))),
+            h('span', { className: 'vm-status vm-bar', style: { color: statusColor } },
+              h('span', { style: { ...S.dot, background: statusColor } }), stateLabel(vm.state, t)),
+            !choice && primary && powerAllowed && h('button', {
+              className: 'vm-btn vm-power', disabled: vmBusy, onClick: () => power(...primary),
+              'aria-label': t(primary[0]) + ' ' + vm.name,
+            }, t(primary[0])),
+            choice ? h('input', {
+              type: 'checkbox', className: 'vm-end', 'aria-label': t('selectVm') + ' ' + vm.name, ...choice,
+            }) : h(VmMenu, { vm },
+              shortcut('details', 'details', 'info', false),
+              shortcut('snapshots', 'snapshots', 'snapshots'),
+              shortcut('config', 'config', 'settings', vm.missing || !permissions.config, configHint),
+              shortcut('ssh', 'sshImport', 'ssh', vm.missing, permissions.config ? t('sshPanelIntro') : t('sshPermissionOff')),
+              (running || paused) && h('button', {
+                className: 'vm-btn', disabled: vm.missing || vmBusy, onClick: () => { show('details'); fetchGuest(vm) },
+              }, glyph('info'), t('guestInfo')),
+              h('button', {
+                className: 'vm-btn', disabled: vm.missing || vmBusy, onClick: () => act('open', 'openFolder', { id: vm.id }, vm.id, t('opened')),
+              }, glyph('folder'), t('openFolder')),
+              h('hr'),
+              hasPowerOptions && shortcut('power', 'powerOptions', 'power'),
+              shortcut('advanced', 'advanced', 'filter'),
+              h('hr'),
+              h('button', {
+                className: 'vm-btn', style: permissions.delete ? { color: C.bad } : undefined, disabled: !permissions.delete,
+                title: !permissions.delete ? t('permDenied', { scope: 'delete' }) : undefined, onClick: () => show('remove'),
+              }, glyph('remove'), t('remove')))),
+          ...(vm.alerts ?? []).map(alert => h('div', { key: alert, style: S.error }, '⚠ ' + alert)),
+          vm.metricsError && h('div', { style: S.hint }, vm.metricsError),
+          vmBusy && h('div', { role: 'status', style: S.hint }, busy.endsWith(':guest') ? t('guestFetching') : t('busy')),
+          noticeHere && h('div', { role: 'status', style: noticeHere.kind === 'error' ? S.error : S.okText }, noticeHere.text),
+          isPanel && h('div', { style: { paddingBottom: 12 } },
+            kind === 'details' && h('div', { style: { ...S.card, border: 'none', gap: 12 } },
+              h(VmDetails, { vm, guest: guests[vm.id] }),
+              !vm.missing && h('div', { style: S.row },
+                shortcut('snapshots', 'snapshots'),
+                shortcut('config', 'config', null, !permissions.config, configHint),
+                shortcut('ssh', 'sshImport'),
+                hasPowerOptions && shortcut('power', 'powerOptions'),
+                shortcut('advanced', 'advanced')))))
       }
 
-      const permBadges = h('div', { style: { ...S.row, marginTop: '4px' } },
-        h('span', { style: S.hint }, `${t('permsTitle')}:`),
-        ...['power', 'snapshot', 'config', 'delete'].map((scope) => h('span', {
-          key: scope,
-          style: permissions[scope] === true ? S.badge : S.badgeBad,
-          title: t('permHint'),
-        }, `${t(`perm${scope.replace(/^./, (c) => c.toUpperCase())}`)} ${permissions[scope] === true ? t('permOn') : t('permOff')}`)))
+      const permissionSummary = h('div', { style: S.meta, title: t('permHint') },
+        ['power', 'snapshot', 'config', 'delete'].map(scope => {
+          const label = t(`perm${scope[0].toUpperCase()}${scope.slice(1)}`)
+          return label + ' ' + (permissions[scope] === true ? t('permOn') : t('permOff'))
+        }).join('  ·  '))
 
-      return h('div', { className: SCOPE, style: S.page },
+      const management = manageOpen && h('div', { className: 'vm-stack' },
+        h(SectionTabs, { label: t('manage'), current: panel.tab, select: switchTab, tabs: ['general', 'hostTools', 'diagTitle'] }),
+        panel.tab === 'general' && h('div', { className: 'vm-stack' },
+          rootsCard,
+          h('section', { className: 'vm-section' },
+            h('h4', null, t('about')),
+            h('div', { className: 'vm-detail' },
+              h('span', { style: S.label }, 'dsh-vm-control'), h('span', null, 'v' + (state.version || '—')),
+              h('span', { style: S.label }, 'vmrun'), h('span', { title: state.vmrun.path },
+                state.vmrun.found ? [state.vmrun.hostType, state.vmrun.version].filter(Boolean).join(' · ') : t('unavailable')),
+              h('span', { style: S.label }, t('permsTitle')), permissionSummary))),
+        panel.tab === 'hostTools' && h(OperationPanel, { state, load, guard }),
+        panel.tab === 'diagTitle' && h(DiagnosticsCard, { guard }))
+
+      const subhead = screen && h('div', { className: 'vm-bar vm-subhead' },
+        h('button', { className: 'vm-btn vm-icon', title: t('backList'), 'aria-label': t('backList'), onClick: leave }, glyph('back', 18)),
+        current && h(GuestIcon, { vm: current }),
+        h('div', { className: 'vm-grow' },
+          h('h3', { style: S.h }, current?.name ?? t(manageOpen ? 'manage' : addOpen ? 'add' : 'heading')),
+          current && h('div', { className: 'vm-stat' }, resourceSummary(current, t))),
+        current && h('span', { className: 'vm-bar', style: S.meta },
+          h('span', { style: { ...S.dot, background: STATE_COLOR[current.state] } }), stateLabel(current.state, t)))
+
+      return h('div', { className: SCOPE, style: S.page, ref: container },
         h('style', { key: 'scope-style' }, CSS),
-        header,
-        permBadges,
-        state.error.length > 0 ? h('div', { style: S.error }, state.error) : null,
-        state.notes.length > 0
-          ? h('div', { style: S.hint }, state.notes.map((note) => (note.kind === 'root-missing' ? `${t('rootsMissing')}: ${note.path}` : `${note.path} (${note.depth})`)).join('　·　'))
-          : null,
-        rootsCard,
+        screen ? subhead : header,
+        state.status === 'ready' && !state.error && !state.vmrun.found && h('div', { style: S.error }, t('vmrunMissing')),
+        state.error && h('div', { style: S.error }, state.error),
+        !screen && state.notes.length > 0 && h('div', { style: S.hint }, state.notes.map(note =>
+          note.kind === 'root-missing' ? t('rootsMissing') + ' · ' + note.path : note.path + ' (' + note.depth + ')').join(' · ')),
+        management,
         addCard,
-        h('div', { style: S.row }, h('button', { style: S.button, 'aria-expanded': hostOpen, onClick: () => setHostOpen(!hostOpen) }, t('hostActions'))),
-        hostOpen && h(OperationPanel, { state, load }),
-        notice !== null && notice.id === null
-          ? h('div', { style: notice.kind === 'error' ? S.error : S.okText }, notice.text)
-          : null,
-        state.status === 'loading'
-          ? h('div', { style: { color: C.textDim } }, t('loading'))
-          : state.vms.length === 0
-            ? h('div', { style: { color: C.textDim } }, t('empty'))
-            : h(Fleet, { state, renderVm, load }),
-        h(DiagnosticsCard, { key: 'diagnostics-card' }))
+        notice && !notice.id && h('div', { role: 'status', style: notice.kind === 'error' ? S.error : S.okText }, notice.text),
+        screen && panel.id && (current && (!current.missing || screen === 'remove')
+          ? renderVm(current, null, true) : h('div', { role: 'alert', style: S.error }, t('targetGone'))),
+        !screen && state.status === 'loading' && h('div', { style: S.meta }, t('loading')),
+        !screen && state.status === 'ready' && !state.vms.length && h('div', { style: S.meta }, t('empty')),
+        h(Fleet, { state, renderVm, load, hidden: !!screen || !state.vms.length }),
+        (!screen || manageOpen) && footer)
     }
 
     // —— 对话内卡片：按工具名分发，只影响本插件自己的四个工具 ——
@@ -2501,11 +3218,15 @@ window.__ModuleLoader__.load({
         const label = () => (locale === undefined ? fallbackT('sectionTitle') : locale.bind(NS)('sectionTitle'))
         ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
-          id: 'vm-control',
+          id: SECTION_ID,
           order: 30,
           label,
           ...loc,
         }, withLocale(VmControlSettings)))
+        ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+          name: 'settings.section.icon',
+          id: SECTION_ID,
+        }, VmSettingsIcon))
 
         // 四个工具的对话内卡片：只占我们自己的名字，不覆盖任何内置 UI。
         ctx.slots.inject('tool.call.toolview', function* () {
