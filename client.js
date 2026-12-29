@@ -33,6 +33,80 @@ window.__ModuleLoader__.load({
         hostTools: '宿主工具',
         hostNetwork: '虚拟网络',
         hostRecords: '回收站与审计',
+        hostProvision: '新建与迁移',
+        createVm: '从零创建',
+        importOvf: '导入 OVF / OVA',
+        registerVm: '登记已有 VMX',
+        newVmHint: '创建 x64 虚拟机（硬件版本 20）和按需增长的 SATA 磁盘，自动登记。安装系统需另行启动安装程序。',
+        windows11Check: '请在 VMware 核实 EFI、安全启动、加密和 TPM 2.0，并检查处理器兼容性。无法读取的项目需手动确认。',
+        windows11Hint: 'Windows 11 至少需要 2 个 vCPU、4096 MB 内存和 64 GB 磁盘。模板启用 EFI 和安全启动，安装前仍须在 VMware 中启用加密、添加 TPM 2.0 并核对处理器。',
+        importHint: '仅导入可信的本地单机包。OVF 的配套文件请放在同一目录，转换后自动登记。',
+        exportHint: '导出当前关机状态，排除安装镜像。OVF 的配套文件须一起迁移。包内磁盘可能包含个人数据。',
+        createdVm: '已登记虚拟机',
+        exportedVm: '已导出虚拟机包',
+        topology: 'CPU 拓扑',
+        cpuSockets: 'CPU 插槽',
+        socketCores: '每插槽核心数',
+        topologyHint: '插槽数 × 每插槽核心数须等于 vCPU 总数',
+        bootSecurity: '固件与安全',
+        unknownState: '未知',
+        vmSecurityHint: '显示 VMX 配置值。vTPM 和加密由 VMware 管理，变更固件前请备好恢复密钥。',
+        hostCheck: '宿主资源预检',
+        checkLow: '⚠ 可用资源低于估算需求',
+        checkEnough: '当前可用量覆盖估算需求',
+        checkUnknown: '⚠ 无法完整估算，请手动核实',
+        checkSpace: '可用 {free}  ·  预计需要 {need}',
+        hostRam: '宿主内存',
+        checkHint: '按配置内存和磁盘逻辑容量估算，扩容按新增容量，稀疏盘和链接克隆实际占用可能更小。',
+        startCheckHint: '按待启动虚拟机的配置内存估算，同时预留等量磁盘空间用于内存文件。',
+        skippedCheck: '未计入 {count} 台已开机或暂停的虚拟机。',
+        checkFail: '预检未完成',
+        snapshotProtect: '回滚前创建并验证保护快照（推荐）',
+        snapshotWarning: '将恢复所选快照的状态。未保护的后续改动会丢失。',
+        snapshotBranch: '同时删除所有子快照',
+        snapshotRetain: '保留 {count} 个子快照，VMware 可能需要合并磁盘。',
+        snapshotImpact: '将删除 {count} 个快照',
+        snapshotAmbiguous: '快照重名，无法安全定位。请先在 VMware 中改名。',
+        snapshotExpand: '展开子快照',
+        snapshotCollapse: '收起子快照',
+        guestAccess: '客户机登录（VMware Tools）',
+        guestAccount: '客户机用户名',
+        guestRef: '客户机密码的 DSH 凭据名',
+        guestMode: '登录凭据来源',
+        guestBound: '为此虚拟机指定凭据',
+        guestInherit: '沿用 guestCredentials 配置',
+        guestOff: '停用客户机凭据',
+        guestProfileHint: '仅填写 DSH 凭据名称。请勿填写密码。虚拟机加密口令和 SSH 凭据单独管理。',
+        guestInvalid: '请填写客户机用户名和 DSH 凭据名。',
+        healthOffline: '请先启动或恢复虚拟机。',
+        healthUnknown: '无法确认 Tools 状态，请检查 vmrun 和虚拟机状态。',
+        healthNotInstalled: '未检测到 Tools。请安装 VMware Tools 或 open-vm-tools。',
+        healthStopped: 'Tools 没有运行，请检查客户机内的 Tools 服务。',
+        healthNoIp: 'Tools 正在运行，尚未取得 IP。请检查网卡和客户机网络。',
+        healthUnverified: 'Tools 已安装，运行状态尚未确认。请检查服务和 IP。',
+        healthOk: 'Tools 正常响应，已取得客户机 IP。',
+        guestNoRef: '尚未绑定。请在虚拟机配置中指定凭据引用。',
+        healthNoLogin: '诊断未尝试登录客户机。',
+        applySnapshot: '确认执行',
+        dirHelp: '需要 transfer、guestExec 和 exchangeRoot。使用固定脚本处理目录清单，支持 Linux 和 Windows，目标目录须不存在。最多 2048 项、4 GiB，不复制链接。',
+        dirDone: '传输完成',
+        dirPartial: '传输中断，请检查并保留或清理已复制的内容。',
+        dirCount: '已复制 {files} 个文件、{dirs} 个子目录',
+        dirCleanup: '未确认客户机临时目录已清理',
+        logHelp: '仅显示脱敏后的最新 512 KiB，最多 1500 行。导出前请复核内容，自动脱敏可能有遗漏。',
+        logFailure: '最近失败',
+        logNoFailure: '没有可关联的失败记录，或审计未开启。',
+        logAround: '失败前后 1 分钟',
+        logProblems: '仅警告和错误',
+        logAll: '全部行',
+        logSearch: '搜索日志',
+        logEmpty: '没有可用的 VMware 日志。',
+        logExport: '导出当前脱敏结果',
+        logLines: '{count} 行',
+        logLabel: '日志文件',
+        logRead: '读取日志',
+        logClipped: '只显示文件末尾',
+        config: '参数',
         hostOther: '其他工具',
         rootRemoveAsk: '从搜索范围移除“{path}”？磁盘文件会保留。',
         clearLogsAsk: '确认清空已有的错误日志？',
@@ -201,6 +275,8 @@ window.__ModuleLoader__.load({
         selectAll: '全选',
         cores: '{count} 核',
         osLabel: '系统',
+        unknownOs: '未知系统',
+        lastGuestOs: 'VMware Tools 上次报告的系统为 {name}，虚拟机配置为 {id}',
         hardwareLabel: '配置',
         details: '详细信息',
         powerOptions: '电源选项',
@@ -216,8 +292,6 @@ window.__ModuleLoader__.load({
         byOs: '按系统分组',
         selectVisible: '全选 / 取消本页',
         batchCount: '已选 {count} / {total} 台',
-        waitSsh: '等待客户机 SSH 端口',
-        readySsh: '客户机端口已连通',
         waitStart: '开机并等待 IP',
         sectionTitle: 'VMware 虚拟机',
         heading: 'VMware 虚拟机',
@@ -285,9 +359,6 @@ window.__ModuleLoader__.load({
         snapshotDelete: '删除快照',
         snapshotEmpty: '这台虚拟机还没有快照。',
         snapshotCurrent: '当前',
-        snapshotRevertConfirm: '回滚到「{name}」？该快照之后写入的磁盘内容会丢失。',
-        snapshotDeleteConfirm: '删除快照「{name}」？',
-        config: '参数',
         configTitle: '虚拟机参数',
         configHint: '更改虚拟硬件或名称需要关机，修改前会备份 VMX 文件。',
         configNeedsOff: '虚拟机当前是{state}，请先关机再改参数。',
@@ -344,47 +415,85 @@ window.__ModuleLoader__.load({
         diagEmpty: '暂无日志记录。',
         diagHint: '加密口令不会写进日志：形如 -vp <口令> 的内容会被替换成 ***。',
         diagBusy: '处理中…',
-        sshImport: 'SSH 导入',
-        sshPanelTitle: '导入到 SSH 保险库',
-        sshPanelIntro: '把这台虚拟机的地址、端口、账号与认证方式整理成一条 dsh-ssh-vault 记录。口令只提交给它，本插件不保存，也不复用虚拟机的加密口令。',
-        sshChecking: '正在检查 dsh-ssh-vault…',
-        sshAvailable: 'dsh-ssh-vault {version} · 已有 {count} 台主机',
-        sshUnavailableTitle: '未检测到 dsh-ssh-vault',
-        sshUnavailableHint: '安装后重启 DSH，这里就会变成可导入：dsh plugin --profile desktop install dsh-ssh-vault',
-        sshUnavailableDegrade: '现在仍可复制下面的 SSH 命令，手工加进保险库或其它 SSH 客户端。',
-        sshDenied: 'SSH 保险库路由存在，但宿主拒绝了这次请求（未认证）。刷新页面后重试。',
-        sshProbeError: '无法与 SSH 保险库通信：{detail}',
+        sshManage: 'SSH 连接',
+        sshImport: '新建并关联',
+        sshLink: '关联主机',
+        sshChange: '更改关联',
+        sshUnlink: '解除关联',
+        sshChoose: '选择已有的 SSH 主机',
+        sshEmpty: '还没有可关联的主机。',
+        sshLegacy: '曾从此 VM 导入',
+        sshConfirmLink: '关联到所选主机？原主机的地址与凭据将保持不变。',
+        sshConfirmUnlink: '解除关联？SSH 保险库中的主机将保留。',
+        sshConfirmUpdate: '仅更新这台主机的地址，并为新地址保存已核验的主机密钥。原地址的信任记录会保留，旧的远端目录链接和同步基线将清除。继续吗？',
+        sshConfirmTrust: '已通过虚拟机控制台等独立渠道核对下列指纹，并确认信任？',
+        sshConfirmConnect: '核验主机密钥后，在运行 DSH 的 Windows 桌面打开 SSH 终端？锁定保险库不会关闭窗口。',
+        sshUnlinked: '未关联',
+        sshLinked: '已关联 {alias}',
+        sshUnlinkedDone: '已解除关联，主机仍在保险库中。',
+        sshChanged: '已更新地址并保存主机指纹。',
+        sshStale: '虚拟机身份有变。请核对后重新关联。',
+        sshRelink: '需重新关联',
+        sshRuntime: '无法确认虚拟机正在运行。请检查 vmrun 后重试。',
+        sshRotation: '请先在 SSH Vault 中完成密钥轮换。',
+        sshReachable: 'SSH 服务可用',
+        sshUpdated: '主机记录已变更，请刷新后重试。',
+        sshCheck: '诊断连接',
+        sshWait: '等待并检查 SSH',
+        sshStartWait: '启动并检查 SSH',
+        sshWaiting: '等待系统和 SSH 服务就绪，最长 2 分钟…',
+        sshChecking: '正在检查…',
+        sshCancelled: '已取消检查，虚拟机电源状态不受影响。',
+        sshTimeout: '等待超时，请检查 VMware Tools 和 SSH 服务。',
+        sshConnect: '连接 SSH',
+        sshOpened: '已打开终端，请在终端中确认登录结果。',
+        sshTerminalOff: '在 SSH Vault 中启用 localTerminal 后可打开交互终端。',
+        sshUpdate: '确认更新地址',
+        sshTrust: '已核对，信任此指纹',
+        sshTrusted: '主机指纹已保存。',
+        sshFromTools: 'VMware Tools 地址',
+        sshStatic: '配置的静态地址',
+        sshOld: '已保存地址',
+        sshFingerprints: '主机指纹',
+        sshKnown: '已保存',
+        sshObserved: '本次读取',
+        sshNoLogin: '诊断仅核验主机密钥，不登录客户机。',
+        sshManual: '请通过虚拟机控制台等独立渠道核对指纹，再决定是否信任。',
+        sshNoProof: '原地址没有可信指纹，不能安全更新。请先在 SSH Vault 中核实原主机身份。',
+        sshMismatch: '主机身份不一致。已阻止连接和地址更新，请在虚拟机控制台核实。',
+        sshCollision: '新地址和端口已被另一主机占用，未连接或更新。',
+        sshNeedsCheck: '请重新诊断，再核对更改。',
+        sshNoTools: 'Tools 未运行或不可用。请启动 VMware Tools，或为这台虚拟机配置 staticIps。',
+        sshNoAddress: '尚未取得可用的客户机地址。',
+        sshUnavailableTitle: '未检测到支持联动的 SSH Vault。',
+        sshUnavailableHint: '安装或更新 dsh-ssh-vault 后重启 DSH。也可以复制 SSH 命令。',
+        sshDenied: '宿主拒绝了 SSH 请求，请重新登录。',
+        sshRetry: '重新读取',
+        sshUnavailable: 'SSH 保险库不可用',
+        sshPermissionOff: '只读或未开启配置权限，不能更改关联或写入保险库。',
         sshAlias: '别名',
         sshHost: '主机地址',
         sshPort: '端口',
         sshUsername: '登录账号',
-        sshAuthType: '认证方式',
-        sshAuthKey: '私钥',
-        sshAuthPassword: '口令',
-        sshKeyPath: '私钥路径',
-        sshKeyPassphrase: '私钥口令（可选）',
-        sshDescription: '说明',
-        sshTags: '标签（逗号分隔）',
-        sshAliasTaken: '保险库里已有同名主机「{alias}」，保存会覆盖它的地址与凭据。',
-        sshRename: '换一个别名',
-        sshGuestHint: '地址取自 VMware Tools 报告的客户机 IP；取不到就手工填写。',
-        sshGuestFetched: '已从 VMware Tools 取到客户机 IP。',
-        sshNeedHost: '请填写主机地址。',
-        sshNeedUser: '请填写登录账号。',
-        sshNeedPassword: '请填写口令。',
-        sshNeedKey: '请填写私钥路径。',
-        sshNeedAlias: '别名只能包含字母、数字、点、下划线与连字符。',
-        sshNeedPort: '端口必须是 1 到 65535 之间的整数。',
-        sshSave: '导入',
-        sshSaving: '导入中…',
-        sshSaveDone: '已导入到 SSH 保险库：{alias}。之后智能体可以用 ssh_run 的 alias 直接执行命令。',
-        sshSaveUpdated: '已更新 SSH 保险库里的同名主机：{alias}。',
-        sshSaveFailed: '导入失败：{message}',
         sshCopy: '复制 SSH 命令',
         sshCopied: '已复制',
-        sshCopyFailed: '复制失败，请手动选中文本。',
-        sshCommandLabel: 'SSH 命令',
-        sshPermissionOff: '插件配置关闭了 permissions.config，导入按钮不可用。',
+        sshCopyFailed: '请手动复制上方命令。',
+        sshCopyHint: '命令由本机 SSH 客户端验证主机身份。',
+        sshLastCheck: '上次检查 {time}',
+        sshIdle: '未检查',
+        sshReady: '已核验',
+        sshMoved: '地址已变',
+        sshUnknown: '指纹待核实',
+        sshWrongKey: '身份不符',
+        sshUnreachable: 'SSH 无响应',
+        sshOffline: '未就绪',
+        sshConflict: '地址冲突',
+        sshNoIp: '无有效地址',
+        sshNotRunning: '未运行',
+        sshNotInstalled: '未安装',
+        sshInstalled: '已安装',
+        sshToolsActive: '运行中',
+        sshToolsOff: '不可用',
         dockHint: '虚拟机状态：发送第一条消息后并入对话记录',
         running: '执行中…',
         noOutput: '（无输出）',
@@ -400,6 +509,80 @@ window.__ModuleLoader__.load({
         hostTools: 'Host tools',
         hostNetwork: 'Virtual networks',
         hostRecords: 'Trash and audit',
+        hostProvision: 'Create and migrate',
+        createVm: 'Create VM',
+        importOvf: 'Import OVF / OVA',
+        registerVm: 'Register VMX',
+        newVmHint: 'Create and register an x64 VM with hardware version 20 and a growable SATA disk. Start the installer separately.',
+        windows11Check: 'Verify EFI, Secure Boot, encryption, TPM 2.0 and CPU compatibility in VMware. Check unknown values manually.',
+        windows11Hint: 'Windows 11 needs at least 2 vCPUs, 4096 MB RAM and 64 GB disk. EFI and Secure Boot are enabled. Configure encryption and TPM 2.0 in VMware and check processor compatibility before setup.',
+        importHint: 'Only use trusted local single-VM packages. Keep OVF companion files together. The imported VM is registered automatically.',
+        exportHint: 'Export the powered-off state without installation media. Move all OVF companion files together. Disks may contain private data.',
+        createdVm: 'VM registered',
+        exportedVm: 'VM package exported',
+        topology: 'CPU topology',
+        cpuSockets: 'CPU sockets',
+        socketCores: 'Cores per socket',
+        topologyHint: 'Sockets × cores per socket must equal vCPUs',
+        bootSecurity: 'Firmware and security',
+        unknownState: 'Unknown',
+        vmSecurityHint: 'Values are from the VMX. Manage vTPM and encryption in VMware. Keep recovery keys available before changing firmware.',
+        hostCheck: 'Host resource check',
+        checkLow: '⚠ Available resources below estimate',
+        checkEnough: 'Available resources cover estimate',
+        checkUnknown: '⚠ Incomplete estimate. Verify available resources.',
+        checkSpace: 'Free {free}  ·  Estimated need {need}',
+        hostRam: 'Host memory',
+        checkHint: 'Based on configured RAM and logical disk sizes. Expansion uses the increase. Sparse disks and linked clones can use less.',
+        startCheckHint: 'Based on configured RAM of startable VMs, with the same amount estimated for memory files.',
+        skippedCheck: 'Excluded {count} running or paused VMs.',
+        checkFail: 'Resource check incomplete',
+        snapshotProtect: 'Create and verify a protection snapshot first (recommended)',
+        snapshotWarning: 'Restore this snapshot. Later unprotected changes will be lost.',
+        snapshotBranch: 'Also delete all descendants',
+        snapshotRetain: 'Keep {count} descendants. VMware may need to consolidate disks.',
+        snapshotImpact: 'Delete {count} snapshots',
+        snapshotAmbiguous: 'Duplicate snapshot name. Rename it in VMware first.',
+        snapshotExpand: 'Expand descendants',
+        snapshotCollapse: 'Collapse descendants',
+        guestAccess: 'Guest login (VMware Tools)',
+        guestAccount: 'Guest username',
+        guestRef: 'DSH guest password reference',
+        guestMode: 'Login credential source',
+        guestBound: 'Bind to this VM',
+        guestInherit: 'Use guestCredentials configuration',
+        guestOff: 'Disable guest credentials',
+        guestProfileHint: 'Use a DSH credential name only. Keep passwords out of this form. Encryption and SSH credentials are separate.',
+        guestInvalid: 'Enter both a guest username and a DSH credential name.',
+        healthOffline: 'Start or resume the VM first.',
+        healthUnknown: 'Tools state is unknown. Check vmrun and VM power.',
+        healthNotInstalled: 'Install VMware Tools or open-vm-tools.',
+        healthStopped: 'Tools is stopped. Check its guest service.',
+        healthNoIp: 'Tools is running without a reported address. Check the adapter and guest network.',
+        healthUnverified: 'Tools is installed. Verify the service and guest IP.',
+        healthOk: 'Tools is responding and reported an IP.',
+        guestNoRef: 'No binding. Set the credential reference in VM settings.',
+        healthNoLogin: 'No guest login was attempted.',
+        applySnapshot: 'Confirm',
+        dirHelp: 'Requires transfer, guestExec and exchangeRoot. Fixed helpers handle Windows and Linux directories. Choose a new destination. Limit 2048 entries, 4 GiB. Links are rejected.',
+        dirDone: 'Transfer complete',
+        dirPartial: 'Transfer interrupted. Inspect any files already copied.',
+        dirCount: 'Copied {files} files and {dirs} subdirectories',
+        dirCleanup: 'Could not verify guest scratch directory cleanup',
+        logHelp: 'Shows up to 1500 redacted lines from the last 512 KiB. Review before sharing. Automatic redaction can miss sensitive details.',
+        logFailure: 'Last failure',
+        logNoFailure: 'No matching failed operation or audit disabled.',
+        logAround: 'Within 1 min of failure',
+        logProblems: 'Warnings and errors',
+        logAll: 'All lines',
+        logSearch: 'Search log',
+        logEmpty: 'No VMware log found.',
+        logExport: 'Export filtered redacted log',
+        logLines: '{count} lines',
+        logLabel: 'Log file',
+        logRead: 'Read log',
+        logClipped: 'Showing tail only',
+        config: 'Config',
         hostOther: 'Other tools',
         rootRemoveAsk: 'Stop scanning “{path}”? Files on disk will be kept.',
         clearLogsAsk: 'Clear the existing error log?',
@@ -568,6 +751,8 @@ window.__ModuleLoader__.load({
         selectAll: 'Select all',
         cores: '{count} vCPU',
         osLabel: 'OS',
+        unknownOs: 'Unknown OS',
+        lastGuestOs: 'VMware Tools last reported {name}. The VM is configured as {id}.',
         hardwareLabel: 'Hardware',
         details: 'Details',
         powerOptions: 'Power options',
@@ -583,8 +768,6 @@ window.__ModuleLoader__.load({
         byOs: 'Group by OS',
         selectVisible: 'Toggle visible',
         batchCount: '{count} of {total} selected',
-        waitSsh: 'Wait for guest SSH port',
-        readySsh: 'Guest port is reachable',
         waitStart: 'Start & wait for IP',
         sectionTitle: 'VMware VMs',
         heading: 'VMware virtual machines',
@@ -652,9 +835,6 @@ window.__ModuleLoader__.load({
         snapshotDelete: 'Delete',
         snapshotEmpty: 'This VM has no snapshots yet.',
         snapshotCurrent: 'current',
-        snapshotRevertConfirm: 'Revert to "{name}"? Disk changes made after that snapshot are lost.',
-        snapshotDeleteConfirm: 'Delete snapshot "{name}"?',
-        config: 'Config',
         configTitle: 'VM parameters',
         configHint: 'Power off before changing the hardware or name. The VMX file is backed up first.',
         configNeedsOff: 'The VM is {state}; power it off before changing parameters.',
@@ -711,47 +891,85 @@ window.__ModuleLoader__.load({
         diagEmpty: 'No entries yet.',
         diagHint: 'Encryption passwords are never logged: anything shaped like -vp <password> becomes ***.',
         diagBusy: 'Working…',
-        sshImport: 'SSH import',
-        sshPanelTitle: 'Import into the SSH vault',
-        sshPanelIntro: 'Turns this VM into one dsh-ssh-vault entry: address, port, user and auth. The password is submitted to the vault only; this plugin never stores it and never reuses the VM encryption password.',
-        sshChecking: 'Checking for dsh-ssh-vault…',
-        sshAvailable: 'dsh-ssh-vault {version} · {count} hosts',
-        sshUnavailableTitle: 'dsh-ssh-vault was not detected',
-        sshUnavailableHint: 'Install it and restart DSH to enable the import: dsh plugin --profile desktop install dsh-ssh-vault',
-        sshUnavailableDegrade: 'You can still copy the SSH command below and add the host by hand, in the vault or any other SSH client.',
-        sshDenied: 'The vault route exists but the host rejected this request (not authenticated). Refresh the page and try again.',
-        sshProbeError: 'Cannot reach the SSH vault: {detail}',
+        sshManage: 'SSH connection',
+        sshImport: 'Create and link',
+        sshLink: 'Link host',
+        sshChange: 'Change link',
+        sshUnlink: 'Unlink',
+        sshChoose: 'Choose a saved SSH host',
+        sshEmpty: 'No available hosts to link.',
+        sshLegacy: 'Previously imported from this VM',
+        sshConfirmLink: 'Link to this host? Existing hosts and credentials will be preserved.',
+        sshConfirmUnlink: 'Unlink this VM? The host stays in SSH Vault.',
+        sshConfirmUpdate: 'Update this address and pin the verified host key at the new address? The old pin stays. Saved remote folder links and sync baselines for this endpoint will be cleared.',
+        sshConfirmTrust: 'Have you verified this fingerprint independently, for example on the VM console, and want to trust it?',
+        sshConfirmConnect: 'Verify the host key and open SSH on the Windows desktop running DSH? Locking the vault leaves the terminal open.',
+        sshUnlinked: 'Unlinked',
+        sshLinked: 'Linked to {alias}',
+        sshUnlinkedDone: 'Unlinked. The saved host is unchanged.',
+        sshChanged: 'Address updated and host key pinned.',
+        sshStale: 'VM identity changed. Review and relink.',
+        sshRelink: 'Relink needed',
+        sshRuntime: 'Cannot confirm the VM is running. Check vmrun and try again.',
+        sshRotation: 'Finish key rotation in SSH Vault first.',
+        sshReachable: 'SSH service available',
+        sshUpdated: 'Host record changed. Refresh and try again.',
+        sshCheck: 'Check SSH',
+        sshWait: 'Wait and check SSH',
+        sshStartWait: 'Start and check SSH',
+        sshWaiting: 'Waiting up to 2 minutes for the VM and SSH…',
+        sshChecking: 'Checking…',
+        sshCancelled: 'Check cancelled. VM power is unchanged.',
+        sshTimeout: 'Timed out. Check VMware Tools and SSH.',
+        sshConnect: 'Connect SSH',
+        sshOpened: 'Terminal opened. Check the terminal for the login result.',
+        sshTerminalOff: 'Enable localTerminal in SSH Vault to open an interactive terminal.',
+        sshUpdate: 'Confirm address update',
+        sshTrust: 'Verify and trust key',
+        sshTrusted: 'Host key saved.',
+        sshFromTools: 'VMware Tools address',
+        sshStatic: 'Configured static address',
+        sshOld: 'Saved address',
+        sshFingerprints: 'Host keys',
+        sshKnown: 'Saved',
+        sshObserved: 'Observed',
+        sshNoLogin: 'Diagnostics check the host key without signing in.',
+        sshManual: 'Verify the fingerprint independently on the VM console before trusting it.',
+        sshNoProof: 'No trusted key for the saved address. Verify the original host in SSH Vault before changing it.',
+        sshMismatch: 'Host key mismatch. Connection and address update blocked. Check the VM console.',
+        sshCollision: 'Another host uses this address and port. No connection or update was made.',
+        sshNeedsCheck: 'Run the check again to review the change.',
+        sshNoTools: 'Start VMware Tools or configure staticIps for this VM.',
+        sshNoAddress: 'No usable guest address yet.',
+        sshUnavailableTitle: 'A compatible SSH Vault was not detected.',
+        sshUnavailableHint: 'Install or update dsh-ssh-vault and restart DSH. You can also copy an SSH command.',
+        sshDenied: 'SSH request denied. Sign in again.',
+        sshRetry: 'Reload',
+        sshUnavailable: 'SSH Vault unavailable',
+        sshPermissionOff: 'Read-only or configuration disabled. Vault changes are unavailable.',
         sshAlias: 'Alias',
         sshHost: 'Host',
         sshPort: 'Port',
         sshUsername: 'User',
-        sshAuthType: 'Auth',
-        sshAuthKey: 'private key',
-        sshAuthPassword: 'password',
-        sshKeyPath: 'Key path',
-        sshKeyPassphrase: 'Key passphrase (optional)',
-        sshDescription: 'Description',
-        sshTags: 'Tags (comma separated)',
-        sshAliasTaken: 'The vault already has a host named "{alias}"; saving overwrites its address and credentials.',
-        sshRename: 'Use another alias',
-        sshGuestHint: 'The address comes from the guest IP reported by VMware Tools; type it if that is unavailable.',
-        sshGuestFetched: 'Guest IP taken from VMware Tools.',
-        sshNeedHost: 'A host address is required.',
-        sshNeedUser: 'A user is required.',
-        sshNeedPassword: 'A password is required.',
-        sshNeedKey: 'A private key path is required.',
-        sshNeedAlias: 'An alias may only contain letters, digits, dots, underscores and hyphens.',
-        sshNeedPort: 'The port must be an integer between 1 and 65535.',
-        sshSave: 'Import',
-        sshSaving: 'Importing…',
-        sshSaveDone: 'Imported into the SSH vault as {alias}. The agent can run ssh_run with that alias now.',
-        sshSaveUpdated: 'Updated the existing vault host {alias}.',
-        sshSaveFailed: 'Import failed: {message}',
         sshCopy: 'Copy SSH command',
         sshCopied: 'Copied',
-        sshCopyFailed: 'Copy failed; select the text manually.',
-        sshCommandLabel: 'SSH command',
-        sshPermissionOff: 'permissions.config is false, so the import button is disabled.',
+        sshCopyFailed: 'Copy the command above manually.',
+        sshCopyHint: 'Your local SSH client will verify the host key.',
+        sshLastCheck: 'Last checked {time}',
+        sshIdle: 'Unchecked',
+        sshReady: 'Verified',
+        sshMoved: 'Address changed',
+        sshUnknown: 'Unverified',
+        sshWrongKey: 'Key mismatch',
+        sshUnreachable: 'SSH unavailable',
+        sshOffline: 'Not ready',
+        sshConflict: 'Address conflict',
+        sshNoIp: 'No address',
+        sshNotRunning: 'Not running',
+        sshNotInstalled: 'Not installed',
+        sshInstalled: 'Installed',
+        sshToolsActive: 'Running',
+        sshToolsOff: 'Unavailable',
         dockHint: 'VM state: it moves into the transcript after your first message',
         running: 'Running…',
         noOutput: 'No output',
@@ -926,6 +1144,10 @@ window.__ModuleLoader__.load({
       .${SCOPE} .vm-name .vm-chevron { visibility: hidden; }
       .${SCOPE} .vm-name:is(:hover,:focus-visible,[aria-expanded=true]) .vm-chevron { visibility: visible; }
       .${SCOPE} .vm-stat { display: block; color: ${C.textDim}; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .${SCOPE} .vm-ssh { font-size: 11.5px; overflow-wrap: anywhere; }
+      .${SCOPE} .vm-ssh-panel, .${SCOPE} .vm-ssh-report { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; }
+      .${SCOPE} .vm-ssh-panel { border-top: .5px solid ${C.borderSubtle}; padding-top: 12px; }
+      .${SCOPE} .vm-ssh-panel code { font: 11.5px/1.55 ${MONO}; overflow-wrap: anywhere; }
       .${SCOPE} .vm-status { width: 82px; font-size: 12px; flex: none; gap: 7px; }
       .${SCOPE} .vm-power { min-height: 29px; min-width: 59px; font-size: 12.5px; }
       .${SCOPE} .vm-menu {
@@ -960,7 +1182,8 @@ window.__ModuleLoader__.load({
         .${SCOPE} .vm-detail { column-gap: 9px; }
       }
       @container vm-list (max-width: 315px) {
-        .${SCOPE} .vm-logo { display: none; }
+        .${SCOPE} .vm-logo svg { width: 22px; height: 22px; }
+        .${SCOPE} .vm-name { gap: 6px; }
       }
     `
     const EDITOR_CSS = `
@@ -1034,6 +1257,13 @@ window.__ModuleLoader__.load({
       }
       .${SCOPE} .vm-editor textarea { resize: vertical; }
       .${SCOPE} .vm-editor :disabled { opacity: .6; }
+      .${SCOPE} .vm-branches { list-style: none; padding: 0; margin: 0; overflow-wrap: anywhere; }
+      .${SCOPE} .vm-branches .vm-branches { border-left: 1px solid ${C.border}; padding-left: 12px; margin-left: 8px; }
+      .${SCOPE} .vm-leaf { text-align: center; width: 32px; color: ${C.textDim}; }
+      .${SCOPE} .vm-snap .vm-grow > span { margin-left: 6px; }
+      .${SCOPE} .vm-branches .vm-branches .vm-branches .vm-branches { padding-left: 6px; margin-left: 3px; }
+      .${SCOPE} .vm-snap { padding: 7px 0; flex-wrap: wrap; }
+      .${SCOPE} .vm-snap .vm-grow { min-width: 75px; }
       .${SCOPE} .vm-tip { padding: 10px 12px; border-radius: ${C.radiusMd}; background: ${C.surface}; font-size: 12px; }
       .${SCOPE} .vm-submit { justify-content: flex-end; border-top: 1px solid ${C.borderSubtle}; padding-top: 14px; flex-wrap: wrap; }
       .${SCOPE} .vm-stack summary { cursor: pointer; color: ${C.textDim}; font-size: 12.5px; }
@@ -1091,67 +1321,143 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /**
-     * 提交给 dsh-ssh-vault 的字段集合。
-     *
-     * 必须与 `lib/ssh-import.js` 的 `SSH_VAULT_SAVE_FIELDS` 保持一致——测试会比对两处。
-     * 只发这里列出的键，是为了让「导入」这件事的字段范围有一个可审计的边界：多传一个
-     * `sudoPassword` 之类的字段，就等于替用户做了他没同意的决定。
-     */
-    const SSH_SAVE_FIELDS = ['alias', 'host', 'port', 'username', 'shell', 'description', 'tags', 'authType', 'password', 'privateKeyPath', 'passphrase']
-
-    /**
-     * 调一次**另一个插件**的接口。
-     *
-     * dsh-ssh-vault 的保险库由它自己加密，密文只认它自己的密钥，所以写入必须走它的
-     * `ssh-vault/save`。请求发自同一个页面：同源、自动带上会话 cookie，因此与它设置页
-     * 里的保存是同一权限级别，区别只是表单由我们这边渲染。
-     *
-     * 三种失败必须分开，因为处置方式不同：
-     * - `missing` —— 路由不存在（插件没装）：降级为「复制命令」；
-     * - `denied` —— 路由在但请求没被信任：让用户刷新；
-     * - `error` —— 对方给出了具体错误（例如别名字符非法）：原样透传它的措辞，那才是
-     *   用户需要看的话。
-     *
-     * @param action - 路由末段，如 `save`。
-     * @param payload - JSON 请求体。
-     * @param options - 超时。
-     * @returns `{ state: 'ok', value }` / `{ state: 'missing' }` / `{ state: 'denied' }` / `{ state: 'error', detail }`。
-     */
-    async function callSshVault(action, payload, { timeoutMs = 4000 } = {}) {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), timeoutMs)
+    // Host credentials belong to the SSH Vault editor. Only public fields can
+    // cross into that component. Never send this object to save or vmImport.
+    const SSH_SEED_FIELDS = ['alias', 'host', 'port', 'username', 'shell', 'description', 'tags']
+    async function vaultRequest(payload, t, signal, timeoutMs = 50000) {
+      const handle = new AbortController()
+      const cancel = () => handle.abort()
+      signal?.addEventListener('abort', cancel, { once: true })
+      const timer = setTimeout(cancel, timeoutMs)
       try {
-        const response = await fetch(`ssh-vault/${action}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload ?? {}),
-          signal: controller.signal,
+        if (signal?.aborted) return { error: t('sshCancelled') }
+        const response = await fetch('ssh-vault/vmLinks', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload), signal: handle.signal,
         })
-        if (response.status === 404) return { state: 'missing' }
-        if (response.status === 401 || response.status === 403) return { state: 'denied' }
-        // 路由没注册时，Web 服务器可能用前端 fallback 回一份 200 的 HTML；按内容类型识破它。
-        const type = String(response.headers.get('content-type') ?? '')
-        if (!type.includes('application/json')) return { state: 'missing' }
-        if (!response.ok) return { state: 'error', detail: `HTTP ${response.status}` }
-        let envelope
-        try {
-          envelope = await response.json()
-        } catch {
-          return { state: 'missing' }
+        if (response.status === 401 || response.status === 403) return { error: t('sshDenied'), code: 'denied' }
+        if (response.status === 404 || !response.headers.get('content-type')?.includes('application/json')) {
+          return { error: t('sshUnavailableTitle'), missing: true }
         }
-        if (envelope !== null && typeof envelope === 'object' && envelope.ok === true) {
-          return { state: 'ok', value: envelope.value }
-        }
-        return { state: 'error', detail: envelope?.error?.message ?? '' }
-      } catch (error) {
-        return {
-          state: 'error',
-          detail: error?.name === 'AbortError' ? 'timeout' : String(error?.message ?? error),
-        }
+        const envelope = await response.json()
+        if (envelope?.ok === true && envelope.value) return { value: envelope.value }
+        return { error: envelope?.error?.message || t('sshUnavailable'), code: envelope?.error?.code }
+      } catch {
+        return { error: t(handle.signal.aborted ? 'sshTimeout' : 'sshUnavailable') }
       } finally {
         clearTimeout(timer)
+        signal?.removeEventListener('abort', cancel)
       }
+    }
+
+    const toolLabels = {
+      running: 'sshToolsActive', installed: 'sshInstalled', notrunning: 'sshNotRunning',
+      notinstalled: 'sshNotInstalled', unavailable: 'sshToolsOff',
+    }
+    const sshStates = {
+      stopped: 'sshOffline', paused: 'sshOffline', unavailable: 'sshRuntime', tools: 'sshNoTools', 'no-address': 'sshNoAddress',
+      unreachable: 'sshUnreachable', conflict: 'sshCollision', mismatch: 'sshMismatch',
+      unknown: 'sshUnknown', changed: 'sshMoved', ready: 'sshReady',
+    }
+    const shortStates = { ...sshStates, mismatch: 'sshWrongKey', conflict: 'sshConflict',
+      'no-address': 'sshNoIp', tools: 'sshOffline', unavailable: 'sshOffline' }
+    const endpointText = (host, port) => (host?.includes(':') ? '[' + host + ']' : host) + ':' + port
+
+    // The ordinary seven-second list refresh never initiates an SSH handshake.
+    // These independent reads cannot hold up the VM controls.
+    function useSshOverview(vms, tRef) {
+      const [links, setLinks] = useState({})
+      const [tools, setTools] = useState({})
+      const [checks, setChecks] = useState({})
+      const [unavailable, setUnavailable] = useState(false)
+      const [revision, setRevision] = useState(0)
+      const runningKeys = vms.filter(vm => vm.sshKey && vm.state === 'running').map(vm => vm.sshKey).sort().join(',')
+      useEffect(() => {
+        const keys = vms.map(vm => vm.sshKey).filter(Boolean)
+        if (!keys.length) {
+          setLinks({})
+          setChecks({})
+          return
+        }
+        const handle = new AbortController()
+        const { signal } = handle
+        const refresh = async () => {
+          const result = {}
+          for (let i = 0; i < keys.length; i += 1024) {
+            const reply = await vaultRequest({ action: 'list', keys: keys.slice(i, i + 1024) }, tRef.current, signal, 4000)
+            if (signal.aborted) return
+            if (!Array.isArray(reply.value?.links)) {
+              // A slow badge request must not unmount an in-progress Vault form.
+              // Clear privileged data immediately on lock, auth failure or unload.
+              if (reply.missing || ['locked', 'denied', 'compat-disabled', 'missing'].includes(reply.code)) {
+                setLinks({})
+                setUnavailable(true)
+              }
+              setChecks({})
+              return
+            }
+            for (const link of reply.value.links) result[link.key] = link
+          }
+          setUnavailable(false)
+          setLinks(result)
+        }
+        refresh()
+        const running = new Set(runningKeys.split(','))
+        setChecks(previous => Object.fromEntries(Object.entries(previous)
+          .filter(([key, row]) => running.has(key) && Date.now() - row.at < 60000)))
+        return () => handle.abort()
+      }, [vms, revision])
+
+      // A long Tools read should survive unrelated VM list refreshes. Update
+      // progressively instead of waiting for the last VM in a large inventory.
+      useEffect(() => {
+        const handle = new AbortController()
+        const { signal } = handle
+        const running = runningKeys ? runningKeys.split(',') : []
+        let timer
+        setTools(old => Object.fromEntries(Object.entries(old).filter(([key]) => running.includes(key))))
+        const readTools = async () => {
+          if (document.visibilityState === 'hidden') {
+            timer = setTimeout(readTools, 7000)
+            return
+          }
+          for (let i = 0; i < running.length; i += 12) {
+            const keys = running.slice(i, i + 12)
+            const reply = await call('sshTools', { keys }, tRef.current, signal)
+            if (signal.aborted) return
+            const chunk = Object.fromEntries(keys.map(key => [key, 'unavailable']))
+            if (Array.isArray(reply.value)) for (const row of reply.value) chunk[row.key] = row.tools
+            setTools(old => ({ ...old, ...chunk }))
+          }
+          if (!signal.aborted) timer = setTimeout(readTools, 30000)
+        }
+        if (running.length) readTools()
+        return () => { handle.abort(); clearTimeout(timer) }
+      }, [runningKeys, revision])
+
+      const remember = (key, link, report) => {
+        if (!key) return
+        setChecks(old => ({ ...old, [key]: { at: Date.now(), revision: link?.revision, state: report?.state } }))
+        if (report?.tools) setTools(old => ({ ...old, [key]: report.tools }))
+      }
+      return { links, tools, checks, unavailable, remember, refresh: () => setRevision(n => n + 1) }
+    }
+    function SshStatus({ vm, overview }) {
+      const t = useT()
+      const key = vm.sshKey
+      const link = overview.links[key]
+      const running = vm.state === 'running'
+      if (!key || (!link && !running)) return null
+      const row = overview.checks[key]
+      const checked = running && link && row?.revision === link.revision && row.state && Date.now() - row.at < 60000
+      const state = link?.instance !== vm.sshInstance ? 'sshRelink' : !running ? 'sshOffline'
+        : checked ? shortStates[row.state] : 'sshIdle'
+      const color = state === 'sshReady' ? C.ok : state === 'sshWrongKey' ? C.bad
+        : ['sshMoved', 'sshConflict', 'sshRelink'].includes(state) ? C.warn : undefined
+      const tools = running ? t(toolLabels[overview.tools[key]] ?? 'sshIdle') : t('sshNotRunning')
+      return h('span', { className: 'vm-stat vm-ssh', title: checked ? t('sshLastCheck', { time: formatClock(row.at) }) : undefined },
+        link && h('span', { style: { color } }, 'SSH ', link.alias, ' · ', t(state ?? 'sshIdle'), ' · '),
+        'Tools ', tools)
     }
 
     /**
@@ -1234,32 +1540,198 @@ window.__ModuleLoader__.load({
       'aria-hidden': true, style: { flex: 'none' },
     }, h('path', { d: GLYPHS[name] }))
 
-    // 只用 VMX 提供的系统类型。图案内联，加载本地列表不会向外部网站请求图标。
-    function GuestIcon({ vm }) {
-      const os = (vm.guestOS || vm.guestFamily || '').toLowerCase()
+    // guestOS 使用 VMX 短名（open-vm-tools 的 GUEST_OS_KEY_MAP）。
+    // 这里只决定显示，不能用上次启动留下的 Tools 数据决定执行哪一种客户机命令。
+    const LINUX_SYSTEMS = [
+      [/^kali(?:(?:gnu)?linux|rolling|$)/, 'kali', 'Kali Linux'],
+      [/^(?:linuxmint|mintlinux|mint$)/, 'mint', 'Linux Mint'],
+      [/^ubuntu/, 'ubuntu', 'Ubuntu'],
+      [/^debian/, 'debian', 'Debian'],
+      [/^centos/, 'centos', 'CentOS'],
+      [/^rocky/, 'rocky', 'Rocky Linux'],
+      [/^alma(?:linux|$)/, 'alma', 'AlmaLinux'],
+      [/^redhat(?:linux)?$/, 'redhat', 'Red Hat Linux'],
+      [/^(?:rhel|redhatenterprise)/, 'redhat', 'Red Hat Enterprise Linux'],
+      [/^fedora/, 'fedora', 'Fedora'],
+      [/^oraclelinux/, 'oracle', 'Oracle Linux'],
+      [/^amazonlinux/, 'amazon', 'Amazon Linux'],
+      [/^opensuse/, 'opensuse', 'openSUSE'],
+      [/^(?:sles|sled|suselinuxenterprise)/, 'suse', 'SUSE Linux Enterprise'],
+      [/^suse/, 'suse', 'SUSE Linux'],
+      [/^(?:vmware)?photon/, 'photon', 'Photon OS'],
+      [/^flatcar/, 'flatcar', 'Flatcar'],
+      [/^coreos/, 'coreos', 'CoreOS'],
+      [/^arch(?:linux|$)/, 'arch', 'Arch Linux'],
+      [/^alpine/, 'alpine', 'Alpine Linux'],
+      [/^(?:open)?kylin/, 'kylin', 'Kylin Linux'],
+      [/^asianux/, 'asianux', 'Asianux'],
+      [/^miraclelinux/, 'miracle', 'MIRACLE LINUX'],
+      [/^pardus/, 'pardus', 'Pardus'],
+      [/^prolinux/, 'prolinux', 'ProLinux'],
+      [/^fusionos/, 'fusionos', 'FusionOS'],
+      [/^mandrake/, 'mandriva', 'Mandrake Linux'],
+      [/^mandriva/, 'mandriva', 'Mandriva Linux'],
+      [/^turbolinux/, 'turbo', 'Turbolinux'],
+      [/^nld\d*$/, 'novell', 'Novell Linux Desktop'],
+      [/^oes\d*$/, 'novell', 'Open Enterprise Server'],
+      [/^sjds$/, 'java', 'Sun Java Desktop System'],
+      [/^(?:linux|genericlinux|other(?:\d+x?)?linux|gnulinux)$/, 'linux', 'Linux'],
+    ]
+    const NON_LINUX_SYSTEMS = [
+      [/^(?:winhyperv|hyperv)$/, 'hyperv', 'Microsoft Hyper-V'],
+      [/^win2000.*serv/, 'server', 'Windows 2000 Server'],
+      [/^winnet/, 'server', 'Windows Server 2003'],
+      [/^(?:longhorn|winlonghorn|winserver2008)/, 'server', 'Windows Server 2008'],
+      [/^windows7srv$/, 'server', 'Windows Server 2008 R2'],
+      [/^windows8srv$/, 'server', 'Windows Server 2012'],
+      [/^(?:windows9srv|windows2016srv)$/, 'server', 'Windows Server 2016'],
+      [/^windows2019srv$/, 'server', 'Windows Server 2019'],
+      [/^(?:windows2019srvnext|windows2022srv)$/, 'server', 'Windows Server 2022'],
+      [/^(?:windows2022srvnext|windows2025srv)$/, 'server', 'Windows Server 2025'],
+      [/^(?:win(?:dows)?server|windows\d+srv)/, 'server', 'Windows Server'],
+      [/^(?:winxp|whistler)/, 'winClassic', 'Windows XP'],
+      [/^winvista/, 'winClassic', 'Windows Vista'],
+      [/^windows7$/, 'winClassic', 'Windows 7'],
+      [/^windows8$/, 'winModern', 'Windows 8.x'],
+      [/^windows(?:9|10)$/, 'winModern', 'Windows 10'],
+      [/^windows11$/, 'windows', 'Windows 11'],
+      [/^(?:win(?:\d|me|nt)|nt4)/, 'winClassic', 'Windows'],
+      [/^windows/, 'windows', 'Windows'],
+      [/^(?:darwin|macos|osx)/, 'macos', 'macOS'],
+      [/^freebsd/, 'freebsd', 'FreeBSD'],
+      [/^openbsd/, 'bsd', 'OpenBSD'],
+      [/^netbsd/, 'bsd', 'NetBSD'],
+      [/^bsd$/, 'bsd', 'BSD'],
+      [/^(?:solaris|sunos|oraclesolaris)/, 'solaris', 'Solaris'],
+      [/^(?:vmkernel|(?:vmware)?esx)/, 'esxi', 'VMware ESXi'],
+      [/^crx(?:pod|sys)/, 'crx', 'VMware CRX'],
+      [/^netware/, 'novell', 'Novell NetWare'],
+      [/^(?:ms)?dos$/, 'dos', 'DOS'],
+      [/^os2/, 'os2', 'OS/2'],
+      [/^ecomstation/, 'ecs', 'eComStation'],
+      [/^openserver/, 'sco', 'SCO OpenServer'],
+      [/^unixware/, 'unixware', 'UnixWare'],
+    ]
+
+    function guestSystem(vm) {
+      const raw = String(vm.guestOS || '').trim()
+      const key = raw.toLowerCase().replace(/^(?:arm|arm64|aarch64|riscv)-/, '')
+        .replace(/[-_](?:32|64)$/, '').replace(/[-_ ./]/g, '')
+      // “other” 在老版本的 guestFamily 中会被归到 BSD，不能据此显示 BSD。
+      const keyOrFamily = key || vm.guestFamily
+      const fixed = NON_LINUX_SYSTEMS.find(([pattern]) => pattern.test(keyOrFamily))
+      const configured = LINUX_SYSTEMS.find(([pattern]) => pattern.test(keyOrFamily))
+      // Kali 等衍生版常复用 Debian 的配置类型。忽略过期的跨系统记录和笼统的 Linux 名称。
+      const distro = String(vm.guestDistro || '').toLowerCase().replace(/[-_ ./]/g, '')
+      const detected = !fixed && key !== 'vmwareencrypted' && distro &&
+        LINUX_SYSTEMS.find(([pattern, icon]) => icon !== 'linux' && pattern.test(distro))
+      const match = fixed || detected || configured
+      const icon = match?.[1] ?? (vm.guestFamily === 'linux' ? 'linux' : 'other')
+      const label = match?.[2] ?? (icon === 'linux' ? 'Linux' : '')
+      const title = label && raw && label.toLowerCase() !== raw.toLowerCase() ? label + ' · ' + raw : label || raw
+      return { icon, title, reported: detected && raw && detected !== configured ? label : '' }
+    }
+
+    // 所有图案只创建一次，按 32 × 32 绘制。不从客户机字段生成 URL、SVG 或 HTML。
+    function guestArtwork() {
       const path = (fill, d) => h('path', { fill, d })
-      let shape
-      if (/^win/.test(os)) {
-        shape = path('#1684df', 'M3 3h12v12H3zm14 0h12v12H17zM3 17h12v12H3zm14 0h12v12H17z')
-      } else if (os.startsWith('centos')) {
-        shape = ['#a12d94', '#e9a814', '#2874a6', '#78a834'].map((fill, i) =>
+      const disk = (fill, r = 15) => h('circle', { fill, cx: 16, cy: 16, r })
+      const group = (...shapes) => h('g', null, ...shapes)
+      const badge = (fill, code) => group(
+        h('rect', { x: 1.5, y: 2, rx: 6, width: 29, height: 28, fill }),
+        h('text', { x: 16, y: 16.8, fill: '#fff', fontFamily: 'Arial, sans-serif', fontWeight: 700,
+          fontSize: code.length > 2 ? 11 : 15, textAnchor: 'middle', dominantBaseline: 'central' }, code))
+      // 24 × 24 路径来自 Simple Icons 16.0.0（https://github.com/simple-icons/simple-icons/tree/16.0.0/icons）。
+      const mark = (fill, d) => h('path', { fill, d, transform: 'translate(1 1) scale(1.25)' })
+      const gecko = 'M10.724 0a12 12 0 0 0-9.448 4.623c1.464.391 2.5.727 2.81.832.005-.19.037-1.893.037-1.893s.004-.04.025-.06c.026-.026.065-.018.065-.018.385.056 8.602 1.274 12.066 3.292.427.25.638.517.902.786.958.99 2.223 5.108 2.359 5.957.005.033-.036.07-.054.083a5.177 5.177 0 0 1-.313.228c-.82.55-2.708 1.872-5.13 1.656-2.176-.193-5.018-1.44-8.445-3.699.336.79.668 1.58 1 2.371.497.258 5.287 2.7 7.651 2.651 1.904-.04 3.941-.968 4.756-1.458 0 0 .179-.108.257-.048.085.066.061.167.041.27-.05.234-.164.66-.242.863l-.065.165c-.093.25-.183.482-.356.625-.48.436-1.246.784-2.446 1.305-1.855.812-4.865 1.328-7.66 1.31-1.001-.022-1.968-.133-2.817-.232-1.743-.197-3.161-.357-4.026.269A12 12 0 0 0 10.724 24a12 12 0 0 0 12-12 12 12 0 0 0-12-12zM13.4 6.963a3.503 3.503 0 0 0-2.521.942 3.498 3.498 0 0 0-1.114 2.449 3.528 3.528 0 0 0 3.39 3.64 3.48 3.48 0 0 0 2.524-.946 3.504 3.504 0 0 0 1.114-2.446 3.527 3.527 0 0 0-3.393-3.64zm-.03 1.035a2.458 2.458 0 0 1 2.368 2.539 2.43 2.43 0 0 1-.774 1.706 2.456 2.456 0 0 1-1.762.659 2.461 2.461 0 0 1-2.364-2.542c.02-.655.3-1.26.777-1.707a2.419 2.419 0 0 1 1.756-.655zm.402 1.23c-.602 0-1.087.325-1.087.727 0 .4.485.725 1.087.725.6 0 1.088-.326 1.088-.725 0-.402-.487-.726-1.088-.726Z'
+      return {
+        kali: group(disk('#3475bd'), h('g', { transform: 'translate(3 3.8) scale(.78)', stroke: '#fff',
+          strokeWidth: .62, strokeLinejoin: 'round' }, mark('#fff', 'M12.778 5.943s-1.97-.13-5.327.92c-3.42 1.07-5.36 2.587-5.36 2.587s5.098-2.847 10.852-3.008zm7.351 3.095l.257-.017s-1.468-1.78-4.278-2.648c1.58.642 2.954 1.493 4.021 2.665zm.42.74c.039-.068.166.217.263.337.004.024.01.039-.045.027-.005-.025-.013-.032-.013-.032s-.135-.08-.177-.137c-.041-.057-.049-.157-.028-.195zm3.448 8.479s.312-3.578-5.31-4.403a18.277 18.277 0 0 0-2.524-.187c-4.506.06-4.67-5.197-1.275-5.462 1.407-.116 3.087.643 4.73 1.408-.007.204.002.385.136.552.134.168.648.35.813.445.164.094.691.43 1.014.85.07-.131.654-.512.654-.512s-.14.003-.465-.119c-.326-.122-.713-.49-.722-.511-.01-.022-.015-.055.06-.07.059-.049-.072-.207-.13-.265-.058-.058-.445-.716-.454-.73-.009-.016-.012-.031-.04-.05-.085-.027-.46.04-.46.04s-.575-.283-.774-.893c.003.107-.099.224 0 .469-.3-.127-.558-.344-.762-.88-.12.305 0 .499 0 .499s-.707-.198-.82-.85c-.124.293 0 .469 0 .469s-1.153-.602-3.069-.61c-1.283-.118-1.55-2.374-1.43-2.754 0 0-1.85-.975-5.493-1.406-3.642-.43-6.628-.065-6.628-.065s6.45-.31 11.617 1.783c.176.785.704 2.094.989 2.723-.815.563-1.733 1.092-1.876 2.97-.143 1.878 1.472 3.53 3.474 3.58 1.9.102 3.214.116 4.806.942 1.52.84 2.766 3.4 2.89 5.703.132-1.709-.509-5.383-3.5-6.498 4.181.732 4.549 3.832 4.549 3.832zM12.68 5.663l-.15-.485s-2.484-.441-5.822-.204C3.37 5.211 0 6.38 0 6.38s6.896-1.735 12.68-.717Z'))),
+        mint: mark('#64a531', 'M5.438 5.906v8.438c0 2.06 1.69 3.75 3.75 3.75h5.625c2.06 0 3.75-1.69 3.75-3.75V9.656a2.827 2.827 0 0 0-2.813-2.812 2.8 2.8 0 0 0-1.875.737A2.8 2.8 0 0 0 12 6.844a2.827 2.827 0 0 0-2.812 2.812v4.688h1.875V9.656c0-.529.408-.937.937-.937s.938.408.938.937v4.688h1.875V9.656c0-.529.408-.937.937-.937s.938.408.938.937v4.688a1.86 1.86 0 0 1-1.875 1.875H9.188a1.86 1.86 0 0 1-1.875-1.875V5.906ZM12 0C5.384 0 0 5.384 0 12s5.384 12 12 12 12-5.384 12-12S18.616 0 12 0m0 1.875A10.11 10.11 0 0 1 22.125 12 10.11 10.11 0 0 1 12 22.125 10.11 10.11 0 0 1 1.875 12 10.11 10.11 0 0 1 12 1.875'),
+        arch: mark('#1793d1', 'M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74zM22.898 21.36v-.623h-.234v-.084h.562v.084h-.234v.623h.331v-.707h.142l.167.5.034.107a2.26 2.26 0 01.038-.114l.17-.493H24v.707h-.091v-.593l-.206.593h-.084l-.205-.602v.602h-.091'),
+        redhat: mark('#e4292b', 'M16.009 13.386c1.577 0 3.86-.326 3.86-2.202a1.765 1.765 0 0 0-.04-.431l-.94-4.08c-.216-.898-.406-1.305-1.982-2.093-1.223-.625-3.888-1.658-4.676-1.658-.733 0-.947.946-1.822.946-.842 0-1.467-.706-2.255-.706-.757 0-1.25.515-1.63 1.576 0 0-1.06 2.99-1.197 3.424a.81.81 0 0 0-.028.245c0 1.162 4.577 4.974 10.71 4.974m4.101-1.435c.218 1.032.218 1.14.218 1.277 0 1.765-1.984 2.745-4.593 2.745-5.895.004-11.06-3.451-11.06-5.734a2.326 2.326 0 0 1 .19-.925C2.746 9.415 0 9.794 0 12.217c0 3.969 9.405 8.861 16.851 8.861 5.71 0 7.149-2.582 7.149-4.62 0-1.605-1.387-3.425-3.887-4.512'),
+        freebsd: mark('#d54135', 'M23.682 2.406c-.001-.149-.097-.187-.24-.189h-.25v.659h.108v-.282h.102l.17.282h.122l-.184-.29c.102-.012.175-.065.172-.18zm-.382.096v-.193h.13c.06-.002.145.011.143.089.005.09-.08.107-.153.103h-.12zM21.851 1.49c1.172 1.171-2.077 6.319-2.626 6.869-.549.548-1.944.044-3.115-1.128-1.172-1.171-1.676-2.566-1.127-3.115.549-.55 5.697-3.798 6.868-2.626zM1.652 6.61C.626 4.818-.544 2.215.276 1.395c.81-.81 3.355.319 5.144 1.334A11.003 11.003 0 0 0 1.652 6.61zm18.95.418a10.584 10.584 0 0 1 1.368 5.218c0 5.874-4.762 10.636-10.637 10.636C5.459 22.882.697 18.12.697 12.246.697 6.371 5.459 1.61 11.333 1.61c1.771 0 3.441.433 4.909 1.199-.361.201-.69.398-.969.574-.428-.077-.778-.017-.998.202-.402.402-.269 1.245.263 2.2.273.539.701 1.124 1.25 1.674.103.104.208.202.315.297 1.519 1.446 3.205 2.111 3.829 1.486.267-.267.297-.728.132-1.287.167-.27.35-.584.538-.927zm2.814-5.088c-.322 0-.584.266-.584.595s.261.595.584.595c.323 0 .584-.266.584-.595s-.261-.595-.584-.595zm0 1.087c-.252 0-.457-.22-.457-.492s.204-.492.457-.492c.252 0 .457.22.457.492s-.204.492-.457.492z'),
+        opensuse: mark('#6ba827', gecko),
+        suse: mark('#17a67b', gecko),
+
+        windows: path('#1684df', 'M3 3h12v12H3zm14 0h12v12H17zM3 17h12v12H3zm14 0h12v12H17z'),
+        winModern: path('#118ee4', 'M1 6l12-1.7V15H1zm13.5-2L31 1.6V15H14.5zM1 16.5h12v10.9L1 25.7Zm13.5 0H31V30l-16.5-2.4Z'),
+        winClassic: group(path('#e85426', 'M7 5q5-3 11 0L15.5 15q-6-3-11 0Z'),
+          path('#7dbd28', 'M19.5 5.7q6 3 11 0L28 15.7q-5 3-11 0Z'),
+          path('#188dd5', 'M4 16.8q5-3 11 0L12.5 27q-6-3-11 0Z'),
+          path('#ffbc18', 'M16.5 17.5q6 3 11 0L25 27.7q-5 3-11 0Z')),
+        server: group(path('#1483d3', 'M2 3h28v17H2zM2 22h28v7H2z'),
+          path('#fff', 'M10 6h5v5h-5zm7 0h5v5h-5zm-7 7h5v4h-5zm7 0h5v4h-5zM5 25h12v1.5H5zm19-.5h2.5V27H24z')),
+        macos: path('currentColor', 'M22.7 1c.3 3-2.4 7.4-6.5 7.4C16 5 19.1 1.2 22.7 1ZM27.8 11c-5.6 3.7-4.7 10.2 1.1 12.6-1.4 3.4-4.1 7.7-7.2 7.3-2-.2-3.1-1.3-5.4-1.3-2.1 0-3.7 1.4-5.6 1.3C6.2 30.6.5 19 4.1 12.4 6.4 8.2 10.6 7.1 15 9.2c2.9 1.4 7.1-4.5 12.8 1.8Z'),
+        centos: ['#a12d94', '#e9a814', '#2874a6', '#78a834'].map((fill, i) =>
           h('path', { key: i, fill, transform: `rotate(${i * 90} 16 16)`,
-            d: 'M16 0l3.6 3.6h-7.2zm-5 4.8h4.4V14l-7-7Zm5.6 0H21l2.6 2.6-7 6.6ZM4.8 4.8h4.5L6.7 7.4l7.1 7.9h-9Z' }))
-      } else if (os.startsWith('ubuntu')) {
-        shape = h('g', { transform: 'rotate(-30 16 16)' },
+            d: 'M16 0l3.6 3.6h-7.2zm-5 4.8h4.4V14l-7-7Zm5.6 0H21l2.6 2.6-7 6.6ZM4.8 4.8h4.5L6.7 7.4l7.1 7.9h-9Z' })),
+        ubuntu: h('g', { transform: 'rotate(-30 16 16)' },
           h('circle', { fill: '#e85420', cx: 16, cy: 16, r: 15 }),
           h('circle', { fill: 'none', stroke: '#fff', strokeWidth: 3, cx: 16, cy: 16, r: 7.9 }),
           ...[0, 120, 240].map(a => h('g', { key: a, transform: `rotate(${a} 16 16)`, stroke: '#e85420', strokeWidth: 1.2 },
-            h('circle', { cx: 16, cy: 6.5, r: 2.9, fill: '#fff' }), h('path', { d: 'M16 20v7' }))))
-      } else if (os.startsWith('debian')) {
-        shape = path('#d61955', 'M21 31C8 29 2 19 5 10 7 3 14 0 21 3c8 3 9 11 4 16-4 4-11 3-13-2-2-5 2-9 6-8-3 0-6 4-4 7 2 4 7 4 9 0 3-5 0-11-6-11C11 5 7 10 8 17c0 6 6 12 13 14ZM17 14c1 2 3 1 4-1 0 3-3 5-4 1Z')
-      } else if (os.startsWith('rocky')) {
-        shape = h('g', null, h('circle', { cx: 16, cy: 16, r: 14.5, fill: '#19ad8c' }),
-          path('#fff', 'M3.2 22.9 16 10l9.5 9.5-4.2 4.2-5.3-5.3-9.3 9.3Z'))
-      } else if (vm.guestFamily === 'linux') {
-        shape = h('path', { stroke: C.info, strokeWidth: 2, strokeLinecap: 'round', fill: 'none', d: 'M3 5h26v22H3ZM9 12l4 4-4 4m8 0h5' })
+            h('circle', { cx: 16, cy: 6.5, r: 2.9, fill: '#fff' }), h('path', { d: 'M16 20v7' })))),
+        debian: path('#d61955', 'M21 31C8 29 2 19 5 10 7 3 14 0 21 3c8 3 9 11 4 16-4 4-11 3-13-2-2-5 2-9 6-8-3 0-6 4-4 7 2 4 7 4 9 0 3-5 0-11-6-11C11 5 7 10 8 17c0 6 6 12 13 14ZM17 14c1 2 3 1 4-1 0 3-3 5-4 1Z'),
+        rocky: h('g', null, h('circle', { cx: 16, cy: 16, r: 14.5, fill: '#19ad8c' }),
+          path('#fff', 'M3.2 22.9 16 10l9.5 9.5-4.2 4.2-5.3-5.3-9.3 9.3Z')),
+        alma: ['#18b699', '#508acf', '#9b5bb5', '#e3415a', '#f68639', '#f5c343'].map((fill, i) =>
+          h('path', { key: i, fill, transform: `rotate(${i * 60} 16 16)`,
+            d: 'M15 7a3.35 3.35 0 1 1 6.1-3.1l2.8 5.4-3.4 5.9Z' })),
+        fedora: group(path('#3977bc', 'M1 16a15 15 0 1 1 15 15H6a5 5 0 0 1-5-5Z'),
+          h('path', { d: 'M15.7 20.4a4.5 4.5 0 1 1-4.5-4.5h9.7m-5.2 4.5v-9.6a4.5 4.5 0 0 1 7.8-3',
+            fill: 'none', stroke: '#fff', strokeWidth: 3.1, strokeLinecap: 'round' })),
+        oracle: h('rect', { x: 3.2, y: 7.9, width: 25.6, height: 16.2, rx: 8.1, fill: 'none', stroke: '#e83f31', strokeWidth: 4.4 }),
+        amazon: group(disk('#233b56'),
+          path('#fff', 'M10 10C10 4 22 3 22 10v7l1.3 2-3 2-1.7-1.7C14 23 9 21 9 16c0-4 4-5 9-5v-1c0-2.7-4-2.7-4.4.4Zm8 3.6c-3 0-5 .6-5 2.7 0 3.2 5 2.5 5-1.2Z'),
+          path('#ffaf24', 'M6 21q10 6 19 1-8 9-19-1m16 0q3-1.6 5-.2l-1.9 4V22Z')),
+        alpine: group(path('#1385ac', 'M8 2h16l8 14-8 14H8L0 16Z'),
+          path('#fff', 'M3 21 13 9l3 3 3-4 10 13-10-9-2 2 4 6-8-7Z')),
+        linux: group(
+          h('path', { fill: '#202934', stroke: '#a5aeba', strokeWidth: .7,
+            d: 'M16 1c5 0 6.4 3.5 6.5 9.6.1 4.7 5.5 7.1 5.5 13.5C28 29 21 30 16 30S4 29 4 24.1c0-6.4 5.4-8.8 5.5-13.5C9.6 4.5 11 1 16 1Z' }),
+          path('#fff', 'M16 12c-6 0-11.8 16 0 16s6-16 0-16ZM11 9a2.2 3 0 1 0 4.4 0 2.2 3 0 1 0-4.4 0m5.6 0A2.2 3 0 1 0 21 9a2.2 3 0 1 0-4.4 0'),
+          path('#202934', 'M13 9.5a1 1.6 0 1 0 2 0 1 1.6 0 1 0-2 0m4 0a1 1.6 0 1 0 2 0 1 1.6 0 1 0-2 0'),
+          path('#ffb620', 'M11.4 13Q16 8 20.6 13L16 16ZM3 24l4-1.5 5 7-2 1.7-8-2Zm26 0-4-1.5-5 7 2 1.7 8-2Z')),
+        esxi: h('g', { fill: 'none', strokeWidth: 3.6 },
+          h('rect', { x: 3, y: 3, width: 17, height: 17, rx: 4.3, stroke: '#229cca' }),
+          h('rect', { x: 12, y: 12, width: 17, height: 17, rx: 4.3, stroke: '#8fbd36' })),
+        photon: group(disk('#2687bd'), path('#fff', 'M20 3 7 18h8l-3 11 13-16h-8Z')),
+        solaris: group(disk('#f28d23', 7),
+          ...Array.from({ length: 12 }, (_, i) => h('path', { key: i, fill: '#f28d23', d: 'M14 7 16 .5 18 7Z',
+            transform: `rotate(${i * 30} 16 16)` }))),
+        flatcar: group(disk('#317da9'), path('#fff', 'M9 8h15l-2 4H9Zm0 6h11l-2 4h-5v6H9Z')),
+        dos: group(h('rect', { x: 1, y: 4, width: 30, height: 24, rx: 4, fill: '#30455f' }),
+          path('#fff', 'M6 12l2-2 6 6-6 6-2-2 4-4zm9 8h10v2h-10Z')),
+        kylin: badge('#d84931', 'K'),
+        coreos: badge('#4283b6', 'Co'),
+        asianux: badge('#b84e33', 'Ax'),
+        miracle: badge('#1672ba', 'ML'),
+        pardus: badge('#aa680e', 'P'),
+        prolinux: badge('#465da4', 'PL'),
+        fusionos: badge('#167e91', 'Fo'),
+        mandriva: badge('#4077b5', 'M'),
+        turbo: badge('#cf4133', 'TL'),
+        novell: badge('#cf3632', 'N'),
+        java: badge('#4e6c9c', 'JS'),
+        hyperv: badge('#217cd3', 'HV'),
+        crx: badge('#247995', 'CRX'),
+        bsd: badge('#a45432', 'BSD'),
+        os2: badge('#2b5da8', 'OS/2'),
+        ecs: badge('#396c97', 'eC'),
+        sco: badge('#106c94', 'SCO'),
+        unixware: badge('#3d7498', 'UW'),
       }
-      return h('span', { className: 'vm-logo', style: { flex: 'none', color: C.textDim } },
+    }
+
+    const GUEST_ART = guestArtwork()
+    function GuestIcon({ vm }) {
+      const t = useT()
+      const { icon, title, reported } = vm.system
+      const label = title || t('unknownOs')
+      const tooltip = reported ? t('lastGuestOs', { name: reported, id: vm.guestOS }) : label
+      const shape = GUEST_ART[icon]
+      return h('span', { className: 'vm-logo', role: 'img', 'aria-label': label, title: tooltip, 'data-os': icon,
+        style: { flex: 'none', color: C.text } },
         shape ? h('svg', { width: 30, height: 30, viewBox: '0 0 32 32', 'aria-hidden': true, style: { display: 'block' } }, shape)
           : h(VmSettingsIcon, { size: 30 }))
     }
@@ -1376,12 +1848,16 @@ window.__ModuleLoader__.load({
       const [state, setState] = useState({ status: 'loading', items: [], error: '' })
       const [name, setName] = useState('')
       const [note, setNote] = useState('')
+      const [preview, setPreview] = useState(null)
+      const [collapsed, setCollapsed] = useState([])
       const [busy, setBusy] = useState(false)
       useLeaveGuard(props.guard, busy, !!(name || note))
 
       const load = useCallback(async () => {
         const result = await call('snapshots', { id: entry.id }, t)
-        if (result.ok) setState({ status: 'ready', items: result.value.snapshots ?? [], error: '' })
+        setPreview(null)
+        setCollapsed([])
+        if (result.ok) setState({ status: 'ready', items: result.value.snapshots ?? [], revision: result.value.revision, error: '' })
         else setState({ status: 'ready', items: [], error: result.error })
       }, [entry.id])
 
@@ -1390,44 +1866,77 @@ window.__ModuleLoader__.load({
       const run = async (action, payload) => {
         setBusy(true)
         const result = await call(action, payload, t)
+        await load()
         setBusy(false)
         if (!result.ok) {
           setState((s) => ({ ...s, error: result.error }))
           return false
         }
-        await load()
         props.onChanged(result.value?.message ?? '')
         return true
       }
 
+      const tree = [], stack = [], counts = new Map()
+      state.items.forEach((snapshot, i) => {
+        const node = { ...snapshot, i, children: [] }
+        counts.set(node.name, (counts.get(node.name) || 0) + 1)
+        while (stack.length && stack.at(-1).depth >= (snapshot.depth || 0)) stack.pop()
+        ;(stack.at(-1)?.children ?? tree).push(node)
+        stack.push(node)
+      })
+      const branch = nodes => h('ul', { className: 'vm-branches' }, ...nodes.map(node => {
+        const { i, name, children } = node
+        const open = !collapsed.includes(i)
+        const ambiguous = counts.get(name) > 1
+        const locked = ambiguous || busy || props.readOnly
+        const pick = action => setPreview({ action, i, protect: true, children: false })
+        return h('li', { key: i },
+          h('div', { className: 'vm-bar vm-snap' },
+            children.length === 0 && h('span', { className: 'vm-leaf', 'aria-hidden': true }, '•'),
+            children.length > 0 && h('button', { type: 'button', className: 'vm-btn vm-icon',
+              'aria-expanded': open, 'aria-label': t(open ? 'snapshotCollapse' : 'snapshotExpand') + ' ' + name,
+              onClick: () => setCollapsed(open ? [...collapsed, i] : collapsed.filter(n => n !== i)) }, open ? '▾' : '▸'),
+            h('div', { className: 'vm-grow' },
+              h('strong', null, name),
+              node.current && h('span', { style: S.badge }, t('snapshotCurrent')),
+              (node.note || node.createdAt) && h('div', { style: S.hint }, [node.note, node.createdAt && formatClock(node.createdAt)].filter(Boolean).join(' · ')),
+              ambiguous && h('div', { style: S.error }, t('snapshotAmbiguous'))),
+            h('button', { type: 'button', style: S.miniButton, disabled: locked, onClick: () => pick('snapshotRevert') }, t('snapshotRevert')),
+            h('button', { type: 'button', style: { ...S.miniButton, ...S.danger }, disabled: locked, onClick: () => pick('snapshotDelete') }, t('snapshotDelete'))),
+          preview?.i === i && impact,
+          open && children.length > 0 && branch(children))
+      }))
+      let impact
+      if (preview) {
+        const { action, i, protect, children } = preview
+        const target = state.items[i]
+        const revert = action === 'snapshotRevert'
+        let end = i + 1
+        while (state.items[end]?.depth > target.depth) end++
+        const count = end - i - 1
+        const affected = state.items.slice(i, children ? end : i + 1)
+        impact = h('div', { className: 'vm-tip vm-stack', role: 'group', 'aria-label': t(action) },
+          h('strong', null, t(action) + ' · ' + target.name),
+          revert && h('div', null, t('snapshotWarning')),
+          (revert || count > 0) && h('label', { style: S.row },
+            h('input', { type: 'checkbox', checked: revert ? protect : children, disabled: busy,
+              onChange: e => setPreview({ ...preview, [revert ? 'protect' : 'children']: e.target.checked }) }),
+            t(revert ? 'snapshotProtect' : 'snapshotBranch')),
+          !revert && h('div', { style: S.error }, t('snapshotImpact', { count: affected.length }),
+            h('div', { style: { maxHeight: 160, overflow: 'auto' } }, ...affected.map((s, n) =>
+              h('div', { key: n }, '› '.repeat(Math.min(12, (s.depth || 0) - (target.depth || 0))), s.name, s.current && ' · ' + t('snapshotCurrent'))))),
+          !revert && !children && count > 0 && h('span', null, t('snapshotRetain', { count })),
+          h('div', { style: S.row },
+            h('button', { type: 'button', className: 'vm-btn', disabled: busy, onClick: () => setPreview(null) }, t('cancel')),
+            h('button', { type: 'button', className: 'vm-btn', disabled: busy || props.readOnly,
+              style: !revert || !protect ? S.danger : S.primary, onClick: () => run(action, {
+                id: entry.id, name: target.name, revision: state.revision, confirm: true, ...(revert ? { protect } : { children }),
+              }) }, t('applySnapshot'))))
+      }
       return h('div', { className: 'vm-stack' },
-        h('div', { style: S.cardHead }, h('span', { style: S.name }, t('snapshots'))),
-        state.items.length === 0
-          ? h('div', { style: S.hint }, state.status === 'loading' ? t('loading') : t('snapshotEmpty'))
-          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
-            ...state.items.map((snapshot) => h('div', { key: snapshot.name, style: { ...S.row, justifyContent: 'space-between' } },
-              h('span', { style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } },
-                h('span', { style: { fontFamily: MONO } }, snapshot.name),
-                snapshot.current === true ? h('span', { style: S.badge }, t('snapshotCurrent')) : null,
-                snapshot.note ? h('span', { style: { ...S.hint, marginLeft: '6px' } }, snapshot.note) : null,
-                snapshot.createdAt ? h('span', { style: { ...S.hint, marginLeft: '6px' } }, formatClock(snapshot.createdAt)) : null),
-              h('span', { style: S.row },
-                h('button', {
-                  style: S.miniButton,
-                  disabled: busy || props.readOnly,
-                  onClick: () => {
-                    if (!window.confirm(t('snapshotRevertConfirm', { name: snapshot.name }))) return
-                    run('snapshotRevert', { id: entry.id, name: snapshot.name })
-                  },
-                }, t('snapshotRevert')),
-                h('button', {
-                  style: { ...S.miniButton, ...S.danger },
-                  disabled: busy || props.readOnly,
-                  onClick: () => {
-                    if (!window.confirm(t('snapshotDeleteConfirm', { name: snapshot.name }))) return
-                    run('snapshotDelete', { id: entry.id, name: snapshot.name })
-                  },
-                }, t('snapshotDelete')))))),
+        h('div', { style: S.cardHead }, h('span', { style: S.name }, t('snapshots')),
+          h('button', { type: 'button', style: S.miniButton, disabled: busy, onClick: async () => { setBusy(true); await load(); setBusy(false) } }, t('refresh'))),
+        state.items.length ? branch(tree) : !state.error && h('div', { style: S.hint }, state.status === 'loading' ? t('loading') : t('snapshotEmpty')),
         h('div', { style: S.fields },
           h(Field, { label: t('snapshotName') },
             h('input', { style: S.input, value: name, onChange: (e) => setName(e.target.value) })),
@@ -1505,6 +2014,9 @@ window.__ModuleLoader__.load({
       const [initial] = useState(() => {
         const nic = entry.nics?.find(n => n.index === 0)
         return {
+          guestMode: entry.guestProfile?.mode ?? 'inherit',
+          guestAccount: entry.guestProfile?.username ?? '', guestRef: entry.guestProfile?.credentialRef ?? '',
+          coresPerSocket: String(entry.coresPerSocket || 1),
           displayName: entry.name, cpus: String(entry.cpus || 1), memoryMB: String(entry.memoryMB || 1024),
           nicMode: nic?.connectionType ?? '', nicName: nic?.networkName ?? '', toolsSyncTime: entry.toolsSyncTime === true,
           notes: entry.notes ?? '', tags: (entry.tags ?? []).join(', '), credentialRef: entry.credentialRef ?? '',
@@ -1521,6 +2033,7 @@ window.__ModuleLoader__.load({
       const tagsOf = value => value.split(',').map(tag => tag.trim()).filter(Boolean)
       const initialTags = tagsOf(initial.tags)
       for (const key of Object.keys(initial)) {
+        if (key.startsWith('guest')) continue
         if (form[key] === initial[key] || (key === 'nicName' && !custom)) continue
         if (key === 'tags') {
           // 标签只比较解析后的值，避免只改逗号后的空格也提交一次变更。
@@ -1528,7 +2041,7 @@ window.__ModuleLoader__.load({
           if (nextTags.length !== initialTags.length || nextTags.some((tag, index) => tag !== initialTags[index])) {
             patch.tags = nextTags
           }
-        } else if (key === 'cpus' || key === 'memoryMB') patch[key] = Number(form[key])
+        } else if (['cpus', 'memoryMB', 'coresPerSocket'].includes(key)) patch[key] = Number(form[key])
         else patch[key] = form[key]
       }
       // 宿主只在 nicMode 存在时写入网络名。单改网络名也需要带上 custom。
@@ -1536,9 +2049,18 @@ window.__ModuleLoader__.load({
         patch.nicMode = 'custom'
         patch.nicName = form.nicName.trim()
       }
+      const bound = form.guestMode === 'bound'
+      if (form.guestMode !== initial.guestMode || (bound && (form.guestAccount !== initial.guestAccount || form.guestRef !== initial.guestRef))) {
+        patch.guestProfile = bound ? { mode: 'bound', username: form.guestAccount.trim(), credentialRef: form.guestRef.trim() } : { mode: form.guestMode }
+      }
+      const total = Number(form.cpus)
+      const choices = validCpu(total) ? Array.from({ length: total }, (_, i) => i + 1).filter(n => !(total % n)) : []
+      const cores = choices.filter(n => n <= Number(form.coresPerSocket)).at(-1) || 1
+      if ('coresPerSocket' in patch) patch.coresPerSocket = cores
       const changed = Object.keys(patch)
-      const editsVmx = changed.some(key => !['notes', 'tags', 'credentialRef'].includes(key))
-      const invalid = !stopped && editsVmx ? t('configNeedsOff', { state: stateLabel(entry.state, t) })
+      const editsVmx = changed.some(key => !['notes', 'tags', 'credentialRef', 'guestProfile'].includes(key))
+      const invalid = bound && (!form.guestAccount.trim() || !form.guestRef.trim()) ? t('guestInvalid')
+        : !stopped && editsVmx ? t('configNeedsOff', { state: stateLabel(entry.state, t) })
         : 'displayName' in patch && !form.displayName.trim() ? t('nameHint')
           : 'cpus' in patch && !validCpu(patch.cpus) ? t('cpuHint', { max: MAX_VCPUS })
             : 'memoryMB' in patch && !validMemory(patch.memoryMB) ? t('memoryHint', { max: MAX_MEMORY_MB })
@@ -1587,6 +2109,11 @@ window.__ModuleLoader__.load({
             ...['cpus', 'memoryMB'].map(key => h(ResourceControl, {
               key, field: key, value: form[key], disabled: hardwareLocked, change: value => change(key, value),
             }))),
+          h('div', { className: 'vm-fields', role: 'group', 'aria-label': t('topology') },
+            ...['cpuSockets', 'socketCores'].map((label, i) => h(Field, { key: label, label: t(label) },
+              h('select', { value: String(i ? cores : total / cores), disabled: hardwareLocked || !choices.length,
+                'aria-label': t(label), onChange: e => change('coresPerSocket', i ? e.target.value : String(total / Number(e.target.value))) },
+              ...choices.map(n => h('option', { key: n, value: String(n) }, n)))))),
           h('div', { className: 'vm-fields' },
             h(Field, { label: t('networkInput') + ' · ' + t('nicMode') },
               h('select', { value: form.nicMode, disabled: hardwareLocked, onChange: update('nicMode') },
@@ -1601,6 +2128,17 @@ window.__ModuleLoader__.load({
           h('label', { style: { ...S.row, flexDirection: 'row' } },
             h('input', { type: 'checkbox', checked: form.toolsSyncTime, disabled: hardwareLocked, onChange: update('toolsSyncTime') }),
             t('toolsSync'))),
+        h('section', { className: 'vm-section' },
+          h('h4', null, t('guestAccess')),
+          h(Field, { label: t('guestMode') },
+            h('select', { value: form.guestMode, disabled: busy || readOnly, onChange: update('guestMode') },
+              h('option', { value: 'inherit' }, t('guestInherit')),
+              h('option', { value: 'bound' }, t('guestBound')),
+              h('option', { value: 'disabled' }, t('guestOff')))),
+          bound && h('div', { className: 'vm-fields' },
+            field('guestAccount', 'guestAccount', { autoComplete: 'off', maxLength: 256 }),
+            field('guestRef', 'guestRef', { autoComplete: 'off', maxLength: 256 })),
+          bound && h('span', { style: S.hint }, t('guestProfileHint'))),
         h('details', null,
           h('summary', null, t('vmExtras')),
           h(Field, { label: t('credentialRef'), hint: t('credentialRefHint') },
@@ -1668,284 +2206,276 @@ window.__ModuleLoader__.load({
         error.length > 0 ? h('div', { style: S.error }, error) : null)
     }
 
-    /**
-     * SSH 导入面板：把一台虚拟机接进 dsh-ssh-vault。
-     *
-     * 三件事同时发生，各自的节奏不同，所以必须分别呈现：
-     * 1. **探测对方**（`ssh-vault/list`）：决定导入按钮能不能用；
-     * 2. **准备数据**（本插件 `sshPlan`）：给出建议值，必要时问一次 VMware Tools 要客户机 IP；
-     * 3. **提交**（`ssh-vault/save`）：只有在用户确认后才发生，口令只在这条请求里出现一次。
-     *
-     * 降级不是「把按钮变灰就完事」：探测失败时命令仍然可以复制，配置过程不会因为另一个
-     * 插件缺席而卡死。
-     */
-    function SshImportPanel(props) {
+    // Without Vault only a copyable command is available. For new records the
+    // vault's own editor receives a white-listed seed, then submits directly.
+    function SshImportPanel({ entry, knownHost = '', editor, candidates, guard, onClose, onDone }) {
       const t = useT()
-      const entry = props.entry
-      const [vault, setVault] = useState({ state: 'checking', version: '', hosts: [], detail: '' })
+      const planKey = [entry.id, entry.sshInstance, knownHost].join('\n')
       const [plan, setPlan] = useState(null)
-      const [form, setForm] = useState(null)
       const [error, setError] = useState('')
-      const [done, setDone] = useState('')
-      const [busy, setBusy] = useState(false)
       const [copied, setCopied] = useState(false)
-      useLeaveGuard(props.guard, busy, !!(form?.password || form?.passphrase))
-      // 方案与表单只对生成它们的虚拟机/地址有效。knownHost 异步更新时，
-      // 不能在新方案尚未返回或加载失败时继续展示、提交旧方案。
-      const planKey = entry.id + '\n' + (props.knownHost ?? '')
-
-      const probe = useCallback(async () => {
-        const result = await callSshVault('list', {}, { timeoutMs: 2500 })
-        if (result.state === 'ok') {
-          const hosts = Array.isArray(result.value?.hosts) ? result.value.hosts : []
-          setVault({ state: 'ready', version: String(result.value?.version ?? ''), hosts, detail: '' })
-        } else {
-          setVault({ state: result.state, version: '', hosts: [], detail: result.detail ?? '' })
-        }
-      }, [])
-
-      const loadPlan = useCallback(async signal => {
-        const result = await call('sshPlan', { id: entry.id, host: props.knownHost ?? '' }, t, signal)
-        if (signal?.aborted) return
-        if (!result.ok) {
-          setError(result.error)
-          return
-        }
-        const next = result.value.plan
-        setPlan({ ...next, key: planKey })
-        setForm({
-          alias: next.alias,
-          host: next.host,
-          port: String(next.port),
-          username: next.username,
-          authType: next.authType,
-          privateKeyPath: next.privateKeyPath,
-          password: '',
-          passphrase: '',
-          description: next.description,
-          tags: next.tags.join(', '),
-        })
-      }, [entry.id, props.knownHost, planKey, t])
-
+      const tRef = useRef(t)
+      tRef.current = t
       useEffect(() => {
         const handle = new AbortController()
         setPlan(null)
-        setForm(null)
         setError('')
-        setDone('')
         setCopied(false)
-        probe()
-        loadPlan(handle.signal)
+        call('sshPlan', { id: entry.id, host: knownHost }, tRef.current, handle.signal).then(result => {
+          if (handle.signal.aborted) return
+          if (!result.ok) return setError(result.error)
+          const next = result.value.plan
+          const seed = Object.fromEntries(SSH_SEED_FIELDS.map(field => [field, next[field]]))
+          setPlan({ key: planKey, seed, allowed: next.importAllowed === true })
+        })
         return () => handle.abort()
-      }, [probe, loadPlan])
-
-      const update = (key) => (event) => {
-        const value = event.target.value
-        setForm(current => key === 'authType'
-          ? { ...current, authType: value, password: '', passphrase: '' }
-          : { ...current, [key]: value })
+      }, [planKey])
+      if (plan?.key !== planKey) return h('span', { style: error ? S.error : S.meta }, error || t('sshChecking'))
+      const { seed } = plan
+      if (editor && plan.allowed) return h(editor, {
+        key: planKey, vm: { key: entry.sshKey, instance: entry.sshInstance, name: entry.name, seed, guard },
+        entries: candidates, onCancel: onClose, onDone,
+      })
+      const host = seed.host.trim()
+      const user = seed.username.trim()
+      const port = Number(seed.port)
+      const valid = /^[a-zA-Z0-9_:][a-zA-Z0-9_.:-]*$/.test(host) && (!user || /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(user))
+        && Number.isInteger(port) && port > 0 && port <= 65535
+      const command = valid ? 'ssh' + (port === 22 ? '' : ' -p ' + port) + ' ' + (user ? user + '@' : '') + host : ''
+      const copy = async () => {
+        try { await navigator.clipboard.writeText(command); setCopied(true) }
+        catch { setError(t('sshCopyFailed')) }
       }
-
-      /** 表单校验：错误消息用文案键，渲染时才翻译。 */
-      const validate = () => {
-        if (form === null) return 'sshChecking'
-        const alias = form.alias.trim()
-        if (alias.length === 0 || !/^[A-Za-z0-9._-]+$/.test(alias)) return 'sshNeedAlias'
-        const port = Number(form.port)
-        if (!Number.isInteger(port) || port < 1 || port > 65535) return 'sshNeedPort'
-        if (form.host.trim().length === 0) return 'sshNeedHost'
-        if (form.username.trim().length === 0) return 'sshNeedUser'
-        if (form.authType === 'key' && form.privateKeyPath.trim().length === 0) return 'sshNeedKey'
-        if (form.authType !== 'key' && form.password.length === 0) return 'sshNeedPassword'
-        return ''
-      }
-
-      const submit = async () => {
-        setError('')
-        setDone('')
-        const problem = validate()
-        if (problem.length > 0) {
-          setError(t(problem))
-          return
-        }
-        const draft = {
-          alias: form.alias.trim(),
-          host: form.host.trim(),
-          port: Number(form.port),
-          username: form.username.trim(),
-          shell: 'bash',
-          description: form.description,
-          tags: form.tags.split(',').map((tag) => tag.trim()).filter((tag) => tag.length > 0),
-          authType: form.authType,
-        }
-        if (form.authType === 'key') {
-          draft.privateKeyPath = form.privateKeyPath.trim()
-          if (form.passphrase.length > 0) draft.passphrase = form.passphrase
-        } else {
-          draft.password = form.password
-        }
-        // 只发白名单里的键：认证方式二选一，另一个字段不该跟着过去（哪怕是空串）。
-        const payload = {}
-        for (const field of SSH_SAVE_FIELDS) {
-          if (draft[field] !== undefined) payload[field] = draft[field]
-        }
-        setForm(current => ({ ...current, password: '', passphrase: '' }))
-        delete draft.password
-        delete draft.passphrase
-        setBusy(true)
-        // 保存走对方的路由：本地校验只是省一次往返，真正的判定（别名校验、覆盖、加密）
-        // 都在 ssh-vault 里，所以它返回的错误要原样显示。
-        let result
-        try {
-          // callSshVault serializes the payload synchronously before awaiting fetch.
-          const request = callSshVault('save', payload, { timeoutMs: 15000 })
-          delete payload.password
-          delete payload.passphrase
-          result = await request
-        } finally {
-          setBusy(false)
-        }
-        if (result.state === 'ok') {
-          const created = result.value?.created === true
-          setDone(t(created ? 'sshSaveDone' : 'sshSaveUpdated', { alias: result.value?.alias ?? payload.alias }))
-          await probe()
-          return
-        }
-        if (result.state === 'missing') {
-          setError(t('sshUnavailableTitle'))
-          return
-        }
-        if (result.state === 'denied') {
-          setError(t('sshDenied'))
-          return
-        }
-        setError(result.detail.length > 0 ? t('sshSaveFailed', { message: result.detail }) : t('sshProbeError', { detail: '—' }))
-      }
-
-      const copyCommand = async () => {
-        const command = commandText()
-        if (command.length === 0) return
-        try {
-          await navigator.clipboard.writeText(command)
-          setCopied(true)
-        } catch {
-          setError(t('sshCopyFailed'))
-        }
-      }
-
-      /** 当前表单对应的等价 ssh 命令（地址为空时退回计划里的那条）。 */
-      const commandText = () => {
-        if (form !== null && form.host.trim().length > 0) {
-          const port = Number(form.port) || 22
-          const user = form.username.trim()
-          return `ssh${port === 22 ? '' : ` -p ${port}`} ${user.length > 0 ? `${user}@` : ''}${form.host.trim()}`
-        }
-        return plan?.key === planKey ? plan.sshCommand : ''
-      }
-
-      const aliasTaken = form !== null && vault.state === 'ready'
-        ? vault.hosts.some((host) => String(host.alias).toLowerCase() === form.alias.trim().toLowerCase())
-        : false
-      const canImport = vault.state === 'ready' && plan?.key === planKey && plan.importAllowed !== false && busy !== true
-
-      const vaultBadge = vault.state === 'ready'
-        ? h('span', { style: S.badge }, t('sshAvailable', { version: vault.version.length > 0 ? vault.version : '—', count: vault.hosts.length }))
-        : vault.state === 'checking'
-          ? h('span', { style: S.badge }, t('sshChecking'))
-          : h('span', { style: S.badgeBad }, t('sshUnavailableTitle'))
-
-      const unavailable = vault.state === 'ready' || vault.state === 'checking'
-        ? null
-        : h('div', { style: S.hint },
-          vault.state === 'missing'
-            ? `${t('sshUnavailableHint')}　${t('sshUnavailableDegrade')}`
-            : vault.state === 'denied'
-              ? t('sshDenied')
-              : t('sshProbeError', { detail: vault.detail.length > 0 ? vault.detail : '—' }))
-
       return h('div', { style: S.form },
-        h('div', { style: S.cardHead },
-          h('span', { style: S.name }, t('sshPanelTitle')),
-          vaultBadge),
-        h('div', { style: S.hint }, t('sshPanelIntro')),
-        unavailable,
-        plan !== null && plan.importAllowed === false
-          ? h('div', { style: S.badgeBad }, t('sshPermissionOff'))
-          : null,
-        form === null
-          ? h('div', { style: S.hint }, t('sshChecking'))
-          : h('div', null,
-            h('div', { style: S.fields },
-              h(Field, { label: t('sshAlias') },
-                h('input', { style: S.input, value: form.alias, onChange: update('alias') })),
-              h(Field, { label: t('sshHost'), hint: plan?.guest?.attempted === true && plan?.guest?.ok === true ? t('sshGuestFetched') : t('sshGuestHint') },
-                h('input', { style: S.input, value: form.host, onChange: update('host') })),
-              h(Field, { label: t('sshPort') },
-                h('input', { style: S.input, value: form.port, inputMode: 'numeric', onChange: update('port') })),
-              h(Field, { label: t('sshUsername') },
-                h('input', { style: S.input, value: form.username, onChange: update('username') })),
-              h(Field, { label: t('sshAuthType') },
-                h('select', { style: S.input, value: form.authType, onChange: update('authType') },
-                  h('option', { value: 'key' }, t('sshAuthKey')),
-                  h('option', { value: 'password' }, t('sshAuthPassword')))),
-              form.authType === 'key'
-                ? h(Field, { label: t('sshKeyPath') },
-                  h('input', { style: S.input, value: form.privateKeyPath, onChange: update('privateKeyPath') }))
-                : h(Field, { label: t('sshAuthPassword') },
-                  h('input', { style: S.input, type: 'password', disabled: busy, value: form.password, onChange: update('password') }))),
-            form.authType === 'key'
-              ? h('div', { style: S.fields },
-                h(Field, { label: t('sshKeyPassphrase') },
-                  h('input', { style: S.input, type: 'password', disabled: busy, value: form.passphrase, onChange: update('passphrase') })))
-              : null,
-            h('div', { style: S.fields },
-              h(Field, { label: t('sshDescription') },
-                h('input', { style: S.input, value: form.description, onChange: update('description') })),
-              h(Field, { label: t('sshTags') },
-                h('input', { style: S.input, value: form.tags, onChange: update('tags') }))),
-            aliasTaken
-              ? h('div', { style: S.row },
-                h('span', { style: S.hint }, t('sshAliasTaken', { alias: form.alias })),
-                h('button', {
-                  style: S.miniButton,
-                  onClick: () => setForm((current) => ({ ...current, alias: `${current.alias.trim()}-2` })),
-                }, t('sshRename')))
-              : null,
-            h('div', { style: S.kv },
-              h('span', { style: S.label }, t('sshCommandLabel')),
-              h('span', { style: { ...S.metaPath, flex: '1 1 auto' }, title: commandText() }, commandText().length > 0 ? commandText() : '—')),
-            h('div', { style: S.row },
-              h('button', {
-                'data-variant': 'primary',
-                style: { ...S.button, ...S.primary },
-                disabled: canImport !== true,
-                title: plan?.importAllowed === false ? t('sshPermissionOff') : t('sshSave'),
-                onClick: submit,
-              }, busy ? t('sshSaving') : t('sshSave')),
-              h('button', {
-                style: S.button, disabled: busy || entry.state !== 'running',
-                onClick: async () => {
-                  setBusy(true)
-                  setError('')
-                  setDone('')
-                  const result = await call('wait-ready', { id: entry.id, stage: 'port', port: Number(form.port) }, t)
-                  setBusy(false)
-                  if (!result.ok || !result.value.ok) {
-                    setError(result.error ?? [result.value.reason, result.value.reached, readinessHint(result.value, t)].filter(Boolean).join(' · '))
-                    return
-                  }
-                  setForm(current => ({ ...current, host: result.value.ip }))
-                  setDone(t('readySsh') + ' · ' + result.value.ip + ':' + form.port)
-                },
-              }, t('waitSsh')),
-              h('button', {
-                style: S.button,
-                disabled: commandText().length === 0,
-                onClick: copyCommand,
-              }, copied ? t('sshCopied') : t('sshCopy')),
-              h('button', { style: S.button, disabled: busy, onClick: props.onClose }, t('cancel')))),
-        done.length > 0 ? h('div', { style: S.okText }, done) : null,
-        error.length > 0 ? h('div', { style: S.error }, error) : null)
+        h('div', { style: S.fields },
+          ...[['alias', 'sshAlias'], ['host', 'sshHost'], ['port', 'sshPort'], ['username', 'sshUsername']].map(([key, label]) =>
+            h(Field, { key, label: t(label) }, h('input', {
+              style: S.input, value: seed[key], onChange: event => {
+                setPlan({ ...plan, seed: { ...seed, [key]: event.target.value } })
+                setCopied(false)
+              },
+            })))),
+        h('code', { style: { overflowWrap: 'anywhere' } }, command || '—'),
+        h('div', { style: S.row },
+          h('button', { type: 'button', style: S.button, disabled: !command, onClick: copy }, t(copied ? 'sshCopied' : 'sshCopy')),
+          h('span', { style: S.hint }, error || t('sshCopyHint'))))
+    }
+
+    function SshReport({ report, run, writable, busy }) {
+      const t = useT()
+      const { state, changed, identity, source, port, oldHost, address, review } = report
+      const color = state === 'ready' ? C.ok : ['mismatch', 'conflict'].includes(state) ? C.bad : C.warn
+      const rows = [
+        changed && [t('sshOld'), endpointText(oldHost, port)],
+        address && [t(source === 'static' ? 'sshStatic' : 'sshFromTools'), endpointText(address, port)],
+        report.tools && [t('toolsState'), t(toolLabels[report.tools] ?? 'sshToolsOff')],
+        identity && [t('sshFingerprints'), t(identity === 'verified' ? 'sshReady' : identity === 'mismatch' ? 'sshWrongKey' : 'sshUnknown')],
+      ].filter(Boolean)
+      const prompt = state === 'unknown' ? t(changed ? 'sshNoProof' : 'sshManual')
+        : state === 'changed' && !review && writable ? t(report.rotation ? 'sshRotation' : 'sshNeedsCheck') : ''
+      const label = report.opened ? 'sshOpened' : state === 'ready' ? 'sshReachable' : sshStates[state] ?? 'sshUnavailable'
+      return h('div', { className: 'vm-tip vm-ssh-report', role: 'status' },
+        h('strong', { style: { color } }, t(label)),
+        rows.length > 0 && h('div', { className: 'vm-detail' }, ...rows.flatMap(([name, value]) => [
+          h('span', { key: name, style: S.label }, name), h('span', { key: name + '-v' }, value),
+        ])),
+        report.fingerprint && h('code', null, report.fingerprint),
+        (state === 'mismatch' || (state === 'unknown' && !report.fingerprint)) && ['known', 'scanned'].flatMap(group =>
+          (report[group] ?? []).map(row => h('code', { key: group + row.fingerprint },
+            t(group === 'known' ? 'sshKnown' : 'sshObserved'), ' · ', row.type, ' ', row.fingerprint))),
+        prompt && h('div', { style: S.hint }, prompt),
+        writable && review && ['changed', 'unknown'].includes(state) && h('div', { style: S.row },
+          h('button', { type: 'button', style: { ...S.button, ...S.primary }, disabled: !!busy,
+            onClick: () => run(changed ? 'update' : 'trust') }, t(changed ? 'sshUpdate' : 'sshTrust'))))
+    }
+
+    function SshPanel({ entry, overview, guard, getEditor, start, compact = false }) {
+      const t = useT()
+      const key = entry.sshKey
+      const instance = entry.sshInstance
+      const running = entry.state === 'running'
+      const [view, setView] = useState(null)
+      const [error, setError] = useState('')
+      const [notice, setNotice] = useState('')
+      const [report, setReport] = useState(null)
+      const [choice, setChoice] = useState('')
+      const [mode, setMode] = useState('')
+      const [busy, setBusy] = useState('load')
+      const [epoch, reload] = useState(0)
+      const [missing, setMissing] = useState(false)
+      const active = useRef(null)
+      const tRef = useRef(t)
+      tRef.current = t
+      const revision = overview.links[key]?.revision
+      const observed = useRef(revision)
+      const current = view?.key === key && view?.instance === instance ? view : null
+      const link = current?.link
+      const writable = current?.writable && !entry.readOnly
+      const changing = ['link', 'unlink', 'trust', 'update', 'connect'].includes(busy)
+      useLeaveGuard(mode === 'create' || compact ? null : guard, changing, false)
+      useEffect(() => {
+        const handle = new AbortController()
+        setView(null)
+        setBusy('load')
+        setError('')
+        setChoice('')
+        setReport(null)
+        setMode('')
+        setMissing(false)
+        vaultRequest({ action: 'view', key }, tRef.current, handle.signal, 6000).then(result => {
+          if (handle.signal.aborted) return
+          setBusy('')
+          if (result.error) {
+            setMissing(!!result.missing)
+            return setError(result.error)
+          }
+          if (result.value.key !== key || result.value.instance !== instance) return setError(tRef.current('sshUpdated'))
+          setView(result.value)
+        })
+        return () => {
+          handle.abort()
+          active.current?.abort()
+          active.current = null
+        }
+      }, [key, instance, epoch])
+      useEffect(() => {
+        if (!running) setReport(null)
+      }, [running])
+      useEffect(() => {
+        if (overview.unavailable && current) {
+          active.current?.abort()
+          setView(null)
+          setReport(null)
+          setMode('')
+          setError(tRef.current('sshUnavailable'))
+        } else if (!busy && mode !== 'create' && observed.current !== revision) {
+          observed.current = revision
+          if (current && revision !== link?.revision) reload(n => n + 1)
+        }
+      }, [revision, overview.unavailable, busy, mode])
+
+      const changed = (message) => {
+        setNotice(message)
+        setReport(null)
+        setMode('')
+        setView(null)
+        overview.remember(key, null, null)
+        overview.refresh()
+        reload(value => value + 1)
+      }
+      if (mode === 'create' && current && writable && !link) {
+        return h(SshImportPanel, {
+          key, entry, candidates: current.candidates, editor: getEditor?.(), guard,
+          onClose: () => setMode(''), onDone: host => changed(t('sshLinked', { alias: host.alias })),
+        })
+      }
+      const target = current?.candidates.find(row => row.target === choice)
+      const cancel = () => {
+        active.current?.abort()
+        active.current = null
+        setBusy('')
+        setNotice(t('sshCancelled'))
+      }
+      const run = async action => {
+        if (busy || !current || active.current) return
+        const prompts = { link: 'sshConfirmLink', unlink: 'sshConfirmUnlink', update: 'sshConfirmUpdate',
+          trust: 'sshConfirmTrust', connect: 'sshConfirmConnect' }
+        const confirm = !!prompts[action]
+        if (confirm) {
+          const lines = [t(prompts[action]), entry.name, link && link.alias + ' · ' + endpointText(link.host, link.port),
+            action === 'link' && target && '→ ' + target.alias + ' · ' + endpointText(target.host, target.port),
+            action === 'update' && '→ ' + endpointText(report.address, report.port),
+            ['update', 'trust'].includes(action) && report.fingerprint]
+          if (!window.confirm(lines.filter(Boolean).join('\n'))) return
+        }
+        const controller = new AbortController()
+        const { signal } = controller
+        active.current = controller
+        setBusy(action)
+        setError('')
+        setNotice('')
+        setReport(null)
+        try {
+          if (action === 'start') {
+            if (!await start() || signal.aborted) return
+            setBusy('wait')
+          }
+          const wait = action === 'start' || action === 'wait'
+          const result = await vaultRequest({
+            action: wait ? 'check' : action, key, instance, revision: link?.revision ?? '',
+            ...(confirm ? { confirm } : {}), ...(wait ? { wait } : {}),
+            ...(action === 'link' ? { target: choice } : {}),
+            ...(['update', 'trust'].includes(action) ? { review: report.review } : {}),
+          }, t, signal, wait ? 125000 : 50000)
+          if (signal.aborted) return
+          if (result.error) {
+            overview.remember(key, null, null)
+            if (result.missing || ['locked', 'denied', 'missing', 'compat-disabled'].includes(result.code)) setView(null)
+            if (result.code === 'stale') overview.refresh()
+            setError(result.error)
+            return
+          }
+          const value = result.value
+          if (['check', 'connect', 'start', 'wait'].includes(action)) {
+            setReport(value)
+            overview.remember(key, link, value)
+          } else {
+            changed(action === 'trust' ? t('sshTrusted') : action === 'update' ? t('sshChanged')
+              : action === 'unlink' ? t('sshUnlinkedDone') : t('sshLinked', { alias: value.link.alias }))
+          }
+        } finally {
+          if (active.current === controller) {
+            active.current = null
+            setBusy('')
+          }
+        }
+      }
+      const button = (label, click, disabled, primary) => h('button', {
+        type: 'button', disabled: !!busy || disabled, style: primary ? { ...S.button, ...S.primary } : S.button, onClick: click,
+      }, t(label))
+      const manage = () => setMode(mode === 'change' ? '' : 'change')
+      const retry = () => { setNotice(''); overview.refresh(); reload(n => n + 1) }
+      const showEditor = current && ((!compact && !link) || mode === 'change')
+      const editor = getEditor?.()
+      const checking = ['check', 'wait', 'start'].includes(busy)
+      const blocked = report && report.state !== 'ready'
+      return h('section', { className: 'vm-ssh-panel', 'aria-label': t('sshManage') },
+        h('div', { style: S.row },
+          h('strong', null, 'SSH'),
+          link ? h('span', { style: { overflowWrap: 'anywhere' } }, link.alias, ' · ', endpointText(link.host, link.port))
+            : current && h('span', { style: S.meta }, t('sshUnlinked')),
+          !busy && (!compact || error) && button('sshRetry', retry)),
+        busy && h('div', { style: S.row, role: 'status' },
+          h('span', { style: S.meta }, t(busy === 'wait' ? 'sshWaiting' : busy === 'start' ? 'busy' : 'sshChecking')),
+          ['check', 'wait'].includes(busy) && h('button', { style: S.button, type: 'button', onClick: cancel }, t('cancel'))),
+        error && h('div', { style: S.error, role: 'alert' }, error),
+        notice && h('div', { style: S.okText, role: 'status' }, notice),
+        current && !writable && h('div', { style: S.hint }, t('sshPermissionOff')),
+        link?.stale && h('div', { style: S.error }, t('sshStale')),
+        link && !checking && h('div', { style: S.row },
+          !link.stale && running && current.terminal && button('sshConnect', () => run('connect'), !!blocked, !blocked),
+          !link.stale && running && button('sshCheck', () => run('check'), false, !current.terminal && !report?.review),
+          !link.stale && running && button('sshWait', () => run('wait')),
+          !link.stale && start && button('sshStartWait', () => run('start'), false, true),
+          writable && !entry.missing && button(mode === 'change' ? 'cancel' : 'sshChange', manage),
+          writable && (!compact || mode === 'change' || entry.missing) && button('sshUnlink', () => run('unlink'))),
+        link && !link.stale && !entry.missing && !checking && h('div', { style: S.hint },
+          t('sshNoLogin'), !current.terminal && ' ' + t('sshTerminalOff')),
+        link && running && report && h(SshReport, { report, run, writable, busy }),
+        showEditor && writable && !entry.missing && !checking && h('div', { style: S.row },
+          current.candidates.length > 0
+            ? h('select', { style: { ...S.input, minWidth: 0, maxWidth: '100%', flex: '1 1 160px' },
+              value: choice, 'aria-label': t('sshChoose'), onChange: e => setChoice(e.target.value), disabled: !!busy },
+            h('option', { value: '' }, t('sshChoose')),
+            ...current.candidates.map(row => h('option', { key: row.target, value: row.target },
+              row.alias, ' · ', endpointText(row.host, row.port), row.legacy && ' · ' + t('sshLegacy'))))
+            : h('span', { style: S.meta }, t('sshEmpty')),
+          current.candidates.length > 0 && button('sshLink', () => run('link'), !target || (!link?.stale && choice === link?.revision), true),
+          !link && editor && button('sshImport', () => setMode('create'))),
+        !compact && !busy && !entry.missing && !link && (error || current) && (!current || !writable || !editor) &&
+          h('div', { style: S.form },
+            (missing || (current && !editor)) && h('span', { style: S.hint }, t('sshUnavailableHint')),
+            h(SshImportPanel, { entry })))
     }
 
     function Trend({ value }) {
@@ -2030,10 +2560,65 @@ window.__ModuleLoader__.load({
             [date(a.at), a.phase === 'cleanup' && t('scheduleCleanup'), explain(a.outcome)].filter(Boolean).join(' · ')))))
     }
 
+    function VmLogView({ value }) {
+      const t = useT()
+      const [mode, setMode] = useState('logAll')
+      const [search, setSearch] = useState('')
+      const failure = value.failure
+      const failed = failure && [t('logFailure'), new Date(failure.at).toLocaleString(), failure.channel,
+        failure.action, failure.elapsedMs + ' ms'].join(' · ')
+      const rows = value.lines.filter(line => (mode === 'logAll' || (mode === 'logAround' ? line.near : line.problem))
+        && line.text.toLowerCase().includes(search.toLowerCase()))
+      const save = () => {
+        const content = [value.name, failed, ...rows.map(row => row.text)].filter(Boolean).join('\n')
+        const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }))
+        const link = document.createElement('a')
+        link.href = url
+        link.download = 'vmware-redacted-' + Date.now() + '.txt'
+        link.click()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+      return h('div', { className: 'vm-stack' },
+        h('div', { className: 'vm-tip', style: { overflowWrap: 'anywhere' } }, failed || t('logNoFailure')),
+        !value.files?.length ? h('div', { style: S.hint }, t('logEmpty')) : h('div', { className: 'vm-stack' },
+          h('div', { className: 'vm-fields' },
+            h('input', { type: 'search', value: search, 'aria-label': t('logSearch'), placeholder: t('logSearch'), onChange: e => setSearch(e.target.value) }),
+            h('select', { value: mode, 'aria-label': t('logAll'), onChange: e => setMode(e.target.value) },
+              ...['logAll', 'logProblems', 'logAround'].map(key => h('option', { key, value: key, disabled: key === 'logAround' && !failed }, t(key))))),
+          h('div', { className: 'vm-bar', style: { flexWrap: 'wrap' } },
+            h('span', { className: 'vm-grow', style: S.meta }, value.name, ' · ', t('logLines', { count: rows.length }),
+              value.truncated && ' · ' + t('logClipped')),
+            h('button', { type: 'button', className: 'vm-btn', disabled: !rows.length, onClick: save }, t('logExport'))),
+          h('pre', { tabIndex: 0, style: { ...S.card, display: 'block', font: '12px/1.6 ' + MONO, margin: 0,
+            whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', overflow: 'auto', maxHeight: 400, userSelect: 'text' } },
+          ...rows.map((line, i) => h('span', { key: i, style: { color: line.problem ? C.warn : C.text } }, line.text, '\n')))))
+    }
+
     function OperationResult({ action, value, choose }) {
       const t = useT()
       const lines = (items, render) => h('div', { style: { ...S.card, maxHeight: 320, overflow: 'auto', overflowWrap: 'anywhere' } },
         items.length ? items.map((row, i) => h('div', { key: i, style: S.row }, render(row))) : t('noItems'))
+      if (['createVm', 'importOvf', 'exportOvf'].includes(action) && value.ok) return h('div', { className: 'vm-tip vm-stack' },
+        h('strong', { style: S.okText }, t(action === 'exportOvf' ? 'exportedVm' : 'createdVm')),
+        h('code', { style: { overflowWrap: 'anywhere' } }, value.vmx || value.file),
+        value.warning && h('span', { style: { color: C.warn } }, value.warning))
+      if (action === 'vmLogs') return h(VmLogView, { key: value.name, value })
+      if (['uploadDirectory', 'downloadDirectory'].includes(action)) return h('div', { className: 'vm-tip vm-stack' },
+        h('strong', { style: value.ok ? S.okText : S.error }, t(value.ok ? 'dirDone' : value.reason === 'unconfirmed' ? 'uncertain' : 'dirPartial')),
+        h('div', null, t('dirCount', { files: value.files, dirs: value.directories }), ' · ', value.bytes ? formatBytes(value.bytes) : '0 B'),
+        h('code', { style: { overflowWrap: 'anywhere' } }, value.destination),
+        value.message && h('span', { style: S.error }, value.message),
+        value.cleaned === false && h('span', { style: S.error }, t('dirCleanup')))
+      if (action === 'toolsHealth') {
+        const labels = { healthy: 'healthOk', notRunning: 'healthStopped', notInstalled: 'healthNotInstalled', noIp: 'healthNoIp',
+          offline: 'healthOffline', unverified: 'healthUnverified', unsupported: 'unavailable' }
+        const access = { bound: 'guestBound', configured: 'guestInherit', disabled: 'guestOff' }
+        return h('div', { className: 'vm-tip vm-stack' },
+          h('strong', { style: { color: value.health === 'healthy' ? C.ok : C.warn } }, t(labels[value.health] || 'healthUnknown')),
+          value.ip && h('code', null, value.ip),
+          h('div', null, t('guestMode'), ' · ', t(access[value.credentials] || 'guestNoRef')),
+          h('span', { style: S.hint }, t('healthNoLogin')))
+      }
       if (action === 'history') return h(Trend, { value })
       if (action === 'networkSettings') return h('div', { style: S.card },
         lines(Object.entries(value.settings), ([key, v]) => key + ' · ' + v),
@@ -2111,7 +2696,7 @@ window.__ModuleLoader__.load({
     // 这里只决定导航和表单呈现。可用操作、权限以及字段始终由宿主的 catalog 提供。
     const TASK_SECTIONS = {
       overview: [
-        ['manageStats', 'history', ['history', 'storage', 'wait-ready']],
+        ['manageStats', 'history', ['history', 'storage', 'wait-ready', 'toolsHealth', 'vmLogs']],
         ['manageBackup', 'clock', ['schedules', 'manageSchedule', 'backup', 'inspectBackups', 'migrateBackups', 'restoreBackup']],
         ['manageSystem', 'tools'],
       ],
@@ -2128,12 +2713,13 @@ window.__ModuleLoader__.load({
         ['guestFiles', 'folder'],
       ],
       host: [
+        ['hostProvision', 'drive', ['createVm', 'importOvf']],
         ['hostRecords', 'clock', ['trash', 'restore', 'audit']],
         ['hostOther', 'tools', ['downloadPhotonVM', 'networkEditor']],
         ['hostNetwork', 'network'],
       ],
     }
-    const offlineTasks = new Set(['adapter', 'hardware', 'media', 'controller', 'clone', 'upgradevm',
+    const offlineTasks = new Set(['adapter', 'hardware', 'exportOvf', 'media', 'controller', 'clone', 'upgradevm',
       'migrateBackups', 'restoreBackup', 'diskMaintenance', 'createDisk', 'deleteDisk'])
     function powerRequirement(spec, vm) {
       if (!vm?.state) return null
@@ -2190,6 +2776,7 @@ window.__ModuleLoader__.load({
       intervalMs: [10, 60000], nicIndex: [0, 9], vramMB: [1, 1024], intervalMinutes: [1, 525600], keep: [1, 10000],
     }
     const optionLabel = (field, value, t) => {
+      if (field.labels?.[value]) return field.labels[value]
       if (!field.enum && field.type !== 'boolean') return value
       if (field.key === 'ipMode' && value === 'tools') return t('toolsSource')
       return optionKeys[value] ? t(optionKeys[value]) : value
@@ -2213,7 +2800,7 @@ window.__ModuleLoader__.load({
           required.add('intervalMinutes')
           return values.scheduleAction === 'save' && (k !== 'keep' || permissions.retention)
         }
-        if (spec.key === 'adapter' && k === 'nicName') {
+        if (['createVm', 'adapter'].includes(spec.key) && k === 'nicName') {
           required.add(k)
           return values.nicMode === 'custom'
         }
@@ -2233,13 +2820,25 @@ window.__ModuleLoader__.load({
       }))
     }
 
-    function OperationPanel({ state, vm, load, guard }) {
+    function resourceReport(response, t) {
+      if (!response.ok || !response.value?.memory) return '⚠ ' + t('checkFail') + ' · ' + (response.error || t('checkUnknown'))
+      const { status, task, memory, disks, skipped } = response.value
+      const bytes = value => value == null ? t('unknownState') : value === 0 ? '0 B' : formatBytes(value)
+      const line = (title, row) => (row.status === 'low' ? '⚠ ' : '') + title + ' · ' +
+        t('checkSpace', { free: bytes(row.freeBytes), need: bytes(row.requiredBytes) })
+      return [t('hostCheck') + ' · ' + t(status === 'low' ? 'checkLow' : status === 'enough' ? 'checkEnough' : 'checkUnknown'),
+        line(t('hostRam'), memory), ...disks.map(d => line(d.path, d)),
+        skipped && t('skippedCheck', { count: skipped }), t(task === 'start' ? 'startCheckHint' : 'checkHint')].filter(Boolean).join('\n')
+    }
+
+    const createDefaults = { cpus: '2', memoryMB: '4096', capacityGB: '64', nicMode: 'nat', nicModel: 'e1000e' }
+    function OperationPanel({ state, vm, load, guard, initialAction = '' }) {
       const [query, setQuery] = useState('')
       const [edited, setEdited] = useState(false)
       const t = useT()
       const [group, setGroup] = useState(vm ? 'overview' : 'host')
-      const [key, setKey] = useState('')
-      const [values, setValues] = useState({})
+      const [key, setKey] = useState(initialAction)
+      const [values, setValues] = useState(initialAction === 'createVm' ? createDefaults : {})
       const [result, setResult] = useState(null)
       const [busy, setBusy] = useState(false)
       const controller = useRef(null)
@@ -2265,7 +2864,7 @@ window.__ModuleLoader__.load({
       useLeaveGuard(guard, busy, dirty)
       const choose = (next, fields = {}) => {
         setKey(next)
-        setValues(fields)
+        setValues(next === 'createVm' ? createDefaults : next === 'exportOvf' ? { name: vm.name } : fields)
         setResult(null)
         setEdited(false)
       }
@@ -2275,7 +2874,8 @@ window.__ModuleLoader__.load({
       const managing = spec.key === 'manageSchedule'
       const waiting = spec.key === 'wait-ready'
       const visibleInputs = operationFields(spec, values, vm, state.permissions, t)
-      const denied = viaRest && !state.permissions.networkAdmin ? 'networkAdmin'
+      const directory = ['uploadDirectory', 'downloadDirectory'].includes(key)
+      const denied = directory && !state.permissions.guestExec ? 'guestExec' : viaRest && !state.permissions.networkAdmin ? 'networkAdmin'
         : managing && values.scheduleKind === 'snapshot' && !['pause', 'remove'].includes(values.scheduleAction)
           && !state.permissions.snapshot ? 'snapshot'
         : spec.scope && (!state.permissions[spec.scope] || vm?.readOnly) ? spec.scope : null
@@ -2288,27 +2888,42 @@ window.__ModuleLoader__.load({
       }
       const missing = commands.find(c => c && (!state.vmrun.found || (state.vmrun.capabilitiesKnown && !state.vmrun.capabilities.includes(c))))
         || (['networkEditor', 'diskMaintenance'].includes(spec.key) && !state.platformTools.includes(spec.key) && spec.key)
-        || (spec.key === 'createDisk' && !state.platformTools.includes('diskMaintenance') && 'vmware-vdiskmanager')
+        || (['createDisk', 'createVm'].includes(spec.key) && !state.platformTools?.includes('diskMaintenance') && 'vmware-vdiskmanager')
+        || (['importOvf', 'exportOvf'].includes(spec.key) && !state.platformTools?.includes('ovftool') && 'OVF Tool')
       const reason = powerRequirement(spec, vm)
       const blocked = denied ? vm?.readOnly ? t('readonlyVm') : t('permDenied', { scope: denied })
         : missing ? t('unavailable') + ' · ' + missing : reason ? t(reason) : ''
       const val = field => values[field.key] ?? field.default ?? ''
-      const incomplete = visibleInputs.some(f => f.required && String(val(f)).trim() === '')
+      const invalidTopology = key === 'createVm' && values.coresPerSocket && (Number(values.coresPerSocket) <= 0 || Number(values.cpus) % Number(values.coresPerSocket) !== 0)
+      const invalidTemplate = key === 'createVm' && (!validCpu(Number(values.cpus)) || !validMemory(Number(values.memoryMB))
+        || (values.guestOS === 'windows11-64' && (Number(values.cpus) < 2 || Number(values.memoryMB) < 4096 || Number(values.capacityGB) < 64)))
+      const incomplete = !!invalidTopology || invalidTemplate || visibleInputs.some(f => f.required && String(val(f)).trim() === '')
       const input = field => {
         const k = field.key
+        if (k === 'logFile') {
+          const available = result?.value?.files
+          return available?.length ? h(Field, { key: k, label: t('logLabel') },
+            h('select', { value: values.logFile ?? result.value.name, disabled: busy,
+              onChange: e => setValues({ logFile: e.target.value }) },
+            ...available.map(name => h('option', { key: name, value: name }, name)))) : null
+        }
         const props = { value: String(val(field)), disabled: busy, required: field.required,
           onChange: e => {
             const next = e.target.value
             const reset = (spec.key === 'configureNetwork' && k === 'network') || (managing && k === 'scheduleKind')
             const draft = reset ? { [k]: next } : { ...values, [k]: next }
-            if (k === 'nicIndex') { delete draft.nicMode; delete draft.nicName; delete draft.nicPresent }
+            if (k === 'nicIndex') { delete draft.nicMode; delete draft.nicName; delete draft.nicPresent; delete draft.nicModel }
             setValues(draft)
             setEdited(true)
             setResult(null)
           } }
+        if (key === 'createVm' && ['cpus', 'memoryMB'].includes(k)) return h(ResourceControl, {
+          key: k, field: k, value: props.value, disabled: busy, change: value => props.onChange({ target: { value } }),
+        })
         const choices = field.type === 'boolean' ? ['true', 'false'] : field.enum
-        const wide = field.multiline || field.type === 'array' || ['destination', 'hostPath', 'guestPath', 'description', 'script'].includes(k)
-        const [min, max] = limits[k] ?? []
+        const wide = (key === 'importOvf' && k === 'name') || field.multiline || field.type === 'array' || ['destination', 'hostPath', 'guestPath', 'description', 'script', 'isoPath', 'packagePath'].includes(k)
+        const [min, max] = k === 'coresPerSocket' ? [1, Number(values.cpus) || MAX_VCPUS]
+          : k === 'capacityGB' && key === 'createVm' ? [values.guestOS === 'windows11-64' ? 64 : 1, 8192] : limits[k] ?? []
         return h('label', { key: k, className: wide ? 'vm-wide' : undefined },
           h('span', { style: S.label }, field.label + (field.required ? ' *' : '')),
           choices ? h('select', props,
@@ -2316,7 +2931,8 @@ window.__ModuleLoader__.load({
             ...choices.map(v => h('option', { key: v, value: v }, optionLabel(field, v, t))))
             : field.multiline || field.type === 'array' ? h('textarea', { ...props, rows: 4 })
               : h('input', { ...props, type: field.type === 'integer' ? 'number' : 'text', min, max,
-                placeholder: waiting && k === 'timeoutMs' ? '240000' : undefined, autoComplete: 'off' }))
+                placeholder: waiting && k === 'timeoutMs' ? '240000'
+                  : k === 'coresPerSocket' && key === 'createVm' ? String(values.cpus) : undefined, autoComplete: 'off' }))
       }
       const submit = async event => {
         event.preventDefault()
@@ -2330,11 +2946,22 @@ window.__ModuleLoader__.load({
         }
         const details = visibleInputs.filter(f => body[f.key] !== undefined && !['script', 'keys', 'value', 'argv'].includes(f.key))
           .map(f => f.label + ' · ' + optionLabel(f, body[f.key], t))
-        if (spec.confirm && !window.confirm([spec.title, vm?.name, vm?.vmx, ...details, managing && t('scheduleHelp'),
-          spec.key === 'deleteDisk' && t('diskDeleteRisk'), spec.key === 'migrateBackups' && t('migrateHint'),
-          t('confirmAction')].filter(Boolean).join('\n'))) return
+        const task = spec.key === 'diskMaintenance' && body.operation === 'expand' ? 'expand'
+          : ['clone', 'createDisk', 'createVm'].includes(spec.key) ? spec.key : null
         const handle = new AbortController()
         controller.current = handle
+        let resources
+        if (task) {
+          setBusy(true)
+          const preview = await call('preflight', { ...body, task }, t, handle.signal)
+          setBusy(false)
+          if (handle.signal.aborted) return
+          resources = resourceReport(preview, t)
+        }
+        if (spec.confirm && !window.confirm([spec.title, vm?.name, vm?.vmx, ...details, managing && t('scheduleHelp'),
+          spec.key === 'deleteDisk' && t('diskDeleteRisk'), spec.key === 'migrateBackups' && t('migrateHint'),
+          key === 'createVm' && values.guestOS === 'windows11-64' && t('windows11Hint'), resources,
+          t('confirmAction')].filter(Boolean).join('\n'))) return
         setBusy(true)
         setResult(null)
         const response = await call(spec.key, body, t, handle.signal)
@@ -2347,6 +2974,14 @@ window.__ModuleLoader__.load({
         if (spec.confirm) await load({ refresh: true })
       }
       const notes = [
+        key === 'createVm' && t('newVmHint'),
+        invalidTopology && t('topologyHint'),
+        key === 'createVm' && values.guestOS === 'windows11-64' && t('windows11Hint'),
+        key === 'importOvf' && t('importHint'),
+        key === 'exportOvf' && t('exportHint'),
+        key === 'hardware' && t('vmSecurityHint'),
+        key === 'vmLogs' && t('logHelp'),
+        directory && t('dirHelp'),
         spec.group === 'guest' && t('guestRisk'),
         spec.key === 'diskMaintenance' && t('diskRisk'),
         spec.key === 'deleteDisk' && t('diskDeleteRisk'),
@@ -2366,13 +3001,16 @@ window.__ModuleLoader__.load({
       const timing = visibleInputs.filter(f => ['timeoutMs', 'intervalMs'].includes(f.key) && f.optional)
       const main = visibleInputs.filter(f => !timing.includes(f))
       return h('form', { key: spec.key, className: 'vm-stack vm-editor', onSubmit: submit },
-        h('div', { className: 'vm-bar' },
+        !initialAction && h('div', { className: 'vm-bar' },
           h('h4', { className: 'vm-heading vm-grow' }, spec.title),
           h('button', { type: 'button', className: 'vm-btn vm-subtle', disabled: busy, 'aria-label': t('backActions'),
             onClick: () => { if (!dirty || window.confirm(t('discard'))) choose('') },
           }, glyph('back', 14), t('switchAction'))),
         ...notes.map(note => h('div', { className: 'vm-tip', key: note }, note)),
-        main.length > 0 && h('div', { className: 'vm-fields' }, ...main.map(input)),
+        key === 'hardware' && h('div', { style: S.meta }, securitySummary(vm, t)),
+        key === 'adapter' && h('div', { style: S.meta }, t('nicLabel'), ' ', values.nicIndex ?? 0, ' · ',
+          vm.nics?.find(n => n.index === Number(values.nicIndex ?? 0))?.virtualDev || t('unknownState')),
+        main.length > 0 && h('div', { className: 'vm-fields' + (key === 'createVm' ? ' vm-resources' : '') }, ...main.map(input)),
         timing.length > 0 && h('details', null,
           h('summary', null, t(waiting ? 'timing' : 'moreOptions')),
           h('div', { className: 'vm-fields' }, ...timing.map(input))),
@@ -2382,7 +3020,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'vm-bar vm-submit' },
           busy && h('button', { type: 'button', className: 'vm-btn', onClick: () => controller.current.abort() }, t(waiting ? 'stopWaiting' : 'cancel')),
           h('button', { type: 'submit', className: 'vm-btn', 'data-variant': 'primary', style: { ...S.primary, whiteSpace: 'normal', flexShrink: 1 },
-            disabled: busy || !!blocked || incomplete }, busy ? t('busy') : spec.title)),
+            disabled: busy || !!blocked || incomplete }, busy ? t('busy') : key === 'vmLogs' ? t('logRead') : spec.title)),
         result && h('div', { role: 'status' }, result.ok ? h(OperationResult, { action: spec.key, value: result.value, choose })
           : h('div', { style: S.error }, result.error)))
     }
@@ -2438,12 +3076,20 @@ window.__ModuleLoader__.load({
       ? `${t('cpuLabel')} ${Number(vm.resources.cpuPercent ?? 0).toFixed(1)}%  ·  ${t('memLabel')} ${formatBytes(vm.resources.workingSetBytes)}`
       : hardwareSummary(vm, t)
 
+    function securitySummary(vm, t) {
+      const enabled = value => t(value === true ? 'enabledOpt' : value === false ? 'disabledOpt' : 'unknownState')
+      return [vm.firmware?.toUpperCase() || '—', 'Secure Boot ' + enabled(vm.secureBoot), 'vTPM ' + enabled(vm.vtpm)].join(' · ')
+    }
+
     function VmDetails({ vm, guest }) {
       const t = useT()
       const rows = [
-        [t('osLabel'), [vm.guestOS, vm.registered ? t('registeredBadge') : t('externalBadge'),
+        [t('osLabel'), [vm.system.title, vm.registered ? t('registeredBadge') : t('externalBadge'),
           vm.encrypted && t('encryptedBadge'), ...(vm.tags ?? [])].filter(Boolean).join(' · ')],
         [t('hardwareLabel'), [hardwareSummary(vm, t), vm.hwVersion && t('hwLabel') + ' ' + vm.hwVersion, vm.resources?.threads > 0 && t('threadsLabel') + ' ' + vm.resources.threads].filter(Boolean).join(' · ')],
+        [t('topology'), vm.sockets && vm.coresPerSocket && (t('cpuSockets') + ' ' + vm.sockets + ' × ' + t('socketCores') + ' ' + vm.coresPerSocket)],
+        [t('bootSecurity'), securitySummary(vm, t)],
+        vm.guestOS === 'windows11-64' && ['Windows 11', t('windows11Check')],
         ...(vm.nics ?? []).map(nic => [t('nicLabel') + ' ' + nic.index,
           [nic.connectionType, nic.networkName, nic.virtualDev, nic.mac, !nic.startConnected && 'off'].filter(Boolean).join(' · ')]),
         !vm.nics?.length && [t('nicLabel'), t('noNic')],
@@ -2458,6 +3104,16 @@ window.__ModuleLoader__.load({
           h('span', { key: i + '-v', style: value === vm.vmx ? { fontFamily: MONO } : undefined }, value),
         ]))
     }
+
+    function noticeKind(result) {
+      const value = result.value
+      if (value?.status === 'executed') return 'executed'
+      if (value?.reason === 'unconfirmed' || value?.status === 'unknown') return 'warning'
+      return !result.ok || value?.ok === false || value?.ready?.ok === false ? 'error' : 'ok'
+    }
+    const noticeStyle = kind => kind === 'warning' || kind === 'executed'
+      ? { fontSize: '12px', fontWeight: 600, overflowWrap: 'anywhere', color: kind === 'warning' ? C.warn : C.info }
+      : kind === 'error' ? S.error : S.okText
 
     function Fleet({ state, renderVm, load, hidden }) {
       const t = useT()
@@ -2474,10 +3130,10 @@ window.__ModuleLoader__.load({
         setSelected([])
       }
       const visible = state.vms.filter(vm =>
-        (!filters.state || filters.state === vm.state) && (!filters.os || vm.guestOS === filters.os)
+        (!filters.state || filters.state === vm.state) && (!filters.os || vm.system.title === filters.os)
         && (!filters.tag || vm.tags.includes(filters.tag))
-        && [vm.name, vm.vmx, vm.notes, vm.guestOS, ...vm.tags].join(' ').toLowerCase().includes(filters.query.trim().toLowerCase()))
-      const groupOf = vm => filters.order === 'byTag' ? vm.tags[0] || '—' : filters.order === 'byOs' ? vm.guestOS || '—' : ''
+        && [vm.name, vm.vmx, vm.notes, vm.system.title, ...vm.tags].join(' ').toLowerCase().includes(filters.query.trim().toLowerCase()))
+      const groupOf = vm => filters.order === 'byTag' ? vm.tags[0] || '—' : filters.order === 'byOs' ? vm.system.title || '—' : ''
       if (filters.order) visible.sort((a, b) => groupOf(a).localeCompare(groupOf(b)) || a.name.localeCompare(b.name))
       const chosen = visible.filter(vm => selected.includes(vm.id) && !vm.readOnly && !vm.missing)
       const eligible = visible.filter(vm => !vm.readOnly && !vm.missing)
@@ -2485,12 +3141,18 @@ window.__ModuleLoader__.load({
         const snapshot = action === 'snapshotCreate'
         const name = snapshot ? window.prompt(t('snapshotName'))?.trim() : ''
         if (snapshot && !name) return
-        if (!window.confirm([t(action), name, ...chosen.map(vm => vm.name + ' · ' + vm.vmx), t('confirmAction')].filter(Boolean).join('\n'))) return
+        let resources
+        if (action === 'start') {
+          setBusy(true)
+          resources = resourceReport(await call('preflight', { task: 'start', ids: chosen.map(vm => vm.id) }, t), t)
+          setBusy(false)
+        }
+        if (!window.confirm([t(action), name, ...chosen.map(vm => vm.name + ' · ' + vm.vmx), resources, t('confirmAction')].filter(Boolean).join('\n'))) return
         setBusy(true)
         setReport([])
         for (const vm of chosen) {
           const res = await call(snapshot ? action : 'power', snapshot ? { id: vm.id, name } : { id: vm.id, action, mode: 'soft' }, t)
-          setReport(rows => [...rows, { vm, ok: res.ok && res.value?.ok !== false, text: res.error ?? res.value?.message }])
+          setReport(rows => [...rows, { vm, kind: noticeKind(res), text: res.error ?? res.value?.message }])
         }
         setSelected([])
         await load({ refresh: true })
@@ -2529,7 +3191,7 @@ window.__ModuleLoader__.load({
         showFilters && h('div', { className: 'vm-filters' },
           menu('state', t('allStates'), state.vms.map(v => v.state), v => stateLabel(v, t)),
           menu('tag', t('allTags'), state.vms.flatMap(v => v.tags)),
-          menu('os', t('allSystems'), state.vms.map(v => v.guestOS)),
+          menu('os', t('allSystems'), state.vms.map(v => v.system.title)),
           menu('order', t('byState'), ['byName', 'byTag', 'byOs'], v => t(v))),
         multi && h('div', { style: { ...S.row, padding: '10px 0' } },
           h('label', { className: 'vm-bar', title: t('selectVisible') },
@@ -2542,12 +3204,12 @@ window.__ModuleLoader__.load({
             key: action, style: S.button, disabled: busy || !chosen.length || !state.permissions[action === 'snapshotCreate' ? 'snapshot' : 'power'],
             onClick: () => run(action),
           }, t(action))), busy && h('span', null, t('busy'))),
-        ...report.map(row => h('div', { key: row.vm.id, style: row.ok ? S.okText : S.error }, row.vm.name + ' · ' + row.text)),
+        ...report.map(row => h('div', { key: row.vm.id, role: 'status', style: noticeStyle(row.kind) }, row.vm.name + ' · ' + row.text)),
         h('div', null, ...rows, !visible.length && h('div', { style: S.hint }, t('noItems'))))
     }
 
     /** 设置页主体。 */
-    function VmControlSettings() {
+    function VmControlSettings({ getEditor } = {}) {
       const t = useT()
       const tRef = useRef(t)
       tRef.current = t
@@ -2572,6 +3234,8 @@ window.__ModuleLoader__.load({
       const [rootsDraft, setRootsDraft] = useState('')
       const [addDraft, setAddDraft] = useState({ vmx: '', name: '' })
       const [guests, setGuests] = useState({})
+      const overview = useSshOverview(state.vms, tRef)
+      const loadId = useRef(0)
       const guard = useRef(null)
       const container = useRef(null)
       const origin = useRef(null)
@@ -2621,7 +3285,9 @@ window.__ModuleLoader__.load({
       }, [screen])
 
       const load = useCallback(async (options = {}) => {
+        const id = ++loadId.current
         const result = await call('list', { refresh: options.refresh === true }, tRef.current)
+        if (id !== loadId.current) return
         if (!result.ok) {
           setState((s) => ({ ...s, status: 'ready', error: result.error }))
           return
@@ -2629,7 +3295,7 @@ window.__ModuleLoader__.load({
         const value = result.value
         setState({
           status: 'ready',
-          vms: value.vms ?? [],
+          vms: (value.vms ?? []).map(vm => ({ ...vm, system: guestSystem(vm) })),
           actions: value.actions ?? [],
           platformTools: value.platformTools ?? [],
           roots: value.roots ?? [],
@@ -2672,15 +3338,19 @@ window.__ModuleLoader__.load({
       const act = async (key, action, payload, id, optimisticMessage) => {
         setBusy(`${id ?? ''}:${key}`)
         setNotice(null)
+        if (action === 'power') {
+          setGuests(old => ({ ...old, [id]: undefined }))
+          overview.remember(state.vms.find(vm => vm.id === id)?.sshKey, null, null)
+        }
         const result = await call(action, payload, tRef.current)
         setBusy('')
         if (!result.ok) {
           setNotice({ id, kind: 'error', text: result.error })
           return false
         }
-        setNotice({ id, kind: result.value?.ok === false ? 'error' : 'ok', text: result.value?.message ?? optimisticMessage ?? '' })
+        setNotice({ id, kind: noticeKind(result), text: result.value?.message ?? optimisticMessage ?? '' })
         await load({ refresh: true })
-        return true
+        return result.value?.ok !== false
       }
 
       const permissions = state.permissions
@@ -2727,7 +3397,7 @@ window.__ModuleLoader__.load({
           onClick: () => open({ kind: 'manage', tab: 'general' }),
         }, glyph('settings')),
         h('button', {
-          className: 'vm-btn vm-add', 'data-variant': 'primary', style: S.primary, disabled: !permissions.config,
+          className: 'vm-btn vm-add', 'data-variant': 'primary', style: S.primary, disabled: !permissions.config && !permissions.ovf && !permissions.provision,
           title: t('add'), 'aria-label': t('add'), onClick: () => open({ kind: 'add' }),
         }, glyph('plus'), h('span', { className: 'vm-label' }, t('add'))))
 
@@ -2783,8 +3453,19 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'vm-btn', disabled: busy === 'roots',
             onClick: () => { setRootsOpen(false); setRootsDraft(''); setNotice(null) } }, t('cancel')))))
 
+      const selectAdd = tab => {
+        if (panel.tab === tab || busy === 'add' || guard.current?.() === false) return
+        if ((addDraft.name || addDraft.vmx) && !window.confirm(t('discard'))) return
+        setAddDraft({ vmx: '', name: '' })
+        setNotice(null)
+        setPanel({ kind: 'add', tab })
+      }
       const addCard = addOpen
         ? h('div', { className: 'vm-editor vm-stack' },
+          h(SectionTabs, { label: t('add'), current: panel.tab || 'registerVm', select: selectAdd, tabs: ['registerVm', 'createVm', 'importOvf'] }),
+          panel.tab && panel.tab !== 'registerVm'
+            ? h(OperationPanel, { key: panel.tab, initialAction: panel.tab, state, load, guard })
+            : h('div', { className: 'vm-stack' },
           h('div', { className: 'vm-section' },
             h(Field, { label: 'vmx', hint: t('addHint') },
               h('input', {
@@ -2801,7 +3482,7 @@ window.__ModuleLoader__.load({
             h('button', {
               'data-variant': 'primary',
               style: { ...S.button, ...S.primary },
-              disabled: busy === 'add' || addDraft.vmx.trim().length === 0,
+              disabled: !permissions.config || busy === 'add' || addDraft.vmx.trim().length === 0,
               onClick: async () => {
                 setBusy('add')
                 const result = await call('register', {
@@ -2819,7 +3500,7 @@ window.__ModuleLoader__.load({
                 await load({ refresh: true })
               },
             }, busy === 'add' ? t('busy') : t('addSubmit')),
-            h('button', { style: S.button, disabled: busy === 'add', onClick: leave }, t('cancel'))))
+            h('button', { style: S.button, disabled: busy === 'add', onClick: leave }, t('cancel')))))
         : null
 
       const renderVm = (vm, choice, standalone = false) => {
@@ -2857,10 +3538,17 @@ window.__ModuleLoader__.load({
         }, icon && glyph(icon), t(label))
         const configHint = permissions.config ? t('configHint') : t('permDenied', { scope: 'config' })
         const statusColor = STATE_COLOR[vm.state] ?? STATE_COLOR.unknown
+        const linked = overview.links[vm.sshKey]
+        const sshPanel = compact => h(SshPanel, {
+          key: vm.sshKey + '/' + vm.sshInstance, entry: vm, getEditor, guard, overview,
+          compact,
+          start: startable && powerAllowed && !vmBusy
+            ? () => act('start', 'power', { id: vm.id, action: 'start' }, vm.id) : null,
+        })
 
         if (standalone) return h('div', { key: vm.id, className: 'vm-stack' },
           vmBusy && h('span', { role: 'status', style: S.meta }, t('busy')),
-          noticeHere && h('div', { role: 'status', style: noticeHere.kind === 'error' ? S.error : S.okText }, noticeHere.text),
+          noticeHere && h('div', { role: 'status', style: noticeStyle(noticeHere.kind) }, noticeHere.text),
           kind === 'power' && h('div', { className: 'vm-stack' },
             h('span', { style: S.name }, t('powerOptions')),
             h('div', { style: S.row },
@@ -2898,13 +3586,7 @@ window.__ModuleLoader__.load({
               },
             })
             : null,
-          kind === 'ssh'
-            ? h(SshImportPanel, {
-              entry: vm,
-              knownHost: guests[vm.id]?.ip ?? '',
-              guard, onClose: leave,
-            })
-            : null,
+          kind === 'ssh' && sshPanel(false),
           kind === 'remove'
             ? h(RemovePanel, {
               entry: vm,
@@ -2933,7 +3615,8 @@ window.__ModuleLoader__.load({
                 !choice && h('span', { className: 'vm-chevron', style: { color: C.textDim } }, glyph(isPanel ? 'up' : 'down', 13))),
               h('span', { className: 'vm-stat' },
                 [vm.readOnly && t('readonlyVm'), vm.encrypted && t('encryptedBadge'),
-                  vm.missing ? t('missingBadge') : resourceSummary(vm, t) || vm.guestOS].filter(Boolean).join(' · ')))),
+                  vm.missing ? t('missingBadge') : resourceSummary(vm, t) || vm.system.title].filter(Boolean).join(' · ')),
+              h(SshStatus, { vm, overview }))),
             h('span', { className: 'vm-status vm-bar', style: { color: statusColor } },
               h('span', { style: { ...S.dot, background: statusColor } }), stateLabel(vm.state, t)),
             !choice && primary && powerAllowed && h('button', {
@@ -2946,7 +3629,7 @@ window.__ModuleLoader__.load({
               shortcut('details', 'details', 'info', false),
               shortcut('snapshots', 'snapshots', 'snapshots'),
               shortcut('config', 'config', 'settings', vm.missing || !permissions.config, configHint),
-              shortcut('ssh', 'sshImport', 'ssh', vm.missing, permissions.config ? t('sshPanelIntro') : t('sshPermissionOff')),
+              shortcut('ssh', 'sshManage', 'ssh', vm.missing && !linked),
               (running || paused) && h('button', {
                 className: 'vm-btn', disabled: vm.missing || vmBusy, onClick: () => { show('details'); fetchGuest(vm) },
               }, glyph('info'), t('guestInfo')),
@@ -2964,14 +3647,15 @@ window.__ModuleLoader__.load({
           ...(vm.alerts ?? []).map(alert => h('div', { key: alert, style: S.error }, '⚠ ' + alert)),
           vm.metricsError && h('div', { style: S.hint }, vm.metricsError),
           vmBusy && h('div', { role: 'status', style: S.hint }, busy.endsWith(':guest') ? t('guestFetching') : t('busy')),
-          noticeHere && h('div', { role: 'status', style: noticeHere.kind === 'error' ? S.error : S.okText }, noticeHere.text),
+          noticeHere && h('div', { role: 'status', style: noticeStyle(noticeHere.kind) }, noticeHere.text),
           isPanel && h('div', { style: { paddingBottom: 12 } },
             kind === 'details' && h('div', { style: { ...S.card, border: 'none', gap: 12 } },
               h(VmDetails, { vm, guest: guests[vm.id] }),
+              linked && sshPanel(true),
               !vm.missing && h('div', { style: S.row },
                 shortcut('snapshots', 'snapshots'),
                 shortcut('config', 'config', null, !permissions.config, configHint),
-                shortcut('ssh', 'sshImport'),
+                !linked && shortcut('ssh', 'sshManage'),
                 hasPowerOptions && shortcut('power', 'powerOptions'),
                 shortcut('advanced', 'advanced')))))
       }
@@ -3014,8 +3698,8 @@ window.__ModuleLoader__.load({
           note.kind === 'root-missing' ? t('rootsMissing') + ' · ' + note.path : note.path + ' (' + note.depth + ')').join(' · ')),
         management,
         addCard,
-        notice && !notice.id && h('div', { role: 'status', style: notice.kind === 'error' ? S.error : S.okText }, notice.text),
-        screen && panel.id && (current && (!current.missing || screen === 'remove')
+        notice && !notice.id && h('div', { role: 'status', style: noticeStyle(notice.kind) }, notice.text),
+        screen && panel.id && (current && (!current.missing || screen === 'remove' || screen === 'ssh')
           ? renderVm(current, null, true) : h('div', { role: 'alert', style: S.error }, t('targetGone'))),
         !screen && state.status === 'loading' && h('div', { style: S.meta }, t('loading')),
         !screen && state.status === 'ready' && !state.vms.length && h('div', { style: S.meta }, t('empty')),
@@ -3216,13 +3900,19 @@ window.__ModuleLoader__.load({
         }
         const loc = locale === undefined ? {} : { locale: NS }
         const label = () => (locale === undefined ? fallbackT('sectionTitle') : locale.bind(NS)('sectionTitle'))
+        const getEditor = () => {
+          try {
+            const editor = ctx.get('sshVaultVmEditor')
+            if (editor?.version === 1 && typeof editor.Create === 'function') return editor.Create
+          } catch { /* copy-only fallback */ }
+        }
         ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
           id: SECTION_ID,
           order: 30,
           label,
           ...loc,
-        }, withLocale(VmControlSettings)))
+        }, withLocale(props => h(VmControlSettings, { ...props, getEditor }))))
         ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
           name: 'settings.section.icon',
           id: SECTION_ID,

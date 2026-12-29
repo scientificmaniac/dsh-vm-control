@@ -4,6 +4,8 @@
 
 [简体中文](README.zh-CN.md) | **English**
 
+![dsh-vm-control banner for VMware virtual machine management in DeepSeek Harness](assets/readme-poster.webp)
+
 **VMware VM management for the DeepSeek Harness: power, snapshots, live resource use, network layout and VMX parameters in one place.**
 
 <!-- npm -->
@@ -30,9 +32,31 @@ The plugin drives VMware's own `vmrun` (shipped with Workstation / Player / Fusi
 - **Four model-facing tools** — `vm_list`, `vm_power`, `vm_snapshot`, `vm_config`. The agent addresses VMs by name or vmx path.
 - **Settings panel** — a compact VM list with status and live resource use or hardware specs. Select a name for NICs and paths and to manage snapshots and configuration, or use the row’s **…** menu for actions. Settings live behind the gear in a separate management page, and each VM’s operations open on their own page where fields appear after choosing a task. CPU and memory configuration offers both sliders and exact inputs within VMware’s official specs. Refresh pauses while the page is hidden.
 - **`/vm` command** — inspect state, power and snapshot without going through the model.
-- **dsh-ssh-vault integration** — pick a VM and push its address, port, user and auth into the SSH vault in one step; degrades to a copyable command when that plugin is absent. See [the integration section](#dsh-ssh-vault-integration).
+- Link a VM to an SSH Vault host, view Tools and connection status and optionally wait after startup. Address changes require a matching host key and confirmation. Vault handles all credentials.
 
 The plugin manages local VMware installations. Offline disk maintenance uses VMware Virtual Disk Manager. Disk format conversion is out of scope.
+
+### Guest OS icons
+
+The VM list and per-VM pages use built-in SVG icons. Hover over an icon to see the system name and VMX `guestOS` ID. Search, filters and grouping use the same names. VMware Tools may have recorded a Linux distribution such as Kali on a VM configured as Debian. The plugin shows both when available, without starting the VM or fetching icons over the network.
+
+See the [guest OS and icon reference (Chinese)](GUEST_OS.zh-CN.md). Check product, version and architecture support in the [Broadcom Compatibility Guide](https://compatibilityguide.broadcom.com/search?program=software).
+
+## Screenshots
+
+The plugin interface is shown with sample VM data.
+
+### Virtual machine list
+
+![Dark-mode virtual machine list showing guest OS icons, power states, and CPU and memory usage](assets/screenshots/vm-list-en.webp)
+
+### Snapshot management
+
+![Debian VM snapshot page showing the current restore point and controls to create, revert, or delete snapshots](assets/screenshots/snapshots-en.webp)
+
+### CPU, memory, and network settings
+
+![Virtual hardware settings with vCPU and memory sliders, exact-value inputs, and the network adapter mode](assets/screenshots/vm-config-en.webp)
 
 ## Requirements
 
@@ -61,6 +85,20 @@ dsh plugin --profile desktop install .
 2. Open the gear in the upper right and add your VM folder under **Search roots** (for example `E:\Virtual Machines`). Existing `*.vmx` files and new VMs appear automatically. Use **Add VM** for individual files.
 3. Use **Start**, **Stop** or **Resume** on the row. Stop asks for confirmation and uses soft shutdown. Select a name to manage snapshots and configuration or open **Power options** for other startup and shutdown modes.
 4. In the conversation, ask "start Kali and tell me how much memory it uses" — the model calls `vm_power` then `vm_list`.
+
+## Creation, migration and maintenance
+
+Enable only the Loader permissions you need. `permissions.provision`, `permissions.ovf` and `permissions.logs` default to false. Use absolute host paths and new destination directories under existing parents.
+
+- **Create VM** from the Add panel. Pick an x64 OS, optional local ISO, CPU layout, memory, disk and network. Set `vdiskmanagerPath` if automatic discovery fails. The plugin registers a hardware version 20 EFI VM with a sparse disk. Boot and install the OS separately.
+- **Windows 11** templates require 2 vCPUs, 4096 MB RAM and 64 GB disk at minimum and enable Secure Boot. Configure encryption and TPM 2.0 in VMware and check [processor and other requirements](https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements). vTPM is read-only. Hidden properties remain unknown.
+- **OVF/OVA** uses the [official OVF Tool](https://developer.broadcom.com/tools/open-virtualization-format-ovf-tool/latest/) or `ovftoolPath`. Import a local single-VM package from Add. Keep OVF companion files together. Export a stopped VM from its actions. Export excludes ISO images and rejects encrypted or TPM-equipped VMs. Inspect any partial output before retrying in a new directory.
+- **Snapshots** show a tree and a branch deletion preview. Refresh after tree changes. Revert first creates and checks a retained recovery snapshot and stops if verification fails. Use `protect:false` only to explicitly waive protection.
+- **Guest operations** use a per-VM DSH credential reference and username in Configuration (`config`), with options to inherit `guestCredentials` or disable access. Tools health checks skip authentication. Directory transfers require `guestExec`, `transfer`, `exchangeRoot`, Windows PowerShell or GNU find on Linux and a new destination. Limits are 2048 entries, 32 levels and 4 GiB. Interrupted transfers can leave partial output.
+- **Hardware** supports sockets × cores per socket, plus NIC model and Secure Boot under `devices`. Before batch start, clone, expansion and disk or VM creation, settings estimate free RAM and volume space as applicable. Sparse disks use logical capacity and expansion uses the increase. Estimates do not reserve space or affect slider ranges.
+- **Power** shows confirmed in green, executed without verified state in blue, unknown in orange and failed in red. Refresh before retrying. Per-VM log filtering and export use a redacted tail of up to 512 KiB and 1500 lines. With auditing enabled, the view highlights the last failed operation and one minute on either side.
+
+Use `vm_config` actions `createVm`, `importOvf`, `exportOvf`, `toolsHealth`, `uploadDirectory`, `downloadDirectory` and `vmLogs`. See `/vm help` for arguments.
 
 ## Tools
 
@@ -94,51 +132,19 @@ Conventions:
 
 ## dsh-ssh-vault integration
 
-Once a VM runs sshd, the natural next step is to add it to the SSH vault (`dsh-ssh-vault`). This plugin turns that into "pick the VM → press import → confirm".
+Enable both plugins in DSH. Open VM details or **… → SSH connection**. Choose an existing host and confirm, or select **Create and link** to use the SSH Vault editor. Duplicate aliases, including case variants, cannot overwrite a record. Legacy import hints require manual selection. Change or remove a link without deleting either account.
 
-**Entry points**
+The list shows the alias, SSH results from the past minute and VMware Tools status. Tools samples are cached for about 30 seconds. Refresh never initiates SSH. Normal Start is unchanged. **Start and check SSH** and **Wait and check SSH** wait up to two minutes. Cancel stops the check and leaves VM power unchanged. Diagnostics check service availability and host identity. Login success is established in the terminal.
 
-| Entry | What happens |
-| --- | --- |
-| Settings · VM row · **…** · "SSH import" | Opens the panel: probes the vault, prepares suggested values, writes on confirm |
-| `vm_config action=ssh vm=<name>` | Returns the proposal (alias / host / user / auth / equivalent command) plus where to click |
+Checks require a running VM confirmed by `vmrun list`. The single literal IP in `staticIps` for that VMX takes precedence over the current VMware Tools address. Without either, checks stop. There is no fallback to the old endpoint, other devices or other ports. Only direct routes are supported. Enable `localTerminal: true` in Vault to open a confirmed interactive terminal on the Windows desktop running DSH.
 
-Tools deliberately **cannot** write the vault: its ciphertext is encrypted with ssh-vault's own key and no other plugin has a legitimate way to write that file. The model prepares the data and tells you where to confirm.
+First trust is available only for an unchanged endpoint. Verify the SHA256 fingerprint independently on the VM console. After a DHCP change, review both addresses, port and identity. Only a matching old key without conflicts allows migration. Approval expires after two minutes and works once. Vault rechecks the VM, address source, fingerprint and record revision. It keeps the old pin, adds the matching key and clears the previous endpoint’s remote folder mappings, sync baselines and probe cache. Different keys, missing old trust, occupied targets and pending key rotation block migration.
 
-**Field scope**
+Vault keeps a unique link ID in its own encrypted host record with a normalized VMX path digest and a VM UUID digest when available. Display names, aliases and IPs may change. A different UUID requires review. Unlink before moving the VMX. Recreating an alias or restoring a backup does not restore a link. Manually editing the host, port or jump requires confirmation to detach.
 
-| Field | Source |
-| --- | --- |
-| `alias` | The VM name normalised (non-ASCII folded into separators); a `-2` suffix when two VMs collide |
-| `host` | The guest IP reported by VMware Tools; left empty when unavailable |
-| `port` | 22 by default, editable in the panel |
-| `username` | `root` suggested for Linux / BSD guests, empty otherwise |
-| `authType` / `privateKeyPath` / `password` / `passphrase` | Key auth when a default key exists (`~/.ssh/id_ed25519` → `id_ecdsa` → `id_rsa`), password auth otherwise (you type it) |
-| `description` / `tags` | `<VM name> · VMware`, tags `vmware` plus the VM's own tags |
+Both plugins use the `vmControlSsh` and `sshVaultVmEditor` Cordis services in the same DSH instance. `POST /vm-control/sshTools` reads Tools status only. `POST /ssh-vault/vmLinks` lists, views, links, unlinks, checks, trusts, updates and connects without accepting credentials or a network destination. Vault’s editor uses `POST /ssh-vault/vmCreate` for create-and-link only. Writes require host authorization, writable VM access, `permissions.config` and confirmation. Starting requires `permissions.power`. Unlock a locked vault first. If Vault is missing, outdated or disabled via `vmControl: false`, command copying and VM controls remain available.
 
-**Not imported**: `sudoPassword`, `bindAddress`, private-key uploads, alias renames. They are either unrelated to the VM or belong to you in the vault's own page — the field list is a fixed allow-list, because sending one extra field means deciding something on the user's behalf.
-
-**Success and failure**
-
-- Success: `Imported into the SSH vault as <alias>` plus a hint that `ssh_run` can use it. An existing alias is an **update**, and the message says so.
-- Failure: ssh-vault's own message is shown verbatim (invalid alias, missing password, unreadable key …). It owns those rules; the local form only pre-checks formats to save a round trip.
-- The panel warns when the alias already exists ("saving overwrites it") and offers a one-press rename.
-
-**When it is missing or unavailable**
-
-The panel probes with `POST ssh-vault/list` (2.5 s timeout):
-
-| Probe result | Behaviour |
-| --- | --- |
-| Route missing (404, or an HTML fallback) | "dsh-ssh-vault was not detected" + install command + the SSH command stays **copyable** for any other client |
-| 401 / 403 | Says the host rejected the request; refresh and retry |
-| Other error | Shows the reason; editing and copying still work |
-
-So an absent sibling locks nothing: power, snapshots, parameters and deletion behave as before, and the import degrades into "the command, already assembled".
-
-**Permissions**: the import follows `permissions.config` — when false the button is disabled with an explanation (writing another plugin's configuration is a config-level action). Probing and copying stay available.
-
-**Security**: the password appears only in the single request to dsh-ssh-vault; this plugin does not persist it, log it, or read the vault back, and it never reuses the VM encryption password as an SSH password.
+Set `DSH_SSH_VAULT_ROOT` to the SSH Vault checkout and run `npm test`. `test/ssh-lifecycle.mjs` uses temporary VMX and vault files with simulated vmrun, key exchange and terminal launch. Cross-repository cases skip if the other checkout is absent. For live verification, exercise startup, cancellation, independent host-key comparison, DHCP changes and unlinking.
 
 ## Troubleshooting and backup handling
 
@@ -161,7 +167,7 @@ So an absent sibling locks nothing: power, snapshots, parameters and deletion be
 - **Old VMX backups cannot come back to life around disk deletion.** For the default backup and current scheduled copies that reference the disk being deleted, `deleteDisk` writes a `.blocked` guard bound to the physical backup generation before `unlink`. A new backup created at the same path with identical bytes is a new generation and ignores the stale guard. If a VMX edit or guard preparation fails before deletion, the plugin removes only this attempt's guards and restores the original VMX/previous backup while the original disk identity survives; once deletion has happened, invalidation/archiving semantics apply. Successful archiving clears the marker; `.invalid` archives remain inspectable but non-restorable. These guards are conservative plugin defenses, not filesystem ACLs, encryption or secure erasure; a crash can leave markers or archives that require manual inspection.
 - **Snapshot notes follow the snapshots that actually disappear.** Recreating a name with a note updates the note and timestamp; recreating it without a note clears the stale note so an old description is not attached to a new snapshot, while creating another unnamed snapshot leaves existing notes alone. Single deletion clears that name. Recursive child deletion first reads and validates a unique target in the real snapshot tree, then clears only notes for names that disappeared with that subtree and are not reused by a surviving branch. A missing/ambiguous tree or failed deletion preserves the previous notes.
 - **Guest metrics clean up private output by removing the file and then its directory.** Every collection creates a fresh random directory under `/tmp` on Linux or `%TEMP%` on Windows and removes both local and guest artifacts; the Linux script sets `umask 077`. After a collection timeout or external cancellation, cleanup gets its own roughly three-second budget, removes the file again and retries directory removal. Only successful directory removal reports `cleaned:true`; an unconfirmed result is `cleaned:false`, and the local temporary directory is always removed. A leftover guest directory requires manual inspection: `cleaned:false` does not mean nothing remains.
-- **SSH import and schedule panels cannot be overwritten by stale work.** The SSH panel keys a plan by VM identity and `knownHost`: switching target or unmounting aborts the old request, discards the old plan and unsaved input, and late responses cannot overwrite the current target. A failed reload leaves no stale submittable form. Saving immediately clears password or key-passphrase input and scrubs secrets from the in-memory source object after the request body has been serialized; the outgoing same-origin save request still carries that credential as required by the vault protocol. Neither success, a business rejection nor a network error restores input, and switching auth method clears entered secrets too. After selecting `schedules`, the operations panel polls serially every seven seconds; changing VM or unmounting aborts the request and clears the timer. Without `snapshot` permission, the status card hides Run now and the advanced form disables related writes; the server enforces the same rule independently.
+- **Historical 1.5 behavior · SSH import and schedule panels cannot be overwritten by stale work.** The SSH panel keys a plan by VM identity and `knownHost`: switching target or unmounting aborts the old request, discards the old plan and unsaved input, and late responses cannot overwrite the current target. A failed reload leaves no stale submittable form. Saving immediately clears password or key-passphrase input and scrubs secrets from the in-memory source object after the request body has been serialized; the outgoing same-origin save request still carries that credential as required by the vault protocol. Neither success, a business rejection nor a network error restores input, and switching auth method clears entered secrets too. After selecting `schedules`, the operations panel polls serially every seven seconds; changing VM or unmounting aborts the request and clears the timer. Without `snapshot` permission, the status card hides Run now and the advanced form disables related writes; the server enforces the same rule independently.
 
 ## New in 1.3
 
@@ -342,6 +348,7 @@ The layering rule is simple: a new action puts **argument assembly in `vmrun.js`
 | Windows 11 · VMware Workstation 17.6 (vmrun 1.17.0) · Node 26 · released v1.3.0 baseline | 110 offline checks passed (5 SSH-vault source checks skipped without the sibling source). A real CentOS 7 guest verified 1/2/3 GB disks, cold-boot recognition, write protection while running, full-slot detach, permanent deletion, missing-disk guards, VMX backup/restore, scheduled snapshots and retention, static-IP probing, cloning past a stale lock, GBK reads and live metrics. Host-network writes through vmrest were not exercised on real hardware at that time |
 | Same host · released v1.4.0 real-scenario retest | `npm test` passed **114 checks** (60 unit, 19 API, 5 client-smoke, 30 extended); 5 SSH-vault source checks were skipped by environment; `npm run check` passed. Four new regression groups cover the `ipMode` / `guest` loopback matrix, vmrest NAT write classification, missing-disk backup archiving/migration/retention and same-name disk recreation, and `deleteDisk` automatically archiving default and scheduled backups. Real VMware read-only `networkSettings` parsed `VMnet1/2/3/8`, `bridgeAdapters` listed 2 physical adapters, and three same-value `configureNetwork` calls returned `changed:false`. Real vmrest read-only checks received HTTP 401 for a wrong password, returned empty NAT-forwarding and DHCP-binding lists with valid authentication, and stopped listening after shutdown. The account is not an administrator: actual `configureNetwork` / `setBridgeBinding` changes, rollback or elevation and writes to real vmrest were **not exercised on real hardware**; those write and failure branches are covered only by offline loopback stubs |
 | Same host · v1.5.0 offline regression (Node v26.13.0) | `npm test` passed **174 checks**: 60 unit, 19 API, 5 client-smoke, 30 extended and 60 new v1.5 checks (16 scheduling, 8 recovery/anti-resurrection, 10 guest cleanup, 18 state/snapshot notes and 8 independent client interactions); the 5 SSH-vault source checks were skipped because the sibling source is absent. `npm run check` and the release build passed. The v1.5 coverage uses temporary directories, real Store persistence, node:vm client hooks and simulated vmrun/clock/faults; it adds no real VMware write or real-guest fault-injection claim. |
+| v1.7.0 · Windows, Node 26.13.0 | 214 checks passed with local SSH Vault source. A disposable, powered-off VM passed creation, OVF and OVA round trips, protected revert and branch deletion with VMware tools. Guest directory transfers used local helpers and simulated calls. |
 | Same host · v1.6.0 offline regression (Node v26.13.0) | `npm test` passed **178 checks**: 60 unit, 19 API, 5 client-smoke, 30 extended, 52 v1.5 checks and 12 independent client interactions; the 5 SSH-vault source checks were skipped because the sibling source is absent. `npm run check` and the release build passed. New v1.6 client regressions cover the compact list, config panel submitting only changed fields, CPU/memory slider and number-input linkage with official-spec validation, and action fields appearing after task selection. A headless-browser review also exercised settings management, the action directory, the config panel and sliders against simulated API data; no real VMware write was involved. |
 | dsh-ssh-vault 2.3.0 (real source, temp vault) | Password and key auth saves, overwrite semantics, alias validation and masked listing all pass |
 | A machine without VMware | Unit / API / client tests pass; the list and tools explain what to install |
@@ -396,12 +403,12 @@ node test/live.mjs "E:\Virtual Machines"   # explicit search root
 The live test never powers, snapshots or deletes anything; it verifies version detection, the real `vmrun list`, real VMX parsing, the host network table and process sampling. The test suites cover the following areas.
 
 - `test/extended.mjs` covers extended actions, permission checks, failures, temporary VM files and a loopback TCP service.
-- `test/v150-schedules.mjs` (16) covers local overrides and permissions, manual runs, `once` / `skip` catch-up, failure backoff, retention debt, write-ahead pending recovery, restarts and corrupt indexes; `test/v150-recovery.mjs` (8) covers backup-generation guards, archive visibility, disk-deletion rollback and retention filtering; `test/v150-guest-cleanup.mjs` (10) covers Linux/Windows timeout, cancellation, failed directory tombstones and truthful `cleaned`; `test/v150-state.mjs` (18) covers guest-metrics cleanup, snapshot-note lifecycle and SSH password/passphrase clearing; `test/v150-client-tests.mjs` (12) drives real client components for SSH target isolation, schedule polling, permission buttons and retention display, plus the v1.6 compact list, config-panel changed-field submission, slider and official-spec validation, and task-first action fields.
+- `test/v150-schedules.mjs` (16) covers local overrides and permissions, manual runs, `once` / `skip` catch-up, failure backoff, retention debt, write-ahead pending recovery, restarts and corrupt indexes; `test/v150-recovery.mjs` (8) covers backup-generation guards, archive visibility, disk-deletion rollback and retention filtering; `test/v150-guest-cleanup.mjs` (10) covers Linux/Windows timeout, cancellation, failed directory tombstones and truthful `cleaned`; `test/v150-state.mjs` covers metrics and snapshot cleanup. `test/v150-client-tests.mjs` drives real client components for SSH target isolation, schedule polling, permission buttons and retention display, plus the v1.6 compact list, config-panel changed-field submission, slider and official-spec validation, and task-first action fields.
 - `test/disk-live.mjs` (`npm run test:disk-live`) drives real vdiskmanager / vmrun against an isolated fake Workstation VM in a temporary directory and cleans it up; it is not a real guest test.
 - `test/unit.mjs` — parsing, classification, storage, inventory semantics, permissions and the SSH import suggestions (with vmrun replaced by a fake);
 - `test/api.mjs` — the settings API envelope, trust gate, second permission check and path sourcing;
 - `test/client-smoke.mjs` — runs the `client.js` factory inside `node:vm` and checks the registration wiring plus zh/en dictionary parity;
-- `test/ssh-vault-link.mjs` — loads **dsh-ssh-vault's real source**, starts its vault in a temp dir and submits the payload the panel would submit, verifying field names, alias validation, overwrite semantics and that passwords never come back out;
+- `test/ssh-vault-link.mjs` checks legacy saves. See `test/ssh-lifecycle.mjs` for the live contract.
 - `test/live.mjs` — read-only verification against a real VMware installation.
 
 `ssh-vault-link` needs dsh-ssh-vault cloned next to this repository; when it is absent the test prints a skip line and exits 0, so CI never fails because of a sibling that is not there.

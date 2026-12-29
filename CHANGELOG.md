@@ -4,6 +4,15 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [1.7.0] - 2026-12-29
+
+- Added VM creation, OVF/OVA migration, snapshot trees and protected revert, guest bindings and directory transfer, Tools checks, hardware settings, resource estimates and redacted per-VM logs.
+- Fixed misleading green success indicators for unconfirmed single and batch power actions.
+- Added guest OS icons and filtering based on VMX identifiers and VMware Tools distribution metadata.
+- Link a VM to an SSH Vault host, view Tools and connection status and optionally wait after startup. Address changes require a matching host key and confirmation. Vault handles all credentials.
+
 ## [1.6.0] - 2026-12-27
 
 This update reworks settings navigation and the per-VM operation flow, and aligns CPU/memory ranges with VMware's official single-VM specification. Offline regression expands to **178 checks passed**, with 5 SSH-vault source checks skipped by environment; this round publishes both the GitHub Release and the npm package.

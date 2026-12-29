@@ -1009,16 +1009,16 @@ await test('renderSshPlan 说清地址来源、命令与导入入口', () => {
   assert.ok(/没有任何地址|without a host|地址/.test(missing))
 })
 
-await test('导入字段集合与 ssh-vault 的 save 契约逐字一致', async () => {
+await test('保留旧版导入契约，VM 客户端仅向保险库编辑器提供非秘密字段', async () => {
   const expected = ['alias', 'host', 'port', 'username', 'shell', 'description', 'tags', 'authType', 'password', 'privateKeyPath', 'passphrase']
   assert.deepEqual([...SSH_VAULT_SAVE_FIELDS].sort(), expected.slice().sort())
 
-  // 界面是真正提交的那一端，字段名单必须与 Host 侧完全一致，否则「导入」会静默丢掉字段。
   const source = await readFile(path.join(ROOT, 'client.js'), 'utf8')
-  const match = /const SSH_SAVE_FIELDS = \[([^\]]+)\]/.exec(source)
-  assert.ok(match !== null, 'client.js 应声明 SSH_SAVE_FIELDS')
+  const match = /const SSH_SEED_FIELDS = \[([^\]]+)\]/.exec(source)
+  assert.ok(match !== null, 'client.js 应声明 SSH_SEED_FIELDS')
   const clientFields = [...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1])
-  assert.deepEqual(clientFields.slice().sort(), [...SSH_VAULT_SAVE_FIELDS].sort())
+  assert.deepEqual(clientFields, ['alias', 'host', 'port', 'username', 'shell', 'description', 'tags'])
+  assert.doesNotMatch(source, /ssh-vault\/(?:save|vmCreate|vmImport|reveal|test|list)\b/)
 })
 
 // —— 文案 ——

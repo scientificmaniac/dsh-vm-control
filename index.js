@@ -43,6 +43,7 @@ import { assertSupportedPlatform } from './lib/platform.js'
 import { aliasFor, buildSshPlan, renderSshPlan } from './lib/ssh-import.js'
 import { Store } from './lib/store.js'
 import { API_PREFIX, createVmApi } from './lib/vm-api.js'
+import { createSshTargetService } from './lib/ssh-target.js'
 import { Vmrun } from './lib/vmrun.js'
 import { actionHelp, catalog, extraProperties, scopes } from './lib/catalog.js'
 import { createOperations } from './lib/operations.js'
@@ -186,6 +187,11 @@ export function apply(ctx, config = {}) {
     logger: diagnostics.logger,
   })
 
+  const sshTargets = createSshTargetService(inventory, permissions)
+  // Optional, scoped to this Cordis host. A missing or duplicate provider
+  // cannot prevent normal VM management from loading.
+  try { ctx.provide?.('vmControlSsh', sshTargets.service) }
+  catch { diagnostics.logger.warn?.('vm-control: SSH integration unavailable') }
   const operations = createOperations({ inventory, permissions, config, credentials: () => ctx.get('credentials') })
   if (permissions.schedule) {
     const tick = createScheduler({ inventory, config, permissions, logger: diagnostics.logger })
@@ -418,7 +424,7 @@ export function apply(ctx, config = {}) {
         ready: args.stage ? { stage: args.stage, port: args.port, ipMode: args.ipMode, intervalMs: args.intervalMs, timeoutMs: args.readyTimeoutMs } : undefined,
         passwordFor: resolveVmPassword,
       })
-      recordOutcome(outcome.ready ?? outcome)
+      recordOutcome(outcome)
       return renderPowerOutcome(outcome, { describeFailure })
     }),
   })))
@@ -447,6 +453,7 @@ export function apply(ctx, config = {}) {
           type: 'string',
           description: 'Optional note stored by the plugin next to the snapshot name (VMware keeps no description field).',
         },
+        protect: { type: 'boolean', description: 'Before reverting, create and verify a recovery snapshot. Defaults to true. Disable only when explicitly requested.' },
         include_children: {
           type: 'boolean',
           description: 'On delete, also remove the snapshots that descend from this one. Without it VMware refuses to delete '
@@ -461,6 +468,7 @@ export function apply(ctx, config = {}) {
       if (action === 'list') {
         const item = await inventory.resolve(vm)
         const listed = await inventory.snapshots(item.vmx)
+        if (!listed.ok) return describeFailure(listed.error)
         const entry = await inventory.detail(item.vmx)
         return [entrySummary(entry), renderSnapshots(entry, listed.snapshots)].join('\n')
       }
@@ -477,7 +485,7 @@ export function apply(ctx, config = {}) {
         ].join('\n')
       }
       if (action === 'revert') {
-        const outcome = await inventory.revertSnapshot(vm, name, { signal: exec.signal })
+        const outcome = await inventory.revertSnapshot(vm, name, { signal: exec.signal, protect: args.protect !== false })
         recordOutcome(outcome)
         if (outcome.reason === 'missing') {
           const item = await inventory.resolve(vm)
@@ -488,13 +496,17 @@ export function apply(ctx, config = {}) {
             list: outcome.available.length > 0 ? outcome.available.join(', ') : t('vm.field.none'),
           })
         }
-        if (outcome.ok !== true) return describeFailure(outcome.result)
+        const note = outcome.protection ? ' ' + t('vm.protectionSaved', { snapshot: outcome.protection }) : ''
+        if (outcome.ok !== true) return describeFailure(outcome.result) + note
         const item = await inventory.resolve(vm)
         const entry = await inventory.detail(item.vmx)
-        return t('vm.snapshotReverted', { name: entry.name, snapshot: name })
+        return t('vm.snapshotReverted', { name: entry.name, snapshot: name }) + note
       }
       if (action === 'delete') {
+        const listed = await inventory.snapshots(vm)
+        if (!listed.ok) return describeFailure(listed.error)
         const result = await inventory.deleteSnapshot(vm, name, {
+          revision: listed.revision,
           children: args.include_children === true,
           signal: exec.signal,
         })
@@ -551,7 +563,7 @@ export function apply(ctx, config = {}) {
         display_name: { type: 'string', description: 'On set: write this value into the VMX displayName entry.' },
         cpus: {
           type: 'integer', minimum: 1, maximum: MAX_VCPUS,
-          description: `On set: number of vCPUs (1-${MAX_VCPUS}). Cores per socket is clamped to fit.`,
+          description: `On set/createVm: number of vCPUs (1-${MAX_VCPUS}). Cores per socket is clamped to fit.`,
         },
         memoryMB: {
           type: 'integer', minimum: 4, maximum: MAX_MEMORY_MB, multipleOf: 4,
@@ -623,6 +635,8 @@ export function apply(ctx, config = {}) {
         requirePermission('config')
         const outcome = await inventory.configure(args.vm, {
           cpus: args.cpus,
+          coresPerSocket: args.coresPerSocket,
+          sockets: args.sockets,
           memoryMB: args.memoryMB,
           nicMode: args.nic_mode,
           nicName: args.nic_name,
@@ -709,7 +723,7 @@ export function apply(ctx, config = {}) {
       inventory,
       store,
       permissions,
-      operations, config,
+      operations, config, sshTargets,
       dataDir,
       diagnostics,
       logger: diagnostics.logger,
@@ -760,8 +774,8 @@ export function apply(ctx, config = {}) {
               requirePermission('config')
               const args = commandArgs(action, rest)
               if (args.confirm !== true) throw new Error(t('api.confirmRequired'))
-              const { cpus, memoryMB, toolsSyncTime, displayName, nicMode, nicName, notes, tags } = args
-              const result = await inventory.configure(ref, { cpus, memoryMB, toolsSyncTime, displayName, nicMode, nicName, notes, tags })
+              const { cpus, sockets, coresPerSocket, memoryMB, toolsSyncTime, displayName, nicMode, nicName, notes, tags } = args
+              const result = await inventory.configure(ref, { cpus, sockets, coresPerSocket, memoryMB, toolsSyncTime, displayName, nicMode, nicName, notes, tags })
               return { kind: result.ok ? 'success' : 'error', text: renderConfigOutcome(result) }
             }
             if (catalog[action]) {
@@ -799,7 +813,7 @@ export function apply(ctx, config = {}) {
               const normalizedAction = action === 'resume' ? 'unpause' : action
               const outcome = await inventory.power(ref, normalizedAction, { passwordFor: resolveVmPassword })
               return {
-                kind: outcome.ok ? 'success' : 'error',
+                kind: recordOutcome(outcome).ok ? 'success' : 'error',
                 text: renderPowerOutcome(outcome, { describeFailure }),
               }
             }

@@ -1,36 +1,23 @@
 /**
- * 联动契约测试：把我们「整理出来的字段」真的喂给 dsh-ssh-vault 的保存接口。
- *
- * 这一条比其它测试都硬：它不模拟对方，而是直接加载**对方的源码**，用它的 `Vault` 与
- * `createVaultApi` 起一套内存里的保险库，然后提交我们界面上会提交的那一份 payload。
- * 于是「字段名对不对、别名校验过不过、口令有没有落进记录、更新语义是不是覆盖」这些
- * 问题不再是推测。
- *
- * 找不到对方源码时**跳过而不是失败**：本仓库可以独立克隆，没理由要求旁边躺着另一个
- * 插件。CI 里因此会打印一行 skip，本地开发机上则真的会跑。
+ * 保留旧版保存接口的兼容性测试。通过临时保险库验证历史字段及覆盖语义。
+ * 当前界面使用 Vault 原生表单和 vmLinks，跨插件契约另见 ssh-lifecycle.mjs。
  */
-
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
+import { vaultRoot } from './ssh-vault-source.mjs'
 
 import { SSH_VAULT_SAVE_FIELDS, buildSshPlan } from '../lib/ssh-import.js'
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const SIBLING = process.env.DSH_SSH_VAULT_ROOT ?? path.resolve(ROOT, '..', 'dsh-ssh-vault-main', 'dsh-ssh-vault-main')
-const VAULT_API = path.join(SIBLING, 'lib', 'vault-api.js')
-const VAULT_MODULE = path.join(SIBLING, 'lib', 'vault.js')
-
-const present = await stat(VAULT_API).then(() => true).catch(() => false)
-if (!present) {
+if (!vaultRoot) {
   console.log('skip: 未找到 dsh-ssh-vault 源码（把它克隆到本仓库旁边即可运行这一组联动测试）')
   process.exit(0)
 }
 
-const { createVaultApi } = await import(pathToFileURL(VAULT_API).href)
-const { Vault } = await import(pathToFileURL(VAULT_MODULE).href)
+const { createVaultApi } = await import(pathToFileURL(path.join(vaultRoot, 'lib', 'vault-api.js')).href)
+const { Vault } = await import(pathToFileURL(path.join(vaultRoot, 'lib', 'vault.js')).href)
 
 const failures = []
 let passed = 0

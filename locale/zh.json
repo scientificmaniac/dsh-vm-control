@@ -1,4 +1,4 @@
 {
   "title": "VMware 虚拟机",
-  "description": "在设置页集中管理本机 VMware 虚拟机：电源操作、实时状态与资源占用、网络配置与快照。"
+  "description": "在设置页创建和管理 VMware 虚拟机，导入导出 OVF/OVA，查看快照树、资源占用与脱敏日志。"
 }

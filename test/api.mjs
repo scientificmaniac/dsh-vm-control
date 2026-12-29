@@ -184,6 +184,23 @@ await test('list 返回虚拟机、权限、vmrun 能力与版本', async () => 
   await rm(path.dirname(vmx), { recursive: true, force: true })
 })
 
+await test('list 从 VMX 读取 Tools 记录的发行版，不传整段元数据或改动客户机类型', async () => {
+  const { api, vmx, root, dataDir } = await makeApi()
+  try {
+    const details = "familyName='Linux' distroName='Kali GNU/Linux' kernelVersion='private-build'"
+    await writeFile(vmx, SAMPLE_VMX + '\r\nguestInfo.detailed.data = "' + details + '"')
+    const response = await request(api, { body: {} })
+    const [entry] = response.body.value.vms
+    assert.equal(entry.guestOS, 'debian12-64')
+    assert.equal(entry.guestFamily, 'linux')
+    assert.equal(entry.guestDistro, 'Kali GNU/Linux')
+    assert.doesNotMatch(JSON.stringify(entry), /private-build/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+    await rm(dataDir, { recursive: true, force: true })
+  }
+})
+
 await test('非 POST 请求被拒且不进入分发', async () => {
   const { api } = await makeApi()
   const response = await request(api, { method: 'GET', url: `${API_PREFIX}/list` })

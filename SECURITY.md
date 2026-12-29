@@ -26,15 +26,17 @@ It does **not** try to defend against: a local administrator, an attacker who al
 - The password is requested only after `vmrun` reports that the VM is encrypted, and is handed to `vmrun` via `-vp`. VMware offers no other channel, so it is visible in the local process list for that process's lifetime. That exposure cannot be removed inside this plugin; it simply does not occur unless you manage encrypted VMs.
 - The diagnostics log redacts anything shaped like `-vp <password>`, `password=...` or `passphrase=...` before writing. That is a guard rail, not a complete DLP.
 
-## Cross-plugin import (dsh-ssh-vault)
+## VM and SSH Vault trust boundary
 
-- This plugin **never holds the vault key** and never reads or writes ssh-vault's data files. The browser submits to ssh-vault's own `/ssh-vault/save`: same origin, cookies included, the same trust level as saving on its settings page.
-- The imported fields are a fixed allow-list (`SSH_VAULT_SAVE_FIELDS` in `lib/ssh-import.js`); `sudoPassword`, `bindAddress`, key uploads and renames are out of scope.
-- The SSH password exists only inside that one request: this plugin does not persist it, log it, read the vault back, or reuse the VM encryption password as an SSH password.
-- Probing (`POST ssh-vault/list`) is read-only, and the sibling's list is already masked (addresses and users are obfuscated, passwords never returned).
-- When the sibling is missing or the request is not trusted, the panel degrades to a copyable command — no permission changes, no new write path.
-- The import button follows `permissions.config`; disabling it removes only this write path, leaving power, snapshots and parameters untouched.
-- On submit the client immediately clears password/passphrase inputs and scrubs secrets from the in-memory source object after serialization; the outgoing same-origin save request still carries the credential as required by the vault protocol. Changing target or `knownHost`, or unmounting, aborts an older read and clears its form; a late response cannot refill or overwrite the current plan, and a failed reload leaves no stale submittable form. This prevents stale UI state and unnecessary in-memory retention; it does not change the trust boundary that the browser, DSH host or vault can observe this credential in transit.
+VM Control passes only public suggestions and opaque inventory identifiers to Vault. Only Vault handles credentials. Linked hosts skip automatic login probes. Integration never runs guest commands and always uses strict host-key checking for terminal sessions.
+
+First trust is available only for an unchanged endpoint. Verify the SHA256 fingerprint independently on the VM console. After a DHCP change, review both addresses, port and identity. Only a matching old key without conflicts allows migration. Approval expires after two minutes and works once. Vault rechecks the VM, address source, fingerprint and record revision. It keeps the old pin, adds the matching key and clears the previous endpoint’s remote folder mappings, sync baselines and probe cache. Different keys, missing old trust, occupied targets and pending key rotation block migration.
+
+## Migration, transfers and logs
+
+Import trusted local packages only. Exported disks can contain all guest data. The plugin does not automatically accept licenses. Failed conversions and transfers may leave partial files. Guest credential references are independent of encryption and SSH credentials. Directory transfers run fixed guest helpers. Restrict access to the exchange directory and avoid concurrent changes.
+
+The `logs` grant exposes redacted tails of vmware.log and numeric rotations to settings and model tools. Automatic redaction is best effort. Review exports before sharing. Time correlation with a failed operation does not establish causation.
 
 ## Destructive operations
 

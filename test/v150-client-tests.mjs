@@ -21,7 +21,7 @@ const SOURCE = await readFile(path.join(ROOT, 'client.js'), 'utf8')
 const MARKER = "    return {\n      inject: ['slots'],"
 assert.ok(SOURCE.includes(MARKER), 'client.js 导出标记不存在，无法注入只读测试出口')
 const INSTRUMENTED = SOURCE.replace(MARKER,
-  "    return {\n      __test: { VmControlSettings, ConfigPanel, SshImportPanel, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
+  "    return {\n      __test: { VmControlSettings, SnapshotPanel, ConfigPanel, SshImportPanel, SshPanel, SshStatus, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
 
 const settle = async () => {
   for (let i = 0; i < 4; i += 1) await new Promise(resolve => setImmediate(resolve))
@@ -252,6 +252,7 @@ function createClient(fetchImpl, timers) {
 
   return {
     h: React.createElement,
+    window,
     internals,
     get root() { return root },
     mount(element) { rootElement = element; dirty = true; flush() },
@@ -466,14 +467,14 @@ await test('SSH：切换后计划加载失败，旧 A 表单与 plan 被清空�
   await settle()
   app.flush()
   assert.equal(control(app.root, 'Alias').props.value, 'alpha')
-  assert.equal(button(app.root, 'Import').props.disabled, false)
+  assert.equal(button(app.root, 'Copy SSH command').props.disabled, false)
 
   app.update(app.h(SshImportPanel, { entry: entry('B'), knownHost: '', onClose() {} }))
   await settle()
   app.flush()
   assert.match(text(app.root), /plan unavailable for B/)
   assert.equal(hosts(app.root, 'label').some(node => text(node).startsWith('Alias')), false, '失败后不得继续展示 A 表单')
-  assert.equal(buttonLabels(app.root).includes('Import'), false, '失败后不得保留任何可提交的导入入口')
+  assert.equal(buttonLabels(app.root).includes('Copy SSH command'), false, '失败后不得保留旧目标命令')
   assert.equal(calls.filter(call => call.url === 'ssh-vault/save').length, 0)
   assert.equal(timers.pendingCount(), 0)
   app.unmount()
@@ -517,6 +518,169 @@ await test('SSH：knownHost 更新丢弃旧表单与未保存编辑，只接受�
   assert.equal(control(app.root, 'Alias').props.value, 'alpha-ip')
   assert.equal(control(app.root, 'Host').props.value, '10.0.0.11')
   assert.equal(timers.pendingCount(), 0)
+  app.unmount()
+})
+
+const sshEntry = { ...VM, sshKey: 'a'.repeat(64), sshInstance: 'b'.repeat(64), state: 'running' }
+const linkedHost = { alias: 'dev', host: '192.0.2.1', port: 2200, revision: 'v1', key: sshEntry.sshKey, instance: sshEntry.sshInstance }
+const ok = value => jsonResponse({ ok: true, value })
+
+async function mountSsh({ entry = sshEntry, link = linkedHost, view, fetch, start, editor } = {}) {
+  const calls = [], remembered = [], timers = createTimers()
+  const details = {
+    key: entry.sshKey, instance: entry.sshInstance, writable: true, terminal: true, candidates: [], link, ...view,
+  }
+  const app = createClient(async (url, opts) => {
+    const payload = JSON.parse(opts.body)
+    calls.push({ url, payload, signal: opts.signal })
+    if (url.endsWith('/sshPlan')) return ok({ plan: {
+      alias: 'dev', host: '192.0.2.1', username: 'guest', port: 22, description: '', shell: 'bash', tags: [],
+      importAllowed: true, privateKeyPath: '/must-not-cross', password: 'must-not-cross', authType: 'password',
+    } })
+    assert.equal(url, 'ssh-vault/vmLinks')
+    return fetch?.(payload, calls) ?? ok(details)
+  }, timers)
+  const overview = {
+    links: link ? { [entry.sshKey]: link } : {}, refresh() {},
+    remember(...args) { remembered.push(args) },
+  }
+  const props = { entry, overview, guard: {}, getEditor: () => editor, start }
+  const update = patch => app.update(app.h(app.internals.SshPanel, { ...props, ...patch }))
+  const click = label => {
+    const btn = button(app.root, label)
+    assert.ok(!btn.props.disabled)
+    const result = btn.props.onClick()
+    app.flush()
+    return result
+  }
+  const refresh = async () => { await settle(); app.flush() }
+  update()
+  await refresh()
+  return { app, calls, remembered, timers, update, click, refresh, overview }
+}
+
+await test('SSH：只把公开建议交给保险库表单，VM 客户端不再接触登录凭据', async () => {
+  let received
+  const ui = await mountSsh({ link: null, editor(props) { received = props; return null } })
+  await ui.click('Create and link')
+  await ui.refresh()
+  assert.deepEqual(Object.keys(received.vm.seed).sort(), ['alias', 'description', 'host', 'port', 'shell', 'tags', 'username'])
+  assert.equal(received.vm.key, sshEntry.sshKey)
+  assert.doesNotMatch(JSON.stringify(received), /must-not-cross/)
+  assert.deepEqual(ui.calls.map(c => c.payload.action ?? 'plan'), ['view', 'plan'])
+  ui.app.unmount()
+})
+
+await test('SSH：缺少插件、锁定与无权限时只保留安全命令，不出现保存或密码框', async () => {
+  for (const response of [jsonResponse({}, { status: 404 }), jsonResponse({}, { status: 403 }),
+    jsonResponse({ ok: false, error: { code: 'locked', message: 'Vault locked' } })]) {
+    const ui = await mountSsh({ link: null, fetch: () => response })
+    await ui.refresh()
+    assert.match(text(ui.app.root), /ssh guest@192\.0\.2\.1/)
+    assert.ok(!hosts(ui.app.root, 'input').some(node => node.props.type === 'password'))
+    assert.ok(!buttonLabels(ui.app.root).includes('Create and link'))
+    const host = hosts(ui.app.root, 'input').find(node => node.props.value === '192.0.2.1')
+    host.props.onChange({ target: { value: 'invalid host' } })
+    ui.app.flush()
+    assert.equal(button(ui.app.root, 'Copy SSH command').props.disabled, true)
+    ui.app.unmount()
+  }
+})
+
+await test('SSH：地址变化显示两个地址和指纹，拒绝后不写，确认只发送复核令牌及版本', async () => {
+  const report = { state: 'changed', identity: 'verified', changed: true, oldHost: linkedHost.host, port: 2200,
+    address: '192.0.2.2', source: 'tools', tools: 'running', fingerprint: 'SHA256:fixture', review: 'one-use' }
+  const ui = await mountSsh({ fetch: p => p.action === 'check' ? ok(report)
+    : p.action === 'update' ? ok({ link: { ...linkedHost, host: report.address } }) : undefined })
+  await ui.click('Check SSH')
+  await ui.refresh()
+  for (const field of [report.oldHost, report.address, report.fingerprint, 'Verified']) assert.ok(text(ui.app.root).includes(field))
+  assert.equal(ui.remembered[0][2].state, 'changed')
+  let prompt
+  ui.app.window.confirm = message => { prompt = message; return false }
+  await ui.click('Confirm address update')
+  assert.ok(prompt.includes(report.oldHost) && prompt.includes(report.address) && prompt.includes(report.fingerprint))
+  assert.deepEqual(ui.calls.map(c => c.payload.action), ['view', 'check'])
+  ui.app.window.confirm = () => true
+  await ui.click('Confirm address update')
+  await ui.refresh()
+  assert.deepEqual(ui.calls[2].payload, { action: 'update', key: sshEntry.sshKey, instance: sshEntry.sshInstance,
+    revision: 'v1', confirm: true, review: 'one-use' })
+  assert.ok(!buttonLabels(ui.app.root).includes('Confirm address update'))
+  ui.app.unmount()
+})
+
+await test('SSH：启动被拒绝不检查；主动启动成功才等待，取消只终止检查且忽略迟到响应', async () => {
+  let allowed = false, starts = 0
+  const pending = deferred()
+  const ui = await mountSsh({ entry: { ...sshEntry, state: 'stopped' },
+    start: async () => { starts++; return allowed }, fetch: p => p.action === 'check' ? pending.promise : undefined })
+  await ui.click('Start and check SSH')
+  await ui.refresh()
+  assert.equal(ui.calls.length, 1)
+  allowed = true
+  const work = ui.click('Start and check SSH')
+  await ui.refresh()
+  assert.equal(ui.calls[1].payload.action, 'check')
+  assert.equal(ui.calls[1].payload.wait, true)
+  assert.equal(starts, 2)
+  await ui.click('Cancel')
+  assert.ok(ui.calls[1].signal.aborted)
+  pending.resolve(ok({ state: 'ready' }))
+  await work
+  await ui.refresh()
+  assert.match(text(ui.app.root), /cancelled/i)
+  assert.equal(ui.remembered.length, 0)
+  assert.equal(ui.timers.pendingCount(), 0)
+  assert.equal(starts, 2)
+  ui.app.unmount()
+})
+
+await test('SSH：只读可查看诊断，禁用终端和身份过期时不会显示对应入口', async () => {
+  const ui = await mountSsh({ view: { writable: false, terminal: false }, fetch: p => p.action === 'check'
+    ? ok({ state: 'mismatch', changed: true, known: [{ type: 'ssh-ed25519', fingerprint: 'known-key' }],
+      scanned: [{ type: 'ssh-ed25519', fingerprint: 'different-key' }] }) : undefined })
+  await ui.click('Check SSH')
+  await ui.refresh()
+  assert.match(text(ui.app.root), /known-key.*different-key/)
+  assert.deepEqual(buttonLabels(ui.app.root), ['Reload', 'Check SSH', 'Wait and check SSH'])
+  ui.app.unmount()
+  const stale = await mountSsh({ link: { ...linkedHost, stale: true } })
+  assert.deepEqual(buttonLabels(stale.app.root), ['Reload', 'Change link', 'Unlink'])
+  stale.app.unmount()
+})
+
+await test('SSH：关联、取消关联与连接都需要确认，选择时不传用户名或主机地址', async () => {
+  const ui = await mountSsh({ view: { candidates: [{ alias: 'work', host: '192.0.*.*', port: 22, target: 'v2' }] },
+    fetch: p => p.action === 'link' ? ok({ link: { alias: 'work' } }) : undefined })
+  await ui.click('Change link')
+  hosts(ui.app.root, 'select')[0].props.onChange({ target: { value: 'v2' } })
+  ui.app.flush()
+  ui.app.window.confirm = () => false
+  for (const label of ['Link host', 'Unlink', 'Connect SSH']) await ui.click(label)
+  assert.equal(ui.calls.length, 1)
+  ui.app.window.confirm = () => true
+  await ui.click('Link host')
+  assert.deepEqual(ui.calls[1].payload, { action: 'link', target: 'v2', revision: 'v1', key: sshEntry.sshKey,
+    instance: sshEntry.sshInstance, confirm: true })
+  ui.app.unmount()
+})
+
+await test('SSH：主机状态只在同一关联、运行中且检查未过期时显示已核验', async () => {
+  const app = createClient(() => { throw Error('must not fetch') }, createTimers())
+  const key = sshEntry.sshKey
+  const draw = (vm, row) => {
+    app.update(app.h(app.internals.SshStatus, { vm, overview: {
+      tools: { [key]: 'running' }, links: { [key]: linkedHost },
+      checks: { [key]: { state: 'ready', revision: 'v1', at: Date.now(), ...row } },
+    } }))
+    return text(app.root)
+  }
+  assert.match(draw(sshEntry), /SSH dev.*Verified.*Tools Running/)
+  assert.match(draw(sshEntry, { at: Date.now() - 61000 }), /Unchecked/)
+  assert.match(draw(sshEntry, { revision: 'replaced' }), /Unchecked/)
+  assert.match(draw({ ...sshEntry, state: 'stopped' }), /Not ready/)
+  assert.doesNotMatch(draw({ ...sshEntry, sshInstance: 'replaced' }), /Verified/)
   app.unmount()
 })
 
@@ -710,6 +874,72 @@ await test('保留策略：无权保存间隔不清 keep；授权视图显示保
   } finally {
     await rm(temp, { recursive: true, force: true })
   }
+})
+
+await test('系统图标覆盖 VMX 标识、Arm 前缀、旧版别名和其他系统，图案仅使用内联 SVG', async () => {
+  const cases = {
+    windows: ['windows11-64', 'ARM-Windows11-64'], winClassic: ['winXPPro-64', 'whistler', 'nt4', 'winVista', 'windows7-64'],
+    winModern: ['windows8', 'windows9-64', 'arm-windows10-64'],
+    server: ['longhorn', 'winNetStandard', 'windows9srv-64', 'windows2019srvNext-64', 'windows2022srvNext-64'],
+    ubuntu: ['ubuntu', ' ARM-ubuntu-64 '], debian: ['debian13-64'], kali: ['kali-64'], mint: ['linuxMint-64'],
+    centos: ['centos7-64'], rocky: ['arm-rockyLinux-64'], alma: ['almaLinux-64'], redhat: ['redhat', 'rhel10-64'],
+    fedora: ['arm-fedora-64'], oracle: ['oraclelinux10-64'], amazon: ['amazonlinux3-64'],
+    opensuse: ['opensuse-64'], suse: ['suse', 'sles16-64'], photon: ['arm-vmware-photon-64'],
+    flatcar: ['flatcar-64'], coreos: ['coreos-64'], arch: ['archlinux-64'], alpine: ['alpine-64'],
+    kylin: ['kylinlinux-64'], asianux: ['asianux8-64'], miracle: ['miraclelinux-64'], pardus: ['pardus-64'],
+    prolinux: ['prolinux-64'], fusionos: ['fusionos-64'], mandriva: ['mandrake', 'mandriva-64'],
+    turbo: ['turbolinux'], novell: ['nld9', 'netware6', 'oes'], java: ['sjds'],
+    linux: ['genericLinux', 'other24xlinux', 'other6xlinux-64', 'arm-other7xlinux-64'],
+    macos: ['darwin25-64'], freebsd: ['arm-freeBSD15-64'], bsd: ['openbsd', 'netbsd'], solaris: ['solaris11-64'],
+    esxi: ['vmkernel', 'arm-vmkernel9'], crx: ['CRXPod1-64', 'arm-CRXSys2-64'], hyperv: ['winHyperV'],
+    dos: ['dos'], os2: ['os2experimental'], ecs: ['eComStation2'], sco: ['openserver6'], unixware: ['unixware7'],
+    other: ['other', 'arm-other-64', 'vmware-encrypted', 'unknown-64', ''],
+  }
+  const samples = Object.entries(cases).flatMap(([icon, keys]) => keys.map(guestOS => ({ icon, guestOS })))
+  samples.push(
+    { icon: 'other', guestOS: 'other', guestFamily: 'bsd' },
+    { icon: 'other', guestOS: 'vmware-encrypted', guestDistro: 'Fedora' },
+    { icon: 'linux', guestFamily: 'linux' },
+    { icon: 'windows', guestOS: 'windows11-64', guestDistro: 'Ubuntu' },
+    { icon: 'debian', guestOS: 'debian13-64', guestDistro: 'Linux' },
+    { icon: 'mint', guestOS: 'ubuntu-64', guestDistro: 'Linux Mint' },
+    { icon: 'kali', guestOS: 'debian13-64', guestDistro: 'Kali GNU/Linux' },
+  )
+  const vms = samples.map(({ icon, ...vm }, i) => ({
+    id: 'os-' + i, name: 'Windows 11 clone ' + i, vmx: '/test/' + i + '.vmx', tags: [], state: 'stopped', ...vm,
+  }))
+  const app = createClient(async url => {
+    assert.equal(url, 'vm-control/list')
+    return jsonResponse({ ok: true, value: { vms, vmrun: { found: true } } })
+  }, createTimers())
+  app.mount(app.h(app.internals.VmControlSettings))
+  await settle()
+  app.flush()
+  const logos = () => hosts(app.root, 'span').filter(node => node.props.className === 'vm-logo')
+  const icons = logos()
+  assert.deepEqual(icons.map(n => n.props['data-os']), samples.map(v => v.icon))
+  assert.equal(hosts(app.root, 'img').length + hosts(app.root, 'image').length, 0)
+  for (const [i, logo] of icons.entries()) {
+    assert.ok(logo.props['aria-label'])
+    const [svg] = hosts(logo, 'svg')
+    assert.equal(svg.props.viewBox, samples[i].icon === 'other' ? '0 0 24 24' : '0 0 32 32')
+    assert.ok(svg.children.length > 0)
+  }
+  assert.ok(icons.some(n => n.props.title === 'Windows 10 · windows9-64'))
+  assert.ok(icons.some(n => n.props.title === 'Windows Server 2025 · windows2022srvNext-64'))
+  assert.match(icons.at(-1).props.title, /VMware Tools.*Kali Linux.*debian13-64/)
+  const search = hosts(app.root, 'input').find(node => node.props.type === 'search')
+  search.props.onChange({ target: { value: 'Kali Linux' } })
+  app.flush()
+  assert.deepEqual(logos().map(n => n.props['data-os']), ['kali', 'kali'])
+  button(app.root, 'Filters').props.onClick()
+  app.flush()
+  const select = hosts(app.root, 'select').find(n => n.props['aria-label'] === 'All systems')
+  assert.ok(hosts(select, 'option').some(n => text(n) === 'Kali Linux · debian13-64'))
+  select.props.onChange({ target: { value: 'Kali Linux · debian13-64' } })
+  app.flush()
+  assert.equal(logos().length, 1)
+  app.unmount()
 })
 
 await test('紧凑列表只显示当前电源动作，设置、筛选和多选按需展开，链接指向本项目', async () => {
@@ -907,6 +1137,82 @@ await test('操作目录：先选任务再显示字段，隐藏与当前选项�
   assert.equal(selects().length, 2)
   assert.equal(numbers().length, 0)
   assert.equal(calls.length, 1, '只浏览表单不应发出写请求')
+  app.unmount()
+})
+
+await test('电源单机和批量报告区分已执行、结果未知和已确认，预检可取消', async () => {
+  const vms = ['executed', 'unknown', 'confirmed'].map(id => ({
+    id, name: id, vmx: '/vms/' + id + '.vmx', state: 'stopped', tags: [], guestOS: 'ubuntu-64', cpus: 2, memoryMB: 4096,
+  }))
+  const requests = [], dialogs = []
+  const app = createClient(async (url, init) => {
+    const body = JSON.parse(init.body)
+    requests.push([url, body])
+    const value = url === 'vm-control/list'
+      ? { vms, vmrun: { found: true }, permissions: { power: true } }
+      : url === 'vm-control/preflight'
+        ? { task: 'start', status: 'low', memory: { freeBytes: 1, requiredBytes: 4096, status: 'low' }, disks: [] }
+        : { status: body.id, ok: body.id === 'confirmed', message: body.id + ' notice' }
+    return jsonResponse({ ok: true, value })
+  }, createTimers())
+  app.mount(app.h(app.internals.VmControlSettings))
+  await settle()
+  app.flush()
+  const click = async node => { await node.props.onClick(); await settle(); app.flush() }
+  const notices = () => hosts(app.root, 'div').filter(n => n.props.role === 'status' && text(n).includes('notice'))
+  await click(hosts(app.root, 'button').find(n => n.props['aria-label'] === 'Start executed'))
+  assert.match(notices()[0].props.style.color, /business-primary/)
+  await click(button(app.root, 'Select'))
+  hosts(app.root, 'input').find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } })
+  app.flush()
+  app.window.confirm = prompt => { dialogs.push(prompt); return dialogs.length > 1 }
+  await click(button(app.root, 'Start'))
+  assert.equal(requests.at(-1)[0], 'vm-control/preflight')
+  assert.match(dialogs[0], /Available resources below estimate/)
+  await click(button(app.root, 'Start'))
+  const report = notices().filter(n => text(n).includes(' · '))
+  assert.equal(report.length, 3)
+  assert.match(report[0].props.style.color, /business-primary/)
+  assert.match(report[1].props.style.color, /warn-primary/)
+  assert.match(report[2].props.style.color, /success-primary/)
+  assert.deepEqual(requests.filter(([k]) => k === 'vm-control/power').map(([, args]) => args.id), ['executed', 'executed', 'unknown', 'confirmed'])
+  app.unmount()
+})
+
+await test('快照树可展开收起，显示删除影响且回滚默认保护', async () => {
+  const calls = []
+  const snapshots = ['root', 'child', 'grandchild', 'sibling'].map((name, i) => ({ name, depth: [0, 1, 2, 0][i] }))
+  const app = createClient(async (url, init) => {
+    calls.push([url, JSON.parse(init.body)])
+    return jsonResponse({ ok: true, value: { snapshots, revision: 'v1' } })
+  }, createTimers())
+  app.mount(app.h(app.internals.SnapshotPanel, { entry: VM, onChanged() {}, onClose() {} }))
+  await settle()
+  app.flush()
+  const click = label => { button(app.root, label).props.onClick(); app.flush() }
+  const collapse = () => hosts(app.root, 'button').find(n => n.props['aria-expanded'] !== undefined)
+  assert.equal(hosts(app.root, 'ul').length, 3)
+  collapse().props.onClick()
+  app.flush()
+  assert.doesNotMatch(text(app.root), /grandchild/)
+  collapse().props.onClick()
+  app.flush()
+  click('Delete')
+  assert.match(text(app.root), /Keep 2 descendants/)
+  hosts(app.root, 'input').find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } })
+  app.flush()
+  assert.match(text(app.root), /Delete 3 snapshots/)
+  assert.equal(calls.length, 1)
+  click('Confirm')
+  await settle()
+  app.flush()
+  assert.deepEqual(calls[1], ['vm-control/snapshotDelete', { id: VM.id, name: 'root', confirm: true, children: true, revision: 'v1' }])
+  click('Revert')
+  assert.equal(hosts(app.root, 'input').find(n => n.props.type === 'checkbox').props.checked, true)
+  click('Confirm')
+  await settle()
+  app.flush()
+  assert.deepEqual(calls[3], ['vm-control/snapshotRevert', { id: VM.id, name: 'root', confirm: true, protect: true, revision: 'v1' }])
   app.unmount()
 })
 
