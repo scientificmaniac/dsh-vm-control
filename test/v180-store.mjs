@@ -5,8 +5,8 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chmodSync } from 'node:fs'
-import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { renameSync, rmSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Store, vmxKey } from '../lib/store.js'
@@ -31,15 +31,28 @@ async function setup(t) {
   const logger = makeLogger()
   const store = new Store({ dir, roots: ['E:\\VMs'], logger })
   t.after(async () => {
-    // Windows 上只读文件可能阻止递归删除，先恢复可写。
-    await chmod(file, 0o666).catch(() => {})
     await rm(dir, { recursive: true, force: true })
   })
   return { dir, file, logger, store }
 }
 
-const makeReadOnly = (file) => chmod(file, 0o444)
-const makeWritable = (file) => chmod(file, 0o666)
+/**
+ * 注入写盘失败的平台无关方式：把数据文件暂存为 .parked，并在原位置放一个同名目录。
+ * 之后 #write 的 rename(temp, vms.json) 在 Windows 与 Linux 上都会失败；
+ * 不能靠 chmod(444)：POSIX 的 rename 是否成功由目录写权限决定，与目标文件只读无关。
+ */
+async function breakStore(file) {
+  const parked = `${file}.parked`
+  await rename(file, parked)
+  await mkdir(file)
+  return parked
+}
+
+/** 撤掉占位目录并恢复原数据文件（内容仍是写前那份）。 */
+async function restoreStore(file, parked) {
+  await rm(file, { recursive: true, force: true })
+  await rename(parked, file)
+}
 
 async function readDisk(file) {
   return JSON.parse(await readFile(file, 'utf8'))
@@ -119,7 +132,7 @@ test('put 写盘失败时内存与磁盘保持写前状态，重试成功后一�
   const beforeRecordSnap = structuredClone(beforeRecord)
   const beforeDisk = await readFile(file, 'utf8')
 
-  await makeReadOnly(file)
+  const parked = await breakStore(file)
   // 写盘失败期间排在锁后面的读取，只能看到写前状态，不能看到半成品。
   const duringRead = store.read()
   await assert.rejects(store.put({
@@ -135,12 +148,14 @@ test('put 写盘失败时内存与磁盘保持写前状态，重试成功后一�
   assert.deepEqual(await stateOf(store), beforeState, '失败后内存应保持写前状态')
   assert.deepEqual(await store.get(VMX), beforeRecordSnap, '失败后旧记录应保持不变')
   assert.deepEqual(beforeRecord, beforeRecordSnap, '旧记录对象不应被就地篡改')
-  assert.equal(await readFile(file, 'utf8'), beforeDisk, '失败后磁盘内容不应变化')
+  assert.equal(await readFile(parked, 'utf8'), beforeDisk, '失败后原数据文件内容不应变化')
   assert.deepEqual(await tempFiles(dir), [], '失败后不应残留临时文件')
   assert.equal(JSON.stringify(await store.read()).includes('failed-value'), false)
+
+  await restoreStore(file, parked)
+  assert.equal(await readFile(file, 'utf8'), beforeDisk, '恢复后磁盘内容应与写前一致')
   assert.deepEqual(await new Store({ dir, roots: [] }).read(), beforeState, '重新打开 Store 应读到写前磁盘内容')
 
-  await makeWritable(file)
   const saved = await store.put({
     vmx: VMX,
     name: 'After',
@@ -171,16 +186,16 @@ test('patch 写盘失败时内存与磁盘保持写前状态，重试成功后�
   const beforeRecordSnap = structuredClone(beforeRecord)
   const beforeDisk = await readFile(file, 'utf8')
 
-  await makeReadOnly(file)
+  const parked = await breakStore(file)
   await assert.rejects(store.patch(VMX, { notes: 'failed-patch', tags: ['b'], pausedAt: 'failed-paused' }))
   assert.equal(logger.errors.length, 1)
   assert.deepEqual(await stateOf(store), beforeState)
   assert.deepEqual(await store.get(VMX), beforeRecordSnap)
   assert.deepEqual(beforeRecord, beforeRecordSnap, '旧记录对象不应被就地篡改')
-  assert.equal(await readFile(file, 'utf8'), beforeDisk)
+  assert.equal(await readFile(parked, 'utf8'), beforeDisk)
   assert.deepEqual(await tempFiles(dir), [])
 
-  await makeWritable(file)
+  await restoreStore(file, parked)
   const patched = await store.patch(VMX, { notes: 'after', pausedAt: '2026-12-30T00:00:00.000Z' })
   assert.equal(patched.notes, 'after')
   assert.equal(patched.pausedAt, '2026-12-30T00:00:00.000Z')
@@ -202,16 +217,16 @@ test('setPaused 写盘失败时暂停状态不变，重试成功后落盘', asyn
   const beforeDisk = await readFile(file, 'utf8')
   assert.equal(beforeRecord.pausedAt, '')
 
-  await makeReadOnly(file)
+  const parked = await breakStore(file)
   await assert.rejects(store.setPaused(VMX, true))
   assert.equal(logger.errors.length, 1)
   assert.equal((await store.get(VMX)).pausedAt, '', '失败后不应标记为已暂停')
   assert.deepEqual(await stateOf(store), beforeState)
   assert.deepEqual(beforeRecord, beforeRecordSnap, '旧记录对象不应被就地篡改')
-  assert.equal(await readFile(file, 'utf8'), beforeDisk)
+  assert.equal(await readFile(parked, 'utf8'), beforeDisk)
   assert.deepEqual(await tempFiles(dir), [])
 
-  await makeWritable(file)
+  await restoreStore(file, parked)
   const paused = await store.setPaused(VMX, true)
   assert.ok(paused.pausedAt.length > 0)
   assert.ok((await store.get(VMX)).pausedAt.length > 0)
@@ -234,16 +249,16 @@ test('remove 写盘失败时记录保留，重试成功后删除并落盘', asyn
   const beforeRecordSnap = structuredClone(beforeRecord)
   const beforeDisk = await readFile(file, 'utf8')
 
-  await makeReadOnly(file)
+  const parked = await breakStore(file)
   await assert.rejects(store.remove(VMX))
   assert.equal(logger.errors.length, 1)
   assert.deepEqual(await stateOf(store), beforeState)
   assert.deepEqual(await store.get(VMX), beforeRecordSnap, '失败后被删记录应仍然存在')
   assert.deepEqual(beforeRecord, beforeRecordSnap, '旧记录对象不应被就地篡改')
-  assert.equal(await readFile(file, 'utf8'), beforeDisk)
+  assert.equal(await readFile(parked, 'utf8'), beforeDisk)
   assert.deepEqual(await tempFiles(dir), [])
 
-  await makeWritable(file)
+  await restoreStore(file, parked)
   assert.equal(await store.remove(VMX), true)
   assert.equal(await store.get(VMX), undefined)
   assert.equal((await store.get(OTHER)).name, 'Other', '其他记录不应受影响')
@@ -260,15 +275,15 @@ test('setRoots 写盘失败时目录不变，重试成功后落盘', async (t) =
   const beforeState = await stateOf(store)
   const beforeDisk = await readFile(file, 'utf8')
 
-  await makeReadOnly(file)
+  const parked = await breakStore(file)
   await assert.rejects(store.setRoots(['D:\\Other', 'F:\\Lab']))
   assert.equal(logger.errors.length, 1)
   assert.deepEqual(await store.roots(), ['E:\\VMs'], '失败后目录应保持不变')
   assert.deepEqual(await stateOf(store), beforeState)
-  assert.equal(await readFile(file, 'utf8'), beforeDisk)
+  assert.equal(await readFile(parked, 'utf8'), beforeDisk)
   assert.deepEqual(await tempFiles(dir), [])
 
-  await makeWritable(file)
+  await restoreStore(file, parked)
   assert.deepEqual(await store.setRoots(['D:\\Other', 'F:\\Lab']), ['D:\\Other', 'F:\\Lab'])
   assert.deepEqual(await store.roots(), ['D:\\Other', 'F:\\Lab'])
   assert.deepEqual((await readDisk(file)).roots, ['D:\\Other', 'F:\\Lab'])
@@ -291,23 +306,23 @@ test('快照备注写盘失败时不变，重试成功后落盘', async (t) => {
   const beforeRecordSnap = structuredClone(beforeRecord)
   const beforeDisk = await readFile(file, 'utf8')
 
-  await makeReadOnly(file)
+  const parked = await breakStore(file)
   await assert.rejects(store.setSnapshotNote(VMX, 'snap1', 'failed-note'))
   assert.equal(logger.errors.length, 1)
   assert.deepEqual(await stateOf(store), beforeState)
   assert.equal('snap1' in (await store.get(VMX)).snapshots, false, '失败后不应新增备注')
   assert.deepEqual(beforeRecord, beforeRecordSnap, '旧记录与旧快照对象不应被就地篡改')
-  assert.equal(await readFile(file, 'utf8'), beforeDisk)
+  assert.equal(await readFile(parked, 'utf8'), beforeDisk)
 
   await assert.rejects(store.clearSnapshotNotes(VMX, ['keep']))
   assert.equal(logger.errors.length, 2)
   assert.deepEqual(await stateOf(store), beforeState)
   assert.deepEqual(await store.get(VMX), beforeRecordSnap, '失败后已有备注不应被删掉')
   assert.deepEqual(beforeRecord, beforeRecordSnap)
-  assert.equal(await readFile(file, 'utf8'), beforeDisk)
+  assert.equal(await readFile(parked, 'utf8'), beforeDisk)
   assert.deepEqual(await tempFiles(dir), [])
 
-  await makeWritable(file)
+  await restoreStore(file, parked)
   const noted = await store.setSnapshotNote(VMX, 'snap1', 'after-note')
   assert.equal(noted.snapshots.snap1.note, 'after-note')
   assert.deepEqual(noted.snapshots.keep, keep)
@@ -321,11 +336,12 @@ test('快照备注写盘失败时不变，重试成功后落盘', async (t) => {
 test('并发写仍串行：失败写不发布，排在后面的成功写基于旧状态提交', async (t) => {
   const { dir, file, logger, store } = await setup(t)
   await store.put({ vmx: VMX, name: 'Lab', tags: ['a'], notes: 'before' })
-  await makeReadOnly(file)
-  // 第一个写盘失败并记录日志的瞬间恢复可写；后续排队的写随即成功。
+  const parked = await breakStore(file)
+  // 第一个写盘失败并记录日志的瞬间恢复原文件；后续排队的写随即成功。
   logger.error = (message) => {
     logger.errors.push(String(message))
-    chmodSync(file, 0o666)
+    rmSync(file, { recursive: true, force: true })
+    renameSync(parked, file)
   }
 
   const failed = store.patch(VMX, { notes: 'failed-concurrent', tags: ['failed'] })
