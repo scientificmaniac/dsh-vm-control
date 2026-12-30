@@ -642,6 +642,27 @@ test('readiness address modes distinguish static TCP, Tools and the guest stage'
   assert.equal(calls.some(call => call.args[0] === 'start'), false)
 })
 
+test('cancellation during a static address probe preserves the probed target', async t => {
+  const { opts, vmx, state } = await setup(t)
+  state.running = true
+  const inventory = new Inventory({ ...opts, policy: { staticIps: { [vmx]: '127.0.0.1' } } })
+  const stop = new AbortController()
+  const read = inventory.store.get.bind(inventory.store)
+  inventory.store.get = async (...args) => {
+    const record = await read(...args)
+    stop.abort()
+    return record
+  }
+  // 中止在进入 TCP 探测前一刻生效，固定住“超时/取消落在探测期间”的竞争窗口；无需真实监听端口。
+  const result = await inventory.waitReady(vmx, { stage: 'ip', ipMode: 'static', port: 9, timeoutMs: 1000, intervalMs: 10, signal: stop.signal })
+  assert.equal(result.ok, false)
+  assert.equal(result.reason, 'cancelled')
+  assert.equal(result.reached, 'running')
+  assert.equal(result.ip, '127.0.0.1')
+  assert.equal(result.ipSource, 'static')
+  assert.equal(result.port, 9)
+})
+
 test('vmrest NAT forwarding uses fixed validated routes and separates not-sent from unconfirmed', async t => {
   const { inventory, config } = await setup(t)
   const sent = []
