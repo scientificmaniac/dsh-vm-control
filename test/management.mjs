@@ -119,7 +119,10 @@ test('a transient running state or an unreliable final list cannot confirm power
     assert.equal(outcome.status, 'executed')
     assert.equal(outcome.reason, 'unconfirmed')
     assert.equal(outcome.ok, false)
-    assert.equal(outcome.entry.state, 'stopped')
+    // vmrun list 失败时不再把文件启发式当成确定状态：对外为 unknown，并保留验证结果与推断值。
+    assert.equal(outcome.entry.state, last.ok ? 'stopped' : 'unknown')
+    assert.equal(outcome.entry.stateVerified, last.ok)
+    assert.equal(outcome.entry.observed, 'stopped')
   }
 })
 

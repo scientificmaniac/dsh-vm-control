@@ -115,7 +115,12 @@ test('no network target for stale VMX locks, paused VM, unavailable Tools or inv
   await mkdir(vmx + '.lck')
   assert.equal((await live()).state, 'stopped')
   state.listed = false
-  assert.equal((await inventory.detail(vmx)).state, 'running') // original display heuristic
+  // vmrun 查询失败时状态未验证：推断仍保留在 observed，但不再显示为确定的 running，
+  // 且不能据此放开任何需要运行状态的操作。
+  const stale = await inventory.detail(vmx)
+  assert.equal(stale.state, 'unknown')
+  assert.equal(stale.stateVerified, false)
+  assert.equal(stale.observed, 'running')
   assert.equal((await live()).state, 'unavailable')
   state.listed = true
   state.running = [vmx]

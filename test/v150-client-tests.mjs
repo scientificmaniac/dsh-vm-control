@@ -21,7 +21,7 @@ const SOURCE = await readFile(path.join(ROOT, 'client.js'), 'utf8')
 const MARKER = "    return {\n      inject: ['slots'],"
 assert.ok(SOURCE.includes(MARKER), 'client.js 导出标记不存在，无法注入只读测试出口')
 const INSTRUMENTED = SOURCE.replace(MARKER,
-  "    return {\n      __test: { VmControlSettings, SnapshotPanel, ConfigPanel, SshImportPanel, SshPanel, SshStatus, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
+  "    return {\n      __test: { VmControlSettings, TaskCenter, SnapshotPanel, ConfigPanel, SshImportPanel, SshPanel, SshStatus, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
 
 const settle = async () => {
   for (let i = 0; i < 4; i += 1) await new Promise(resolve => setImmediate(resolve))
@@ -1213,6 +1213,394 @@ await test('快照树可展开收起，显示删除影响且回滚默认保护',
   await settle()
   app.flush()
   assert.deepEqual(calls[3], ['vm-control/snapshotRevert', { id: VM.id, name: 'root', confirm: true, protect: true, revision: 'v1' }])
+  app.unmount()
+})
+
+await test('任务中心按真实阶段、结果和 VM 筛选，刷新成功后同步库存，离开时停止轮询', async () => {
+  const timers = createTimers()
+  const calls = [], loads = []
+  const now = Date.now()
+  const task = { channel: 'settings', phase: 'clone', action: 'clone', vmx: '/source/test.vmx', status: 'running',
+    id: 'job1', startedAt: now - 2000, updatedAt: now, percent: 61, targetVmx: '/demo/Copy.vmx' }
+  const rows = [task, { ...task, id: 'job2', status: 'unknown', reason: 'interrupted', targetVmx: '/demo/Interrupted.vmx' },
+    { ...task, id: 'job3', status: 'failed', reason: 'destination', targetVmx: '/demo/Failed.vmx', finishedAt: now }]
+  const app = createClient(async (url, opts) => {
+    calls.push([url, JSON.parse(opts.body)])
+    return jsonResponse({ ok: true, value: { tasks: structuredClone(rows) } })
+  }, timers)
+  app.mount(app.h(app.internals.TaskCenter, {
+    state: { vms: [], actions: overview }, load: options => loads.push(options), focusId: 'job1',
+  }))
+  await settle()
+  app.flush()
+  assert.equal(hosts(app.root, 'article').length, 3)
+  assert.equal(hosts(app.root, 'progress')[0].props.value, 61)
+  assert.match(text(app.root), /Cloning VM.*61%/)
+  assert.match(text(app.root), /\/demo\/Copy.vmx/)
+  assert.match(text(app.root), /will not retry automatically/)
+  assert.deepEqual(timers.pendingDelays(), [1200])
+  const filter = status => {
+    hosts(app.root, 'button').find(n => n.props['data-task-filter'] === status).props.onClick()
+    app.flush()
+  }
+  filter('unknown')
+  assert.equal(hosts(app.root, 'article').length, 1)
+  assert.match(text(app.root), /Interrupted/)
+  assert.equal(hosts(app.root, 'progress').length, 0)
+  filter('')
+  hosts(app.root, 'input')[0].props.onChange({ target: { value: 'job3' } })
+  app.flush()
+  assert.equal(hosts(app.root, 'article').length, 1)
+  assert.match(text(app.root), /Check the destination/)
+  Object.assign(task, { status: 'succeeded', percent: 100, finishedAt: Date.now(), result: { registered: true } })
+  await timers.advance(1200)
+  app.flush()
+  assert.equal(loads.length, 1)
+  assert.equal(loads[0].refresh, true)
+  assert.deepEqual(timers.pendingDelays(), [7000])
+  assert.deepEqual(calls, [['vm-control/tasks', {}], ['vm-control/tasks', {}]])
+  app.unmount()
+  assert.equal(timers.pendingCount(), 0)
+})
+
+await test('任务提交保留预检与确认，回执丢失不自动重试，收到回执直接定位任务', async () => {
+  for (const lost of [true, false]) {
+    const timers = createTimers()
+    const calls = [], opened = []
+    const spec = overview.find(item => item.key === 'clone')
+    const app = createClient(async (url, options) => {
+      calls.push([url, JSON.parse(options.body)])
+      if (url === 'vm-control/preflight') return jsonResponse({ ok: true, value: { memory: {}, disks: [] } })
+      if (lost) throw new Error('disconnected')
+      return jsonResponse({ ok: true, value: { accepted: true, task: { id: 'task-copy' } } })
+    }, timers)
+    app.mount(app.h(app.internals.OperationPanel, {
+      vm: { id: 'source', state: 'stopped', name: 'Source', vmx: '/source/test.vmx' },
+      state: { permissions: { clone: true }, actions: [spec], vmrun: { found: true } },
+      initialAction: 'clone', onTasks: id => opened.push(id), load: async () => {},
+    }))
+    for (const [key, value] of [['name', 'New copy'], ['destination', '/copy']]) {
+      setControl(app, spec.inputs.find(item => item.key === key).label, value)
+    }
+    const submit = async () => {
+      await hosts(app.root, 'form')[0].props.onSubmit({ preventDefault() {} })
+      app.flush()
+    }
+    app.window.confirm = () => false
+    await submit()
+    assert.equal(calls.length, 1)
+    app.window.confirm = text => text.includes('task center')
+    await submit()
+    assert.deepEqual(calls.map(([url]) => url), ['vm-control/preflight', 'vm-control/preflight', 'vm-control/clone'])
+    assert.equal(calls.at(-1)[1].confirm, true)
+    assert.equal(calls.at(-1)[1].background, true)
+    if (lost) {
+      assert.match(text(app.root), /No submission receipt/)
+      assert.equal(button(app.root, 'Run in background').props.disabled, true)
+      await submit()
+      assert.equal(calls.length, 3)
+      button(app.root, 'Task center').props.onClick()
+      assert.equal(opened.length, 1)
+    } else assert.deepEqual(opened, ['task-copy'])
+    app.unmount()
+  }
+})
+
+await test('环境多选只处理可见且可写的成员，启动按顺序，软关机逆序，切换环境清空选择', async () => {
+  const vms = ['web', 'database', 'external', 'readonly', 'missing'].map((name, i) => ({
+    name, id: 'm' + i, vmx: '/vms/' + name + '.vmx', tags: [], guestOS: 'ubuntu-64', state: 'stopped',
+    readOnly: i === 3, missing: i === 4,
+  }))
+  const calls = []
+  let latest
+  const app = createClient(async (url, init) => {
+    const body = JSON.parse(init.body)
+    calls.push([url, body])
+    if (url.endsWith('Environment')) {
+      const start = url.endsWith('/startEnvironment')
+      for (const file of body.members) vms.find(vm => vm.vmx === file).state = start ? 'running' : 'stopped'
+      latest = { id: 'job-' + calls.length, channel: 'settings', status: 'succeeded', phase: 'members',
+        startedAt: Date.now(), updatedAt: Date.now(), finishedAt: Date.now(), environmentName: 'Lab',
+        action: start ? 'startEnvironment' : 'stopEnvironment', members: body.members.map(vmx => ({ vmx, status: 'succeeded' })) }
+      return jsonResponse({ ok: true, value: { accepted: true, task: latest } })
+    }
+    if (url.endsWith('/tasks')) return jsonResponse({ ok: true, value: { tasks: [latest] } })
+    const value = url.endsWith('/list') ? { vms, vmrun: { found: true }, permissions: { config: true, power: true },
+      environments: [{ id: 'group-a', name: 'Lab', revision: 'v1', members: [1, 3, 4, 0].map(i => vms[i].vmx) }] }
+      : { ok: true, message: 'done' }
+    return jsonResponse({ ok: true, value })
+  }, createTimers())
+  app.mount(app.h(app.internals.VmControlSettings))
+  await settle()
+  app.flush()
+  const group = value => {
+    hosts(app.root, 'select').find(n => n.props['aria-label'] === 'Switch environment').props.onChange({ target: { value } })
+    app.flush()
+  }
+  const click = async name => {
+    const entry = hosts(app.root, 'button').find(n => n.props['aria-label'] === name) ?? button(app.root, name)
+    await entry.props.onClick()
+    await settle()
+    app.flush()
+  }
+  const toggle = async () => click('Select')
+  group('group-a')
+  assert.doesNotMatch(text(app.root), /external/)
+  await toggle()
+  assert.equal(hosts(app.root, 'input').filter(n => n.props.type === 'checkbox' && n.props.disabled).length, 2)
+  await click('Start')
+  assert.deepEqual(calls.find(([a]) => a.endsWith('/preflight'))[1].ids, ['m1', 'm0'])
+  await settle()
+  app.flush()
+  assert.deepEqual(hosts(app.root, 'li').map(li => li.props['data-member-state']), ['succeeded', 'succeeded'])
+  assert.match(text(app.root), /Lab.*database.*web/)
+  await click('Back to VM list')
+  const selectAll = () => {
+    hosts(app.root, 'input').find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } })
+    app.flush()
+  }
+  selectAll()
+  await click('Stop')
+  await click('Back to VM list')
+  const batches = () => calls.filter(([a]) => a.endsWith('Environment'))
+  assert.deepEqual(batches().map(([url, { members }]) => [url, members]), [
+    ['vm-control/startEnvironment', [vms[1].vmx, vms[0].vmx]],
+    ['vm-control/stopEnvironment', [vms[0].vmx, vms[1].vmx]],
+  ])
+  assert.ok(batches().every(([, b]) => b.confirm && b.background && b.environmentId === 'group-a' && b.environmentRevision === 'v1'))
+  hosts(app.root, 'input').find(n => n.props.type === 'search').props.onChange({ target: { value: 'database' } })
+  app.flush()
+  selectAll()
+  await click('Start')
+  assert.deepEqual(batches()[2][1].members, [vms[1].vmx])
+  assert.ok(!calls.some(([a]) => a.endsWith('/power')))
+  await click('Back to VM list')
+  group('ungrouped')
+  assert.equal(hosts(app.root, 'input').filter(n => n.props.type === 'checkbox').length, 0)
+  assert.match(text(app.root), /external/)
+  assert.doesNotMatch(text(app.root), /database/)
+  app.unmount()
+})
+
+await test('从多选保存环境后立即应用回执，迟到的旧列表不覆盖成员', async () => {
+  const vms = ['server', 'desktop'].map((name, i) => ({
+    id: 'id' + i, vmx: '/lab/' + name + '.vmx', name, tags: [], guestOS: 'ubuntu-64', state: 'stopped',
+  }))
+  const pending = deferred()
+  const list = { vms, environments: [], vmrun: { found: true }, permissions: { config: true } }
+  let loads = 0
+  const saved = []
+  const app = createClient(async (url, init) => {
+    if (url.endsWith('/list')) return ++loads === 1 ? jsonResponse({ ok: true, value: list }) : pending.promise
+    assert.equal(url, 'vm-control/saveEnvironment')
+    const body = JSON.parse(init.body)
+    saved.push(body)
+    return jsonResponse({ ok: true, value: { environment: { ...body, id: 'lab', revision: 'v2' } } })
+  }, createTimers())
+  app.mount(app.h(app.internals.VmControlSettings))
+  await settle()
+  app.flush()
+  const click = name => { button(app.root, name).props.onClick(); app.flush() }
+  const refresh = hosts(app.root, 'button').find(n => n.props['aria-label'] === 'Refresh').props.onClick()
+  click('Select')
+  hosts(app.root, 'input').find(n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } })
+  app.flush()
+  click('Save as environment')
+  setControl(app, 'Environment name', 'Lab')
+  hosts(app.root, 'button').find(n => n.props['aria-label'] === 'Move desktop up').props.onClick()
+  app.flush()
+  hosts(app.root, 'form')[0].props.onSubmit({ preventDefault() {} })
+  await settle()
+  app.flush()
+  assert.deepEqual(saved, [{ name: 'Lab', confirm: true, members: [vms[1].vmx, vms[0].vmx] }])
+  pending.resolve(jsonResponse({ ok: true, value: list }))
+  await refresh
+  app.flush()
+  assert.equal(hosts(app.root, 'select')[0].props.value, 'lab')
+  assert.deepEqual(hosts(app.root, 'div').filter(n => n.props['data-vm']).map(n => n.props['data-vm']), ['id1', 'id0'])
+  assert.doesNotMatch(text(app.root), /environment changed/)
+  app.unmount()
+})
+
+await test('v1.8.0：未验证状态保留推断与原因，不提供确定的电源操作，也不放行受电源约束的修改', async () => {
+  const timers = createTimers()
+  const vms = [
+    { id: 'vm-u', name: 'Unknown', vmx: '/vms/unknown.vmx', tags: [], state: 'unknown', observed: 'running',
+      stateVerified: false, stateError: { message: 'vmrun list timed out' }, guestOS: 'ubuntu-64', cpus: 2, memoryMB: 4096 },
+    { id: 'vm-r', name: 'Running', vmx: '/vms/running.vmx', tags: [], state: 'running', observed: 'running',
+      stateVerified: true, guestOS: 'ubuntu-64', cpus: 2, memoryMB: 4096 },
+  ]
+  const requests = []
+  const app = createClient(async (url, init) => {
+    requests.push([url, JSON.parse(init.body)])
+    if (url !== 'vm-control/list') return jsonResponse({ ok: true, value: {} })
+    return jsonResponse({ ok: true, value: { vms, vmrun: { found: true }, permissions: { power: true, config: true, snapshot: true } } })
+  }, timers)
+  app.mount(app.h(app.internals.VmControlSettings))
+  await settle()
+  app.flush()
+  assert.deepEqual(requests, [['vm-control/list', { refresh: false }]])
+  const statuses = hosts(app.root, 'span').filter(n => n.props.className === 'vm-status vm-bar')
+  assert.equal(statuses.length, 2)
+  const [unknown, running] = statuses
+  assert.equal(text(unknown), 'unverified · possibly running')
+  assert.match(unknown.props.style.color, /warn/)
+  assert.equal(unknown.props.title, 'vmrun list timed out')
+  assert.equal(text(running), 'running')
+  assert.doesNotMatch(running.props.style.color, /warn/)
+  // state=unknown 不落入 running/paused/stopped/suspended，该行不渲染任何确定的电源按钮；已验证行仍正常提供 Stop。
+  const items = hosts(app.root, 'div').filter(n => n.props['data-vm'] !== undefined)
+  assert.deepEqual(items.map(n => n.props['data-vm']), ['vm-u', 'vm-r'])
+  const primaryOf = item => hosts(item, 'button').filter(n => n.props.className === 'vm-btn vm-power')
+  assert.equal(primaryOf(items[0]).length, 0)
+  assert.deepEqual(primaryOf(items[1]).map(n => text(n).trim()), ['Stop'])
+  // 打开 Unknown 的更多操作 → Details：同时保留推断状态、失败原因与验证结论。
+  const menus = hosts(items[0], 'button').filter(n => (n.props['aria-label'] || '').endsWith('More actions'))
+  assert.equal(menus.length, 1)
+  menus[0].props.onClick()
+  app.flush()
+  button(app.root, 'Details').props.onClick()
+  app.flush()
+  const details = text(app.root)
+  assert.ok(details.includes('State verification'), details.slice(0, 400))
+  assert.ok(details.includes('unverified · possibly running · vmrun list timed out'), details.slice(0, 1200))
+  app.unmount()
+  assert.equal(timers.pendingCount(), 0)
+
+  const unverifiedPower = 'The state is unverified; the power requirement of this action cannot be confirmed.'
+  const displayOnly = async () => { throw new Error('display-only render must not fetch') }
+  // 配置面板：未验证状态不能按启发式状态放行 VMX 修改（toolsSyncTime 写入配置）。
+  const configApp = createClient(displayOnly, createTimers())
+  configApp.mount(configApp.h(configApp.internals.ConfigPanel, {
+    entry: { ...vms[0], readOnly: false, notes: '', toolsSyncTime: false, coresPerSocket: 1, nics: [] },
+    readOnly: false, onChanged() {}, onClose() {}, guard: { current: null },
+  }))
+  let save = hosts(configApp.root, 'button').find(n => n.props.type === 'submit')
+  assert.ok(save)
+  assert.equal(save.props.disabled, true, '没有改动时本就不可保存')
+  const sync = hosts(configApp.root, 'input').find(n => n.props.type === 'checkbox')
+  assert.ok(sync)
+  sync.props.onChange({ target: { type: 'checkbox', checked: true } })
+  configApp.flush()
+  const alerts = hosts(configApp.root, 'div').filter(n => n.props.role === 'alert').map(text)
+  assert.ok(alerts.includes(unverifiedPower), alerts.join(' | '))
+  save = hosts(configApp.root, 'button').find(n => n.props.type === 'submit')
+  assert.equal(save.props.disabled, true, '未验证电源状态时不能保存会改写 VMX 的配置')
+  configApp.unmount()
+
+  // 操作面板：依赖电源状态的操作（关机/离线类）提示未验证并阻断提交。
+  const panelApp = createClient(displayOnly, createTimers())
+  const state = operationState({ power: true, config: true, snapshot: true })
+  state.actions = formCatalog()
+  for (const spec of state.actions) if (spec.scope) state.permissions[spec.scope] = true
+  panelApp.mount(panelApp.h(panelApp.internals.OperationPanel, { state, vm: { ...vms[0] }, load: async () => {} }))
+  const blockedEntry = hosts(panelApp.root, 'button').find(n => n.props['data-action'] === 'migrateBackups')
+  assert.ok(blockedEntry, 'overview 应列出受关机约束的 migrateBackups')
+  assert.equal(blockedEntry.props.title, unverifiedPower)
+  chooseAction(panelApp, 'migrateBackups')
+  const tip = hosts(panelApp.root, 'div').find(n => n.props.role === 'status' && text(n) === unverifiedPower)
+  assert.ok(tip, '选择受约束的操作后应显示未验证电源提示')
+  const submit = hosts(panelApp.root, 'button').find(n => n.props.type === 'submit')
+  assert.ok(submit)
+  assert.equal(submit.props.disabled, true, '未验证状态不能确认满足电源要求，提交必须禁用')
+  panelApp.unmount()
+})
+
+await test('v1.8.0：任务终态未保存单独提示并可有界重试，重试只重写记录、不重跑操作', async () => {
+  const timers = createTimers()
+  const now = Date.now()
+  const base = { channel: 'settings', phase: 'clone', action: 'clone', vmx: '/source/test.vmx', status: 'failed', reason: 'destination',
+    startedAt: now - 2000, updatedAt: now, finishedAt: now, targetVmx: '/demo/Copy.vmx' }
+  const rows = [
+    { ...base, id: 'job1', persisted: false, canRetryPersist: true, persistError: 'storage' },
+    { ...base, id: 'job2', targetVmx: '/demo/Done.vmx', persisted: false, canRetryPersist: true, persistError: 'storage' },
+    { ...base, id: 'job3', status: 'unknown', reason: 'interrupted', targetVmx: '/demo/Interrupted.vmx', finishedAt: undefined, persisted: false, canRetryPersist: false },
+  ]
+  const calls = []
+  const gates = []
+  const app = createClient(async (url, init) => {
+    const body = JSON.parse(init.body)
+    calls.push([url, body])
+    if (body.retry) { const gate = deferred(); gates.push(gate); return gate.promise }
+    return jsonResponse({ ok: true, value: { tasks: structuredClone(rows), unpersisted: 3, warning: true } })
+  }, timers)
+  app.mount(app.h(app.internals.TaskCenter, { state: { vms: [], actions: overview }, load: async () => {} }))
+  await settle()
+  app.flush()
+  const retryButtons = () => hosts(app.root, 'button').filter(n => ['Retry save', 'Retrying save…'].includes(text(n).trim()))
+  const unsaved = () => hosts(app.root, 'span').filter(n => n.props.role === 'status'
+    && text(n) === 'Result not saved to disk · The task finished, but its result could not be written to disk. The operation will not run again.')
+  assert.equal(unsaved().length, 3, '每个终态未保存的任务都应单独提示结果未落盘')
+  assert.match(text(app.root), /Some task records could not be read or saved\. Check the data directory and free space\./)
+  assert.deepEqual(retryButtons().map(n => text(n).trim()), ['Retry save', 'Retry save', 'Retry save'])
+  assert.equal(retryButtons()[0].props.disabled, false)
+  assert.equal(retryButtons()[1].props.disabled, false)
+  assert.equal(retryButtons()[2].props.disabled, true, 'canRetryPersist=false 的未知状态记录不提供重试')
+  // 第一次重试：进行中禁用按钮并忽略重复点击。
+  retryButtons()[0].props.onClick({ stopPropagation() {} })
+  await settle()
+  app.flush()
+  assert.deepEqual(calls.at(-1), ['vm-control/tasks', { taskId: 'job1', retry: true }])
+  assert.deepEqual(retryButtons().map(n => text(n).trim()), ['Retrying save…', 'Retry save', 'Retry save'])
+  assert.equal(retryButtons()[0].props.disabled, true)
+  retryButtons()[0].props.onClick({ stopPropagation() {} })
+  await settle()
+  assert.equal(calls.filter(([, body]) => body.retry).length, 1, '重试进行中再次点击不会重复提交')
+  const cleanJob1 = { ...base, id: 'job1' }
+  gates[0].resolve(jsonResponse({ ok: true, value: { tasks: [cleanJob1, structuredClone(rows[1]), structuredClone(rows[2])], unpersisted: 2, retried: { persisted: true, task: { id: 'job1' } } } }))
+  await settle()
+  app.flush()
+  let rendered = text(app.root)
+  assert.ok(rendered.includes('The task record was saved to disk.'))
+  assert.equal(unsaved().length, 2, '重试成功只清理对应任务的未保存提示')
+  assert.deepEqual(retryButtons().map(n => text(n).trim()), ['Retry save', 'Retry save'])
+  assert.equal(retryButtons()[0].props.disabled, false, 'job2 失败后仍可再次重试')
+  assert.equal(retryButtons()[1].props.disabled, true, 'job3 的 canRetryPersist=false 仍禁用')
+  // 第二次重试失败：保留未保存记录与重试入口，显示失败原因。
+  retryButtons()[0].props.onClick({ stopPropagation() {} })
+  await settle()
+  app.flush()
+  assert.deepEqual(calls.at(-1), ['vm-control/tasks', { taskId: 'job2', retry: true }])
+  gates[1].resolve(jsonResponse({ ok: false, error: { code: 'internal', message: 'Storage unavailable' } }))
+  await settle()
+  app.flush()
+  rendered = text(app.root)
+  assert.ok(rendered.includes('Storage unavailable'))
+  assert.equal(unsaved().length, 2)
+  assert.deepEqual(retryButtons().map(n => text(n).trim()), ['Retry save', 'Retry save'])
+  assert.equal(retryButtons()[0].props.disabled, false)
+  assert.equal(calls.length, 3)
+  assert.ok(calls.every(([url]) => url === 'vm-control/tasks'), '只访问任务记录接口，不重新提交操作')
+  assert.ok(calls.slice(1).every(([, body]) => Object.keys(body).sort().join(',') === 'retry,taskId'))
+  app.unmount()
+  assert.equal(timers.pendingCount(), 0)
+})
+
+await test('v1.8.0：备份文件缺失时明确标记且不提供预览入口，旧无效备份仍可比较差异', async () => {
+  const at = Date.UTC(2026, 0, 2, 3, 4, 5)
+  const backup = scheduleJob({ items: [
+    { id: 'bak-good', at, bytes: 100, missing: false, invalidated: false },
+    { id: 'bak-gone', at: at + 1000, bytes: 100, missing: true, invalidated: true },
+    { id: 'bak-old', at: at + 2000, bytes: 100, missing: false, invalidated: true },
+  ] })
+  const timers = createTimers()
+  const app = createClient(async () => { throw new Error('display-only render must not fetch') }, timers)
+  const chosen = []
+  app.mount(app.h(app.internals.OperationResult, {
+    action: 'schedules', value: schedulePayload({ backup }), choose: (key, values) => chosen.push({ key, values }),
+  }))
+  const rendered = text(app.root)
+  assert.ok(rendered.includes('bak-gone · Backup file missing'), rendered.slice(0, 600))
+  assert.ok(!rendered.includes('bak-gone · Backup file missing · Invalidated'), '缺失优先于失效，不叠加旧标记')
+  assert.ok(rendered.includes('bak-old · Invalidated'))
+  assert.ok(!rendered.includes('bak-old · Backup file missing'))
+  const previews = hosts(app.root, 'button').filter(n => text(n).trim() === 'Compare')
+  assert.equal(previews.length, 2, '缺失备份不渲染 Compare，可用与已失效的现有备份各有入口')
+  for (const node of previews) node.props.onClick()
+  assert.deepEqual(JSON.parse(JSON.stringify(chosen)), [
+    { key: 'backup', values: { backupId: 'bak-good' } },
+    { key: 'backup', values: { backupId: 'bak-old' } },
+  ])
   app.unmount()
 })
 

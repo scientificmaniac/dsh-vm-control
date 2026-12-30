@@ -25,6 +25,113 @@ window.__ModuleLoader__.load({
     // —— 文案 ——
     const DICT = {
       zh: {
+        taskPending: '待执行',
+        taskSkipped: '未执行',
+        taskPhaseMembers: '按顺序处理成员',
+        taskMemberResults: '成员执行情况',
+        envBatchHint: '仅在后台处理下列成员。失败或结果未知时停止，剩余成员不自动执行。',
+        envEligible: '启动只选已关机或挂起的成员，软关机只选运行或暂停的成员。',
+        environments: '环境分组',
+        envShort: '环境',
+        envNew: '新建环境',
+        envFromSelection: '保存为环境',
+        envRename: '编辑环境',
+        envSave: '保存环境',
+        envName: '环境名称',
+        envHint: '把经常一起使用的虚拟机放进同一个环境。一台虚拟机可以加入多个环境。',
+        envOrder: '批量启动按成员顺序执行，软关机按相反顺序执行。',
+        envDelete: '解散环境',
+        envConfirm: '解散“{name}”？所有虚拟机、标签和登记信息都会保留。',
+        envMembers: '已选成员 · {count}',
+        envAvailable: '可添加的虚拟机',
+        envAdd: '添加 {name}',
+        envRemove: '移出 {name}',
+        envUp: '上移 {name}',
+        envDown: '下移 {name}',
+        envView: '查看成员',
+        envCount: '{count} 台虚拟机',
+        envFilter: '切换环境',
+        envAll: '全部虚拟机',
+        envNone: '未分组',
+        envMissing: '有 {count} 台成员当前不在列表中。',
+        envUnavailable: '当前环境已更改或不可用，请重新选择。',
+        envNoMember: '请从下方选择虚拟机，可调整成员顺序。',
+        envLost: '未确认保存结果，请刷新并核对环境列表。',
+        taskCenter: '任务中心',
+        taskAll: '全部',
+        taskRunning: '运行中',
+        taskFailed: '失败',
+        taskUnknown: '结果未知',
+        taskSucceeded: '已完成',
+        taskActive: '{count} 项运行中',
+        taskNeedsReview: '{count} 项结果未知',
+        taskSearch: '搜索虚拟机、操作、路径或编号',
+        taskEmpty: '还没有任务',
+        taskHelp: '创建、克隆、导入导出以及磁盘和文件传输等操作会显示在这里。',
+        taskSubmit: '后台执行',
+        taskBackground: '提交后可离开设置页。在任务中心查看进度和结果。',
+        taskReview: '请先核对 VMware 状态和目标文件。插件不会自动重试。',
+        taskReceiptLost: '未收到提交回执，请先到任务中心核对，避免重复操作。',
+        taskWarning: '部分记录无法读取或保存。请检查插件数据目录和可用空间。',
+        taskNotSaved: '结果未保存到磁盘',
+        taskPersistFailed: '任务已结束，但结果未能写入磁盘；操作不会重新执行。',
+        taskRetrySave: '重试保存',
+        taskRetrying: '正在重试保存…',
+        taskRetryOk: '任务记录已保存到磁盘。',
+        taskRetryFail: '仍未能保存任务记录，请检查插件数据目录和可用空间。',
+        taskStale: '刷新失败，当前显示的是上次读取的状态。',
+        taskMore: '显示更多任务',
+        taskId: '任务编号',
+        taskStarted: '开始时间',
+        taskFinished: '结束时间',
+        taskObserved: '最后记录',
+        taskStage: '最后阶段',
+        taskVm: '虚拟机',
+        taskTarget: '目标虚拟机',
+        taskFile: '输出文件',
+        taskBackup: '配置备份',
+        taskFolder: '目标目录',
+        taskSource: '来源',
+        taskUi: '设置页',
+        taskTool: '智能体工具',
+        taskCommand: '/vm 命令',
+        taskApi: '插件接口',
+        taskNoRegister: '未自动登记',
+        taskInstallRequired: '空白磁盘已创建，操作系统待安装。',
+        taskInstaller: '已请求启动安装程序，请在客户机中确认安装结果。',
+        taskPhaseCheck: '正在检查参数和虚拟机状态',
+        taskPhaseDisk: '创建虚拟磁盘',
+        taskPhaseClone: '克隆虚拟机',
+        taskPhaseImport: '导入虚拟机包',
+        taskPhaseExport: '导出虚拟机包',
+        taskPhaseVerify: '校验输出',
+        taskPhaseRegister: '登记虚拟机',
+        taskPhaseAttach: '挂载磁盘',
+        taskPhaseMaintain: '维护虚拟磁盘',
+        taskPhaseUpgrade: '升级虚拟硬件',
+        taskPhaseInstall: '请求安装 VMware Tools',
+        taskPhaseDownload: '下载虚拟机',
+        taskPhaseTransfer: '传输文件',
+        taskPhaseCleanup: '清理临时文件',
+        taskInterrupted: '插件停止时没有收到最终结果。',
+        taskAborted: '等待已中止，操作可能已经生效。',
+        taskTimeout: '操作超时，未能确认最终结果。',
+        taskUnconfirmed: '无法确认操作是否完成。',
+        taskBusy: '虚拟机正在使用或仍有锁文件。',
+        taskState: '请核对虚拟机电源状态及 vmrun 连接。',
+        taskDestination: '请检查目标目录、文件或磁盘槽位是否可用。',
+        taskName: '已有同名虚拟机，请换一个名称。',
+        taskInvalid: '参数或源文件无效，请检查操作配置。',
+        taskPermission: '请检查宿主文件和 VMware 操作权限。',
+        taskSpace: '宿主磁盘剩余空间不足。',
+        taskUnavailable: '请检查 VMware 工具路径和插件配置。',
+        taskCredentials: '请检查客户机凭据绑定。',
+        taskTools: '请检查 VMware Tools 是否在运行。',
+        taskSnapshots: '请核对快照树和磁盘引用。',
+        taskProtected: '此操作不支持加密或带 TPM 的虚拟机。',
+        taskVerify: '输出校验未通过，请检查保留的文件。',
+        taskToolFailed: 'VMware 工具执行失败，请检查目标文件和 VMware 日志。',
+        taskError: '操作未完成，请检查配置和目标文件。',
         sliderFor: '{label}滑块',
         setResource: '设置{label}为 {value}',
         backList: '返回虚拟机列表',
@@ -247,6 +354,7 @@ window.__ModuleLoader__.load({
         toggleBridge: '切换桥接协议',
         editNetwork: '修改网络配置',
         invalidated: '已失效',
+        backupFileMissing: '备份文件缺失',
         natWarning: '仅适用于 NAT 网络。Windows 写入可能需要管理员权限，请确认 NAT 服务已运行且端口可用。',
         confirmAction: '确认对以上目标执行此操作？',
         readonlyVm: '只读',
@@ -330,6 +438,11 @@ window.__ModuleLoader__.load({
         stateStopped: '已关机',
         stateMissing: '文件缺失',
         stateUnknown: '未知',
+        stateUnverified: '未验证',
+        stateObserved: '可能{state}',
+        stateVerifyLabel: '状态验证',
+        stateVerifiedOk: '已由 vmrun 确认',
+        stateUnverifiedPower: '状态未验证，无法确认是否满足此操作的电源状态要求。',
         cpuLabel: 'CPU',
         memLabel: '内存',
         threadsLabel: '线程',
@@ -501,6 +614,113 @@ window.__ModuleLoader__.load({
         toolList: '列出虚拟机',
       },
       en: {
+        taskPending: 'Pending',
+        taskSkipped: 'Skipped',
+        taskPhaseMembers: 'Processing members in order',
+        taskMemberResults: 'Member results',
+        envBatchHint: 'Only the listed VMs will run in the background. A failure or an unknown result stops the batch and leaves the rest untouched.',
+        envEligible: 'Start applies to stopped or suspended VMs. Soft shutdown applies to running or paused VMs.',
+        environments: 'Environments',
+        envShort: 'Groups',
+        envNew: 'New environment',
+        envFromSelection: 'Save as environment',
+        envRename: 'Edit environment',
+        envSave: 'Save environment',
+        envName: 'Environment name',
+        envHint: 'Group VMs you use together. A VM can belong to multiple environments.',
+        envOrder: 'Batch startup follows member order. Soft shutdown runs in reverse.',
+        envDelete: 'Remove group',
+        envConfirm: 'Remove “{name}”? All VMs, tags and registrations will be kept.',
+        envMembers: 'Selected members · {count}',
+        envAvailable: 'Available VMs',
+        envAdd: 'Add {name}',
+        envRemove: 'Remove {name}',
+        envUp: 'Move {name} up',
+        envDown: 'Move {name} down',
+        envView: 'View members',
+        envCount: '{count} VMs',
+        envFilter: 'Switch environment',
+        envAll: 'All VMs',
+        envNone: 'Ungrouped',
+        envMissing: '{count} members are missing from the list.',
+        envUnavailable: 'This environment changed or is unavailable. Choose again.',
+        envNoMember: 'Choose VMs below and arrange them in order.',
+        envLost: 'Save result unknown. Refresh and check the environment list.',
+        taskCenter: 'Task center',
+        taskAll: 'All',
+        taskRunning: 'Running',
+        taskFailed: 'Failed',
+        taskUnknown: 'Unknown outcome',
+        taskSucceeded: 'Completed',
+        taskActive: '{count} running',
+        taskNeedsReview: '{count} unknown',
+        taskSearch: 'Search VMs, actions, paths or IDs',
+        taskEmpty: 'No tasks yet',
+        taskHelp: 'Create, clone, import, export, disk and file transfer operations appear here.',
+        taskSubmit: 'Run in background',
+        taskBackground: 'You can leave settings after submission. Follow progress and results in the task center.',
+        taskReview: 'Check VMware and the destination files first. The plugin will not retry automatically.',
+        taskReceiptLost: 'No submission receipt. Check the task center before submitting again.',
+        taskWarning: 'Some task records could not be read or saved. Check the data directory and free space.',
+        taskNotSaved: 'Result not saved to disk',
+        taskPersistFailed: 'The task finished, but its result could not be written to disk. The operation will not run again.',
+        taskRetrySave: 'Retry save',
+        taskRetrying: 'Retrying save…',
+        taskRetryOk: 'The task record was saved to disk.',
+        taskRetryFail: 'The task record still could not be saved. Check the plugin data directory and free space.',
+        taskStale: 'Refresh failed. The last known states are shown.',
+        taskMore: 'Show more tasks',
+        taskId: 'Task ID',
+        taskStarted: 'Started',
+        taskFinished: 'Finished',
+        taskObserved: 'Last recorded',
+        taskStage: 'Last stage',
+        taskVm: 'VM',
+        taskTarget: 'Target VM',
+        taskFile: 'Output file',
+        taskBackup: 'VMX backup',
+        taskFolder: 'Destination',
+        taskSource: 'Origin',
+        taskUi: 'Settings',
+        taskTool: 'Agent tool',
+        taskCommand: '/vm command',
+        taskApi: 'Plugin API',
+        taskNoRegister: 'Not auto-registered',
+        taskInstallRequired: 'Blank disk created. OS installation is still needed.',
+        taskInstaller: 'Installer requested. Check installation in the guest.',
+        taskPhaseCheck: 'Checking inputs and VM state',
+        taskPhaseDisk: 'Creating virtual disk',
+        taskPhaseClone: 'Cloning VM',
+        taskPhaseImport: 'Importing package',
+        taskPhaseExport: 'Exporting package',
+        taskPhaseVerify: 'Verifying output',
+        taskPhaseRegister: 'Registering VM',
+        taskPhaseAttach: 'Attaching disk',
+        taskPhaseMaintain: 'Maintaining virtual disk',
+        taskPhaseUpgrade: 'Upgrading virtual hardware',
+        taskPhaseInstall: 'Requesting VMware Tools installation',
+        taskPhaseDownload: 'Downloading VM',
+        taskPhaseTransfer: 'Transferring files',
+        taskPhaseCleanup: 'Cleaning up temporary files',
+        taskInterrupted: 'The plugin stopped before recording the outcome.',
+        taskAborted: 'Waiting stopped. Changes may have taken effect.',
+        taskTimeout: 'Timed out before the result could be confirmed.',
+        taskUnconfirmed: 'Could not confirm completion.',
+        taskBusy: 'VM is busy or still locked.',
+        taskState: 'Check the power state and vmrun connection.',
+        taskDestination: 'Check the destination folder, file or disk slot.',
+        taskName: 'A VM already has this name. Choose another name.',
+        taskInvalid: 'Check the operation settings and source file.',
+        taskPermission: 'Check host file and VMware permissions.',
+        taskSpace: 'Not enough disk space on the host.',
+        taskUnavailable: 'Check VMware tool paths and plugin settings.',
+        taskCredentials: 'Check guest credential bindings.',
+        taskTools: 'Check that VMware Tools is running.',
+        taskSnapshots: 'Check the snapshot tree and disk references.',
+        taskProtected: 'This operation does not support encrypted or TPM-equipped VMs.',
+        taskVerify: 'Output verification failed. Inspect the retained files.',
+        taskToolFailed: 'VMware command failed. Check output files and VMware logs.',
+        taskError: 'Operation failed. Check settings and destination files.',
         sliderFor: '{label} slider',
         setResource: 'Set {label} to {value}',
         backList: 'Back to VM list',
@@ -723,6 +943,7 @@ window.__ModuleLoader__.load({
         toggleBridge: 'Toggle bridge protocol',
         editNetwork: 'Edit network settings',
         invalidated: 'Invalidated',
+        backupFileMissing: 'Backup file missing',
         natWarning: 'NAT networks only. Windows may require administrator rights. Check NAT service and port availability.',
         confirmAction: 'Apply this action to the targets above?',
         readonlyVm: 'Read only',
@@ -806,6 +1027,11 @@ window.__ModuleLoader__.load({
         stateStopped: 'stopped',
         stateMissing: 'file missing',
         stateUnknown: 'unknown',
+        stateUnverified: 'unverified',
+        stateObserved: 'possibly {state}',
+        stateVerifyLabel: 'State verification',
+        stateVerifiedOk: 'confirmed by vmrun',
+        stateUnverifiedPower: 'The state is unverified; the power requirement of this action cannot be confirmed.',
         cpuLabel: 'CPU',
         memLabel: 'memory',
         threadsLabel: 'threads',
@@ -1187,6 +1413,59 @@ window.__ModuleLoader__.load({
       }
     `
     const EDITOR_CSS = `
+      .${SCOPE} .vm-task-members { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; }
+      .${SCOPE} .vm-task-members li { padding: 6px 8px; background: ${C.surface}; border-radius: 6px; }
+      .${SCOPE} .vm-task-members code { display: block; overflow-wrap: anywhere; color: ${C.textDim}; font-size: 11px; user-select: text; }
+      .${SCOPE} .vm-env-list { max-height: 320px; overflow: auto; padding: 0 3px; }
+      .${SCOPE} .vm-env-member { min-height: 50px; padding: 5px 0; }
+      .${SCOPE} .vm-env-member + .vm-env-member { border-top: 1px solid ${C.borderSubtle}; }
+      .${SCOPE} .vm-env-member .vm-logo svg { width: 21px; height: 21px; }
+      .${SCOPE} .vm-task progress:indeterminate {
+        background: linear-gradient(90deg, transparent 22%, ${C.info} 47%, transparent 72%) 0 0 / 220% 100%, ${C.surfaceStrong};
+        animation: dsh-vm-progress 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes dsh-vm-progress { from { background-position: 95% 0; } to { background-position: 5% 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        .${SCOPE} .vm-task progress:indeterminate { animation: none; background-position: 50% 0; }
+      }
+      @container vm-list (max-width: 360px) {
+        .${SCOPE} .vm-env-member .vm-logo { display: none; }
+        .${SCOPE} .vm-env-member .vm-icon { width: 28px; }
+      }
+      .${SCOPE} .vm-task-button { position: relative; }
+      .${SCOPE} .vm-task-badge {
+        border-radius: 9px; min-width: 17px; padding: 1px 4px; box-sizing: border-box;
+        font-size: 11px; font-weight: 600; line-height: 15px; background: ${C.surfaceStrong};
+      }
+      .${SCOPE} .vm-task-list { min-width: 0; }
+      .${SCOPE} .vm-task { min-width: 0; border-bottom: 1px solid ${C.borderSubtle}; }
+      .${SCOPE} .vm-task-row {
+        display: block; text-align: left; font: inherit; width: 100%; color: inherit; cursor: pointer;
+        border-radius: ${C.radiusMd}; padding: 12px 5px; background: transparent; border: 0; white-space: normal;
+      }
+      .${SCOPE} .vm-task-row .vm-bar { gap: 7px; }
+      .${SCOPE} .vm-task-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .${SCOPE} .vm-task-meta { color: ${C.textDim}; font-size: 12px; flex-wrap: wrap; margin: 5px 0 0 23px; }
+      .${SCOPE} .vm-task-result { padding: 0 5px 12px 28px; font-size: 12px; }
+      .${SCOPE} .vm-task progress {
+        display: block; height: 6px; border: none; border-radius: 5px; width: 100%; overflow: hidden;
+        accent-color: ${C.info}; background: ${C.surfaceStrong};
+      }
+      .${SCOPE} .vm-task progress::-webkit-progress-bar { background: transparent; }
+      .${SCOPE} .vm-task progress::-webkit-progress-value { background: ${C.info}; border-radius: 5px; }
+      .${SCOPE} .vm-task-filters { gap: 4px; flex-wrap: wrap; }
+      .${SCOPE} .vm-task-filters button { padding: 4px 9px; min-height: 29px; border-color: transparent; font-size: 12px; }
+      .${SCOPE} .vm-task-filters button[aria-pressed=true] { font-weight: 600; }
+      .${SCOPE} .vm-task .vm-detail { padding: 10px 12px; border-radius: ${C.radiusMd}; background: ${C.surface}; }
+      .${SCOPE} .vm-task code { font: 11.5px/1.6 ${MONO}; overflow-wrap: anywhere; user-select: text; }
+      @container vm-list (max-width: 420px) {
+        .${SCOPE} .vm-task-button { width: 34px; padding: 0; }
+        .${SCOPE} .vm-task-badge { position: absolute; right: -6px; top: -6px; background: ${C.inputBg}; border: 1px solid ${C.border}; }
+        .${SCOPE} .vm-task-result { padding-left: 5px; }
+        .${SCOPE} .vm-task-filters button { padding: 3px 6px; }
+        .${SCOPE} .vm-task .vm-detail { grid-template-columns: 1fr; gap: 1px; }
+        .${SCOPE} .vm-task .vm-detail > :nth-child(2n+3) { margin-top: 5px; }
+      }
       .${SCOPE} .vm-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
       .${SCOPE} .vm-subhead { padding: 2px 0 14px; border-bottom: 1px solid ${C.borderSubtle}; gap: 12px; }
       .${SCOPE} .vm-subhead .vm-icon { border: 1px solid ${C.borderSubtle}; }
@@ -1305,19 +1584,19 @@ window.__ModuleLoader__.load({
           signal,
         })
       } catch {
-        return { ok: false, error: t('transportError') }
+        return { ok: false, error: t('transportError'), transport: true }
       }
       // 404 与 401/403 的含义完全不同：前者是宿主根本没注册路由，后者只是这次请求没被信任。
       if (response.status === 404) return { ok: false, error: t('routeMissing') }
       if (response.status === 401 || response.status === 403) return { ok: false, error: t('notAuthorized') }
-      if (!response.ok && response.status !== 500) return { ok: false, error: `${t('transportError')} (HTTP ${response.status})` }
+      if (!response.ok && response.status !== 500) return { ok: false, error: `${t('transportError')} (HTTP ${response.status})`, transport: true }
       try {
         const envelope = await response.json()
         if (envelope && envelope.ok === true) return { ok: true, value: envelope.value }
         const message = envelope && envelope.error && envelope.error.message ? envelope.error.message : t('transportError')
-        return { ok: false, error: message }
+        return { ok: false, error: message, transport: !envelope?.error || response.status === 500 }
       } catch {
-        return { ok: false, error: t('transportError') }
+        return { ok: false, error: t('transportError'), transport: true }
       }
     }
 
@@ -1493,6 +1772,20 @@ window.__ModuleLoader__.load({
       const key = `state${String(state ?? 'unknown').replace(/^./, (c) => c.toUpperCase())}`
       const label = t(key)
       return label === key ? t('stateUnknown') : label
+    }
+
+    /** 状态点颜色：未验证的状态用警示色，不冒充确定的运行/关机。 */
+    function vmStateColor(vm) {
+      return vm?.stateVerified === false ? C.warn : (STATE_COLOR[vm?.state] ?? STATE_COLOR.unknown)
+    }
+
+    /** 虚拟机状态文案：vmrun 查询失败时保留并显示验证结果，推断值只作为「可能」展示。 */
+    function vmStateLabel(vm, t) {
+      if (vm?.stateVerified === false) {
+        const observed = vm.observed && vm.observed !== 'unknown' ? t('stateObserved', { state: stateLabel(vm.observed, t) }) : ''
+        return [t('stateUnverified'), observed].filter(Boolean).join(' · ')
+      }
+      return stateLabel(vm?.state, t)
     }
 
     // 与设置页共用 SECTION_ID，由宿主在导航按钮内按当前字号和前景色绘制。
@@ -2060,7 +2353,7 @@ window.__ModuleLoader__.load({
       const changed = Object.keys(patch)
       const editsVmx = changed.some(key => !['notes', 'tags', 'credentialRef', 'guestProfile'].includes(key))
       const invalid = bound && (!form.guestAccount.trim() || !form.guestRef.trim()) ? t('guestInvalid')
-        : !stopped && editsVmx ? t('configNeedsOff', { state: stateLabel(entry.state, t) })
+        : !stopped && editsVmx ? (entry.stateVerified === false ? t('stateUnverifiedPower') : t('configNeedsOff', { state: stateLabel(entry.state, t) }))
         : 'displayName' in patch && !form.displayName.trim() ? t('nameHint')
           : 'cpus' in patch && !validCpu(patch.cpus) ? t('cpuHint', { max: MAX_VCPUS })
             : 'memoryMB' in patch && !validMemory(patch.memoryMB) ? t('memoryHint', { max: MAX_MEMORY_MB })
@@ -2634,8 +2927,9 @@ window.__ModuleLoader__.load({
         h('div', { key: kind },
           h(ScheduleStatus, { kind, job, choose }),
           lines(job.items, item => h('div', { style: S.row },
-            h('span', null, new Date(item.at).toLocaleString(), ' · ', item.id, item.invalidated && ' · ' + t('invalidated')),
-            kind === 'backup' && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('backup', { backupId: item.id }) }, t('previewBackup')))))))
+            h('span', null, new Date(item.at).toLocaleString(), ' · ', item.id,
+              item.missing ? ' · ' + t('backupFileMissing') : item.invalidated && ' · ' + t('invalidated')),
+            kind === 'backup' && !item.missing && h('button', { type: 'button', style: S.miniButton, onClick: () => choose('backup', { backupId: item.id }) }, t('previewBackup')))))))
       if (value.bindings) return lines(value.bindings, row => h('div', { style: S.row },
         h('span', null, row.mac + ' → ' + row.ip),
         h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deleteDhcpBinding', { network: value.network, mac: row.mac }) }, t('remove'))))
@@ -2714,7 +3008,7 @@ window.__ModuleLoader__.load({
       ],
       host: [
         ['hostProvision', 'drive', ['createVm', 'importOvf']],
-        ['hostRecords', 'clock', ['trash', 'restore', 'audit']],
+        ['hostRecords', 'clock', ['tasks', 'trash', 'restore', 'audit']],
         ['hostOther', 'tools', ['downloadPhotonVM', 'networkEditor']],
         ['hostNetwork', 'network'],
       ],
@@ -2723,9 +3017,11 @@ window.__ModuleLoader__.load({
       'migrateBackups', 'restoreBackup', 'diskMaintenance', 'createDisk', 'deleteDisk'])
     function powerRequirement(spec, vm) {
       if (!vm?.state) return null
-      if (offlineTasks.has(spec.key) && vm.state !== 'stopped') return 'needsStopped'
       const live = spec.group === 'guest' || (spec.group === 'sharing' && spec.key !== 'shares')
         || ['connectNamedDevice', 'disconnectNamedDevice', 'captureScreen', 'installTools'].includes(spec.key)
+      // 状态未验证时不能断言「需要关机/需要运行」，直接说明无法确认电源要求。
+      if (vm.stateVerified === false) return offlineTasks.has(spec.key) || live ? 'stateUnverifiedPower' : null
+      if (offlineTasks.has(spec.key) && vm.state !== 'stopped') return 'needsStopped'
       return live && vm.state !== 'running' ? 'needsRunning' : null
     }
 
@@ -2832,7 +3128,7 @@ window.__ModuleLoader__.load({
     }
 
     const createDefaults = { cpus: '2', memoryMB: '4096', capacityGB: '64', nicMode: 'nat', nicModel: 'e1000e' }
-    function OperationPanel({ state, vm, load, guard, initialAction = '' }) {
+    function OperationPanel({ state, vm, load, guard, onTasks, initialAction = '' }) {
       const [query, setQuery] = useState('')
       const [edited, setEdited] = useState(false)
       const t = useT()
@@ -2858,11 +3154,14 @@ window.__ModuleLoader__.load({
         timer = window.setTimeout(refresh, 7000)
         return () => { handle.abort(); window.clearTimeout(timer) }
       }, [key, vm?.id, t])
-      const all = (state.actions ?? []).filter(a => vm ? a.group !== 'host' : a.group === 'host')
+      const all = (state.actions ?? []).filter(a => vm ? a.group !== 'host'
+        : a.group === 'host' && !['environments', 'saveEnvironment', 'removeEnvironment',
+          'startEnvironment', 'stopEnvironment', 'snapshotEnvironment'].includes(a.key))
       const spec = all.find(a => a.key === key)
       const dirty = !!spec?.confirm && edited && (!result?.ok || result.value?.ok === false)
       useLeaveGuard(guard, busy, dirty)
       const choose = (next, fields = {}) => {
+        if (next === 'tasks' && onTasks) return onTasks()
         setKey(next)
         setValues(next === 'createVm' ? createDefaults : next === 'exportOvf' ? { name: vm.name } : fields)
         setResult(null)
@@ -2873,6 +3172,7 @@ window.__ModuleLoader__.load({
       const viaRest = values.natBackend === 'vmrest'
       const managing = spec.key === 'manageSchedule'
       const waiting = spec.key === 'wait-ready'
+      const background = !!(spec.background && onTasks)
       const visibleInputs = operationFields(spec, values, vm, state.permissions, t)
       const directory = ['uploadDirectory', 'downloadDirectory'].includes(key)
       const denied = directory && !state.permissions.guestExec ? 'guestExec' : viaRest && !state.permissions.networkAdmin ? 'networkAdmin'
@@ -2936,7 +3236,7 @@ window.__ModuleLoader__.load({
       }
       const submit = async event => {
         event.preventDefault()
-        if (busy || blocked || incomplete) return
+        if (busy || blocked || incomplete || result?.receiptLost) return
         const body = { id: vm?.id, confirm: spec.confirm }
         for (const field of visibleInputs) {
           const v = val(field)
@@ -2961,11 +3261,24 @@ window.__ModuleLoader__.load({
         if (spec.confirm && !window.confirm([spec.title, vm?.name, vm?.vmx, ...details, managing && t('scheduleHelp'),
           spec.key === 'deleteDisk' && t('diskDeleteRisk'), spec.key === 'migrateBackups' && t('migrateHint'),
           key === 'createVm' && values.guestOS === 'windows11-64' && t('windows11Hint'), resources,
-          t('confirmAction')].filter(Boolean).join('\n'))) return
+          background && t('taskBackground'), t('confirmAction')].filter(Boolean).join('\n'))) return
+        if (background) {
+          body.background = true
+          body.requestId = globalThis.crypto?.randomUUID?.()
+        }
         setBusy(true)
         setResult(null)
         const response = await call(spec.key, body, t, handle.signal)
-        if (handle.signal.aborted) setResult({ error: waiting ? t('waitCancelled') : t('uncertain') })
+        if (background && response.ok && response.value?.accepted && response.value.task?.id) {
+          setBusy(false)
+          setEdited(false)
+          onTasks(response.value.task.id)
+          void load()
+          return
+        }
+        if (background && (response.transport || response.ok)) {
+          setResult({ error: t('taskReceiptLost'), receiptLost: true, requestId: body.requestId })
+        } else if (handle.signal.aborted) setResult({ error: waiting ? t('waitCancelled') : t('uncertain') })
         else {
           if (managing && response.ok && response.value?.ok !== false) choose('schedules')
           setResult(response)
@@ -3018,9 +3331,11 @@ window.__ModuleLoader__.load({
           ...help.map(text => h('div', { key: text, style: S.meta }, text))),
         blocked && h('div', { className: 'vm-bar vm-tip', role: 'status' }, glyph(denied ? 'locked' : 'info'), blocked),
         h('div', { className: 'vm-bar vm-submit' },
-          busy && h('button', { type: 'button', className: 'vm-btn', onClick: () => controller.current.abort() }, t(waiting ? 'stopWaiting' : 'cancel')),
+          background && h('span', { className: 'vm-grow', style: S.meta }, t('taskBackground')),
+          busy && !background && h('button', { type: 'button', className: 'vm-btn', onClick: () => controller.current.abort() }, t(waiting ? 'stopWaiting' : 'cancel')),
           h('button', { type: 'submit', className: 'vm-btn', 'data-variant': 'primary', style: { ...S.primary, whiteSpace: 'normal', flexShrink: 1 },
-            disabled: busy || !!blocked || incomplete }, busy ? t('busy') : key === 'vmLogs' ? t('logRead') : spec.title)),
+            disabled: busy || !!blocked || incomplete || !!result?.receiptLost }, busy ? t('busy') : background ? t('taskSubmit') : key === 'vmLogs' ? t('logRead') : spec.title)),
+        result?.receiptLost && h('button', { type: 'button', className: 'vm-btn', onClick: () => onTasks(result.requestId) }, glyph('clock'), t('taskCenter')),
         result && h('div', { role: 'status' }, result.ok ? h(OperationResult, { action: spec.key, value: result.value, choose })
           : h('div', { style: S.error }, result.error)))
     }
@@ -3084,6 +3399,10 @@ window.__ModuleLoader__.load({
     function VmDetails({ vm, guest }) {
       const t = useT()
       const rows = [
+        [t('stateVerifyLabel'), vm.stateVerified === false
+          ? [t('stateUnverified'), vm.observed && t('stateObserved', { state: stateLabel(vm.observed, t) }),
+            vm.stateError && (vm.stateError.message || String(vm.stateError))].filter(Boolean).join(' · ')
+          : t('stateVerifiedOk')],
         [t('osLabel'), [vm.system.title, vm.registered ? t('registeredBadge') : t('externalBadge'),
           vm.encrypted && t('encryptedBadge'), ...(vm.tags ?? [])].filter(Boolean).join(' · ')],
         [t('hardwareLabel'), [hardwareSummary(vm, t), vm.hwVersion && t('hwLabel') + ' ' + vm.hwVersion, vm.resources?.threads > 0 && t('threadsLabel') + ' ' + vm.resources.threads].filter(Boolean).join(' · ')],
@@ -3115,7 +3434,331 @@ window.__ModuleLoader__.load({
       ? { fontSize: '12px', fontWeight: 600, overflowWrap: 'anywhere', color: kind === 'warning' ? C.warn : C.info }
       : kind === 'error' ? S.error : S.okText
 
-    function Fleet({ state, renderVm, load, hidden }) {
+    const taskStates = {
+      running: ['taskRunning', 'clock', C.info], unknown: ['taskUnknown', 'info', C.warn],
+      failed: ['taskFailed', 'close', C.bad], succeeded: ['taskSucceeded', 'select', C.ok],
+    }
+    const memberStates = { ...taskStates, pending: ['taskPending', 'clock', C.textDim], skipped: ['taskSkipped', 'minus', C.textDim] }
+    const taskPhases = {
+      checking: 'taskPhaseCheck', disk: 'taskPhaseDisk', clone: 'taskPhaseClone', import: 'taskPhaseImport',
+      export: 'taskPhaseExport', verify: 'taskPhaseVerify', register: 'taskPhaseRegister', attach: 'taskPhaseAttach',
+      maintenance: 'taskPhaseMaintain', upgrade: 'taskPhaseUpgrade', install: 'taskPhaseInstall', download: 'taskPhaseDownload',
+      transfer: 'taskPhaseTransfer', cleanup: 'taskPhaseCleanup', members: 'taskPhaseMembers',
+    }
+    const taskReasons = {
+      interrupted: 'taskInterrupted', aborted: 'taskAborted', timeout: 'taskTimeout', unconfirmed: 'taskUnconfirmed',
+      partial: 'dirPartial', busy: 'taskBusy', 'vm-state': 'taskState', destination: 'taskDestination',
+      name: 'taskName', invalid: 'taskInvalid', permission: 'taskPermission', space: 'taskSpace', unavailable: 'taskUnavailable',
+      credentials: 'taskCredentials', tools: 'taskTools', snapshot: 'taskSnapshots', protected: 'taskProtected',
+      verify: 'taskVerify', tool: 'taskToolFailed', failed: 'taskError', storage: 'taskWarning',
+    }
+    const taskChannels = { settings: 'taskUi', tool: 'taskTool', command: 'taskCommand', api: 'taskApi' }
+    const fileLabel = file => file?.split(/[\\/]/).pop()?.replace(/\.vmx$/i, '')
+    const duration = milliseconds => {
+      const seconds = Math.max(0, Math.floor(milliseconds / 1000))
+      const digits = value => String(value).padStart(2, '0')
+      return (seconds >= 3600 ? digits(Math.floor(seconds / 3600)) + ':' : '') + digits(Math.floor(seconds / 60) % 60) + ':' + digits(seconds % 60)
+    }
+
+    function TaskRow({ row, title, subject, open, toggle, now, byVm, retry, retrying, retryNotice }) {
+      const t = useT()
+      const [label, icon, color] = taskStates[row.status]
+      const running = row.status === 'running'
+      // 终态写盘失败：操作结果保留，但记录未落盘，单独提示并可手动有限重试。
+      const unsaved = !running && row.persisted === false
+      const stage = t(taskPhases[row.phase])
+      const result = row.result ?? {}
+      const counts = row.progress
+      const percent = Number.isFinite(row.percent) ? row.percent
+        : counts?.total ? Math.floor(counts.completed / counts.total * 100) : undefined
+      const progress = [
+        counts?.total != null && counts.completed + ' / ' + counts.total,
+        (result.bytes ?? counts?.bytes) > 0 && formatBytes(result.bytes ?? counts.bytes),
+        running && percent !== undefined && percent + '%',
+      ].filter(Boolean).join(' · ')
+      const at = date => new Date(date).toLocaleString()
+      const elapsed = duration((running ? now : row.finishedAt ?? row.updatedAt) - row.startedAt)
+      const summary = [
+        result.registered === true && t('createdVm'), result.registered === false && t('taskNoRegister'),
+        result.packageFormat?.toUpperCase(), result.cloneType && t(optionKeys[result.cloneType]),
+        result.operation && t(optionKeys[result.operation]), result.capacityGB && result.capacityGB + ' GB',
+        result.files !== undefined && t('dirCount', { files: result.files, dirs: result.directories }),
+      ].filter(Boolean).join(' · ')
+      const reason = row.reason && t(taskReasons[row.reason] || 'taskError')
+      const metadata = [
+        ['taskVm', row.vmx], ['taskTarget', row.targetVmx], ['taskFolder', !row.targetVmx && !result.file && row.destination],
+        ['taskFile', result.file], ['taskBackup', result.backupPath],
+        ['taskStage', stage], ['taskSource', t(taskChannels[row.channel])], ['taskStarted', at(row.startedAt)],
+        row.finishedAt ? ['taskFinished', at(row.finishedAt)] : ['taskObserved', at(row.updatedAt)],
+        ['taskId', row.id],
+      ]
+      return h('article', { className: 'vm-task', 'data-task': row.id, 'data-state': row.status },
+        h('button', { type: 'button', className: 'vm-task-row', onClick: toggle, 'aria-expanded': open },
+          h('span', { className: 'vm-bar' },
+            h('span', { className: 'vm-bar', style: { color } }, glyph(icon)),
+            h('strong', { className: 'vm-task-text vm-grow', title: title + ' · ' + subject }, title, ' · ', subject),
+            h('span', { style: { color, flex: 'none', fontWeight: 600, fontSize: 12 } }, t(label)),
+            glyph(open ? 'up' : 'down', 14)),
+          h('span', { className: 'vm-bar vm-task-meta' },
+            h('span', null, running ? stage : at(row.startedAt)),
+            h('span', { style: { fontVariantNumeric: 'tabular-nums' } }, '· ', elapsed),
+            progress && h('span', null, '· ', progress)),
+          !running && h('span', { className: 'vm-bar vm-task-meta', style: { color: reason ? color : C.textDim } },
+            reason || summary || fileLabel(result.file) || '')),
+        (unsaved || retryNotice) && h('div', { className: 'vm-task-meta vm-bar', style: { padding: '0 12px 8px', flexWrap: 'wrap' } },
+          unsaved && h('span', { role: 'status', style: { color: C.warn, fontWeight: 600 } },
+            t('taskNotSaved'), ' · ', t('taskPersistFailed')),
+          unsaved && retry && h('button', { type: 'button', className: 'vm-btn', disabled: retrying || row.canRetryPersist !== true,
+            onClick: event => { event.stopPropagation(); retry(row) } }, retrying ? t('taskRetrying') : t('taskRetrySave')),
+          retryNotice && h('span', { role: 'status', style: retryNotice.ok ? S.okText : S.error }, retryNotice.text)),
+        (running || open || row.status === 'unknown') && h('div', { className: 'vm-task-result vm-section' },
+          running && h('progress', { max: 100, value: percent, 'aria-label': title + ' · ' + stage }),
+          row.status === 'unknown' && h('div', { style: S.meta }, t('taskReview')),
+          open && row.members && h('ol', { className: 'vm-task-members', 'aria-label': t('taskMemberResults') },
+            ...row.members.map(({ vmx, status }, index) => {
+              const [label, , color] = memberStates[status]
+              return h('li', { key: vmx, 'data-member-state': status },
+                h('div', { className: 'vm-bar' },
+                  h('strong', { className: 'vm-grow vm-task-text' }, (index + 1) + '. ', byVm.get(vmx) || fileLabel(vmx)),
+                  h('span', { style: { color } }, t(label))),
+                h('code', null, vmx))
+            })),
+          open && h('div', { className: 'vm-detail' },
+            ...metadata.filter(([, value]) => value).flatMap(([key, value]) => [
+              h('span', { key, style: S.label }, t(key)),
+              h(['taskVm', 'taskTarget', 'taskFile', 'taskFolder', 'taskId', 'taskBackup'].includes(key) ? 'code' : 'span',
+                { key: key + '-value', style: { userSelect: 'text' } }, value),
+            ])),
+          open && result.installationRequired && h('div', { style: S.meta }, t('taskInstallRequired')),
+          open && result.windows11 && h('div', { style: { color: C.warn } }, t('windows11Check')),
+          open && result.status === 'installer-requested' && h('div', { style: S.meta }, t('taskInstaller')),
+          open && result.cleaned === false && h('div', { style: S.error }, t('dirCleanup'))))
+    }
+
+    function TaskCenter({ state, focusId, load, filterVm }) {
+      const t = useT()
+      const [view, setView] = useState(null)
+      const [error, setError] = useState('')
+      const [query, setQuery] = useState(filterVm || '')
+      const [filter, setFilter] = useState('')
+      const [expanded, setExpanded] = useState(focusId || '')
+      const [revision, setRevision] = useState(0)
+      const [count, setCount] = useState(25)
+      const [retrying, setRetrying] = useState('')
+      const [retryNotice, setRetryNotice] = useState(null)
+      const active = useRef(new Set(focusId ? [focusId] : []))
+      const retryPersist = async row => {
+        if (retrying) return
+        setRetrying(row.id)
+        setRetryNotice(null)
+        const response = await call('tasks', { taskId: row.id, retry: true }, t)
+        setRetrying('')
+        const persisted = response.ok && response.value?.retried?.persisted === true
+        if (response.ok && Array.isArray(response.value?.tasks)) {
+          // 重试响应携带全量列表与新的 unpersisted/warning，直接刷新视图避免等待下一轮轮询。
+          setView({ ...response.value, at: Date.now() })
+          setError('')
+        }
+        setRetryNotice({ id: row.id, ok: persisted, text: persisted ? t('taskRetryOk') : (response.error || t('taskRetryFail')) })
+      }
+      useEffect(() => {
+        const controller = new AbortController()
+        let timer, busy
+        const poll = async () => {
+          if (busy || controller.signal.aborted) return
+          window.clearTimeout(timer)
+          if (document.visibilityState === 'hidden') return
+          busy = true
+          const response = await call('tasks', {}, t, controller.signal)
+          if (controller.signal.aborted) return
+          busy = false
+          if (response.ok && Array.isArray(response.value?.tasks)) {
+            const { tasks } = response.value
+            const completed = tasks.some(task => active.current.has(task.id) && task.status !== 'running')
+            active.current = new Set(tasks.filter(task => task.status === 'running').map(task => task.id))
+            setView({ ...response.value, at: Date.now() })
+            setError('')
+            if (completed) void load({ refresh: true })
+          } else setError(response.error || t('transportError'))
+          timer = window.setTimeout(poll, response.ok && active.current.size ? 1200 : 7000)
+        }
+        void poll()
+        document.addEventListener?.('visibilitychange', poll)
+        return () => {
+          controller.abort()
+          window.clearTimeout(timer)
+          document.removeEventListener?.('visibilitychange', poll)
+        }
+      }, [t, revision, load])
+      const byVm = new Map(state.vms.map(vm => [vm.vmx, vm.name]))
+      const titles = new Map((state.actions ?? []).map(spec => [spec.key, spec.title]))
+      const rows = (view?.tasks ?? []).map(row => {
+        const title = titles.get(row.action) ?? row.action
+        const file = row.targetVmx || row.vmx || row.destination
+        const subject = row.environmentName || byVm.get(file) || fileLabel(file) || '—'
+        return { row, title, subject }
+      })
+      const search = query.trim().toLowerCase()
+      const matches = search ? rows.filter(({ row, title, subject }) =>
+        [row.id, title, subject, row.action, row.vmx, byVm.get(row.vmx), row.targetVmx, row.destination, row.result?.file]
+          .filter(Boolean).join(' ').toLowerCase().includes(search)
+        || row.members?.some(({ vmx }) => [vmx, byVm.get(vmx)].join(' ').toLowerCase().includes(search))) : rows
+      const visible = matches.filter(({ row }) => !filter || row.status === filter)
+      return h('div', { className: 'vm-section' },
+        h('div', { className: 'vm-bar' },
+          h('label', { className: 'vm-bar vm-grow vm-search' }, glyph('search'),
+            h('input', { type: 'search', value: query, 'aria-label': t('taskSearch'), placeholder: t('taskSearch'),
+              onChange: event => { setQuery(event.target.value); setCount(25) } })),
+          h('button', { type: 'button', className: 'vm-btn vm-icon', title: t('refresh'), 'aria-label': t('refresh'),
+            onClick: () => setRevision(n => n + 1) }, glyph('refresh'))),
+        h('div', { className: 'vm-bar vm-task-filters', role: 'group', 'aria-label': t('filters') },
+          ...['', ...Object.keys(taskStates)].map(key => h('button', {
+            type: 'button', className: 'vm-btn', key, 'aria-pressed': key === filter, 'data-task-filter': key,
+            onClick: () => { setFilter(key); setCount(25) },
+          }, t(key ? taskStates[key][0] : 'taskAll'), ' ', key ? matches.filter(({ row }) => row.status === key).length : matches.length))),
+        error && h('div', { role: 'alert', style: S.error }, view && t('taskStale') + ' ', error),
+        view?.warning && h('div', { role: 'alert', style: { color: C.warn } }, t('taskWarning')),
+        !view && !error && h('div', { role: 'status', style: S.meta }, t('loading')),
+        view && !rows.length && !error && h('div', { className: 'vm-tip' },
+          h('strong', null, t('taskEmpty')), h('div', { style: S.meta }, t('taskHelp'))),
+        rows.length > 0 && !visible.length && h('div', { role: 'status', style: S.meta }, t('noItems')),
+        h('div', { className: 'vm-task-list' }, ...visible.slice(0, count).map(item =>
+          h(TaskRow, { key: item.row.id, ...item, now: view.at, byVm, open: expanded === item.row.id,
+            toggle: () => setExpanded(expanded === item.row.id ? '' : item.row.id),
+            retry: retryPersist, retrying: retrying === item.row.id,
+            retryNotice: retryNotice?.id === item.row.id ? retryNotice : null }))),
+        visible.length > count && h('button', { className: 'vm-btn', type: 'button',
+          onClick: () => setCount(n => n + 25) }, t('taskMore')),
+        view && h('span', { style: S.meta }, t('lastUpdated'), ' ', formatClock(view.at)))
+    }
+
+    function Environments({ state, load, guard, members, selectedId, useGroup, onSaved }) {
+      const t = useT()
+      const [draft, setDraft] = useState(members ? { name: '', members } : null)
+      const [edited, setEdited] = useState(false)
+      const [query, setQuery] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      useLeaveGuard(guard, busy, edited)
+      const groups = state.environments ?? []
+      const machines = new Map(state.vms.map(vm => [vm.vmx, vm]))
+      const writable = state.permissions.config && !state.environmentError
+      const stale = draft?.id && !groups.some(row => row.id === draft.id && row.revision === draft.revision)
+      const edit = row => {
+        setDraft(row)
+        setEdited(false)
+        setQuery('')
+        setError('')
+      }
+      const change = patch => {
+        setDraft({ ...draft, ...patch })
+        setEdited(true)
+        setError('')
+      }
+      const commit = async (row, remove = false) => {
+        if (busy || !writable || stale) return
+        if (remove && !window.confirm(t('envConfirm', { name: row.name }))) return
+        setBusy(true)
+        setError('')
+        const response = await call(remove ? 'removeEnvironment' : 'saveEnvironment', {
+          environmentId: row.id, environmentRevision: row.revision, confirm: true,
+          ...(!remove ? { name: row.name.trim(), members: row.members } : {}),
+        }, t)
+        setBusy(false)
+        const verified = remove ? response.value?.removed === row.id
+          : response.value?.environment?.id && Array.isArray(response.value.environment.members)
+        if (!response.ok || !verified) {
+          setError(response.transport || response.ok ? t('envLost') : response.error)
+          void load()
+          return
+        }
+        onSaved(response.value)
+        if (remove) {
+          if (row.id === selectedId) useGroup('')
+        } else {
+          setEdited(false)
+          useGroup(response.value.environment.id)
+        }
+      }
+      const errorText = state.environmentError || (stale && t('envUnavailable')) || error
+      const message = errorText && h('div', { role: 'alert', style: S.error }, errorText)
+      const startNew = () => edit({ name: '', members: [] })
+      if (!draft) return h('div', { className: 'vm-stack' },
+        h('div', { className: 'vm-bar', style: { flexWrap: 'wrap' } },
+          h('div', { className: 'vm-grow', style: { ...S.meta, flexBasis: 190 } }, t('envHint')),
+          writable && h('button', { type: 'button', className: 'vm-btn', style: S.primary, disabled: busy,
+            onClick: startNew }, glyph('plus'), t('envNew'))),
+        message,
+        ...groups.map(row => {
+          const missing = row.members.filter(file => !machines.has(file)).length
+          return h('section', { className: 'vm-section', key: row.id },
+            h('div', { className: 'vm-bar' }, glyph('network'), h('h4', { className: 'vm-grow' }, row.name),
+              h('span', { style: S.meta }, t('envCount', { count: row.members.length }))),
+            h('div', { style: S.chips }, ...row.members.map((file, i) => h('span', {
+              key: file, style: S.chip, title: file,
+            }, h('span', { style: S.chipLabel }, i + 1), machines.get(file)?.name ?? fileLabel(file)))),
+            missing > 0 && h('span', { style: { color: C.warn } }, t('envMissing', { count: missing })),
+            h('div', { style: S.row },
+              h('button', { type: 'button', className: 'vm-btn', disabled: busy, onClick: () => useGroup(row.id) }, t('envView')),
+              writable && h('button', { type: 'button', className: 'vm-btn', disabled: busy, onClick: () => edit(row) }, t('envRename')),
+              writable && h('button', { type: 'button', className: 'vm-btn vm-subtle', disabled: busy, onClick: () => commit(row, true) }, t('envDelete'))))
+        }))
+
+      const move = (index, delta) => {
+        const order = [...draft.members]
+        const [file] = order.splice(index, 1)
+        order.splice(index + delta, 0, file)
+        change({ members: order })
+      }
+      const selected = new Set(draft.members)
+      const search = query.trim().toLowerCase()
+      const candidates = state.vms.filter(vm => !selected.has(vm.vmx) && !vm.missing &&
+        [vm.name, vm.vmx, ...vm.tags].join(' ').toLowerCase().includes(search))
+      const line = (file, index) => {
+        const vm = machines.get(file)
+        const name = vm?.name ?? fileLabel(file)
+        const button = (label, icon, click, disabled) => h('button', {
+          type: 'button', className: 'vm-btn vm-icon', title: t(label, { name }), 'aria-label': t(label, { name }),
+          disabled: busy || disabled, onClick: click,
+        }, glyph(icon))
+        return h('div', { key: file, className: 'vm-bar vm-env-member' },
+          index !== undefined && h('span', { style: S.meta }, index + 1),
+          vm ? h(GuestIcon, { vm }) : glyph('info'),
+          h('div', { className: 'vm-grow' }, h('strong', null, name),
+            (!vm || vm.missing) && h('span', { style: S.error }, ' · ', t('missingBadge')),
+            vm?.readOnly && h('span', { style: S.meta }, ' · ', t('readonlyVm')),
+            h('div', { className: 'vm-task-text', style: S.meta, title: file }, file)),
+          index === undefined
+            ? button('envAdd', 'plus', () => change({ members: [...draft.members, file] }), selected.size >= 1000)
+            : h('div', { className: 'vm-bar', style: { gap: 1 } },
+              button('envUp', 'up', () => move(index, -1), index === 0),
+              button('envDown', 'down', () => move(index, 1), index === draft.members.length - 1),
+              button('envRemove', 'close', () => change({ members: draft.members.filter(value => value !== file) }))))
+      }
+      return h('form', { className: 'vm-stack vm-editor', onSubmit: event => { event.preventDefault(); void commit(draft) } },
+        h('section', { className: 'vm-section' },
+          h('h4', null, t(draft.id ? 'envRename' : 'envNew')),
+          h(Field, { label: t('envName') }, h('input', { required: true, value: draft.name, maxLength: 64, disabled: busy,
+            onChange: e => change({ name: e.target.value }) }))),
+        h('section', { className: 'vm-section' },
+          h('h4', null, t('envMembers', { count: draft.members.length })),
+          h('div', { style: S.meta }, t(selected.size ? 'envOrder' : 'envNoMember')),
+          selected.size > 0 && h('div', { className: 'vm-env-list' }, ...draft.members.map(line))),
+        h('section', { className: 'vm-section' },
+          h('h4', null, t('envAvailable')),
+          h('input', { type: 'search', value: query, placeholder: t('quickSearch'), 'aria-label': t('searchVm'),
+            onChange: e => setQuery(e.target.value) }),
+          h('div', { className: 'vm-env-list' }, ...candidates.map(vm => line(vm.vmx)),
+            !candidates.length && h('span', { style: S.meta }, t('noItems')))),
+        message,
+        h('div', { className: 'vm-bar vm-submit' },
+          h('button', { type: 'button', className: 'vm-btn', disabled: busy,
+            onClick: () => { if (!edited || window.confirm(t('discard'))) edit(null) } }, t('cancel')),
+          h('button', { type: 'submit', className: 'vm-btn', style: S.primary,
+            disabled: busy || !writable || !!stale || !draft.name.trim() || !selected.size }, t('envSave'))))
+    }
+
+    function Fleet({ state, renderVm, load, hidden, environmentId, selectEnvironment, manageEnvironments, onTasks }) {
       const t = useT()
       const [filters, setFilters] = useState({ query: '', state: '', tag: '', os: '', order: '' })
       const [selected, setSelected] = useState([])
@@ -3124,33 +3767,77 @@ window.__ModuleLoader__.load({
       const filterCount = ['state', 'tag', 'os', 'order'].filter(k => filters[k]).length
       const [busy, setBusy] = useState(false)
       const [report, setReport] = useState([])
+      const [batchError, setBatchError] = useState(null)
+      const groups = state.environments ?? []
+      const environment = groups.find(row => row.id === environmentId)
+      useEffect(() => {
+        setSelected([])
+        setMulti(false)
+        setReport([])
+        setBatchError(null)
+        setFilters({ query: '', state: '', tag: '', os: '', order: '' })
+      }, [environmentId, environment?.revision])
       if (hidden) return null
       const update = key => e => {
         setFilters({ ...filters, [key]: e.target.value })
         setSelected([])
       }
-      const visible = state.vms.filter(vm =>
+      const ungrouped = environmentId === 'ungrouped'
+      const grouped = new Set(groups.flatMap(row => row.members))
+      const byFile = new Map(state.vms.map(vm => [vm.vmx, vm]))
+      const members = !environmentId ? state.vms : ungrouped ? state.vms.filter(vm => !grouped.has(vm.vmx))
+        : (environment?.members ?? []).map(file => byFile.get(file)).filter(Boolean)
+      const visible = members.filter(vm =>
         (!filters.state || filters.state === vm.state) && (!filters.os || vm.system.title === filters.os)
         && (!filters.tag || vm.tags.includes(filters.tag))
         && [vm.name, vm.vmx, vm.notes, vm.system.title, ...vm.tags].join(' ').toLowerCase().includes(filters.query.trim().toLowerCase()))
       const groupOf = vm => filters.order === 'byTag' ? vm.tags[0] || '—' : filters.order === 'byOs' ? vm.system.title || '—' : ''
       if (filters.order) visible.sort((a, b) => groupOf(a).localeCompare(groupOf(b)) || a.name.localeCompare(b.name))
-      const chosen = visible.filter(vm => selected.includes(vm.id) && !vm.readOnly && !vm.missing)
       const eligible = visible.filter(vm => !vm.readOnly && !vm.missing)
+      const selectedIds = new Set(eligible.filter(vm => selected.includes(vm.id)).map(vm => vm.id))
+      const chosen = (environment ? members : eligible).filter(vm => selectedIds.has(vm.id))
+      const targetsFor = action => {
+        if (!environment) return chosen
+        if (action === 'stop') return chosen.filter(vm => ['running', 'paused'].includes(vm.state)).reverse()
+        if (action === 'start') return chosen.filter(vm => ['stopped', 'suspended'].includes(vm.state))
+        return chosen
+      }
       const run = async action => {
+        const targets = targetsFor(action)
+        if (busy || !targets.length) return
         const snapshot = action === 'snapshotCreate'
         const name = snapshot ? window.prompt(t('snapshotName'))?.trim() : ''
         if (snapshot && !name) return
         let resources
         if (action === 'start') {
           setBusy(true)
-          resources = resourceReport(await call('preflight', { task: 'start', ids: chosen.map(vm => vm.id) }, t), t)
+          resources = resourceReport(await call('preflight', { task: 'start', ids: targets.map(vm => vm.id) }, t), t)
           setBusy(false)
         }
-        if (!window.confirm([t(action), name, ...chosen.map(vm => vm.name + ' · ' + vm.vmx), resources, t('confirmAction')].filter(Boolean).join('\n'))) return
+        if (!window.confirm([t(action), environment?.name, name, ...targets.map(vm => vm.name + ' · ' + vm.vmx),
+          resources, environment && t('envBatchHint'), t('confirmAction')].filter(Boolean).join('\n'))) return
         setBusy(true)
         setReport([])
-        for (const vm of chosen) {
+        setBatchError(null)
+        if (environment) {
+          const job = snapshot ? 'snapshotEnvironment' : action === 'stop' ? 'stopEnvironment' : 'startEnvironment'
+          const requestId = globalThis.crypto?.randomUUID?.()
+          const response = await call(job, {
+            environmentId: environment.id, environmentRevision: environment.revision, members: targets.map(vm => vm.vmx),
+            ...(snapshot ? { name } : {}), confirm: true, background: true, requestId,
+          }, t)
+          setBusy(false)
+          if (response.ok && response.value?.accepted && response.value.task?.id) {
+            setSelected([])
+            onTasks(response.value.task.id)
+            void load()
+          } else if (response.transport || response.ok) {
+            setSelected([])
+            setBatchError({ message: t('taskReceiptLost'), receiptLost: true, requestId })
+          } else setBatchError({ message: response.error })
+          return
+        }
+        for (const vm of targets) {
           const res = await call(snapshot ? action : 'power', snapshot ? { id: vm.id, name } : { id: vm.id, action, mode: 'soft' }, t)
           setReport(rows => [...rows, { vm, kind: noticeKind(res), text: res.error ?? res.value?.message }])
         }
@@ -3175,10 +3862,26 @@ window.__ModuleLoader__.load({
       })
 
       return h('div', null,
+        (!!groups.length || !!environmentId) && h('div', { className: 'vm-bar', style: { marginBottom: 9 } },
+          glyph('network'),
+          h('select', { className: 'vm-grow', style: { ...S.input, height: 32 }, value: environmentId, disabled: busy,
+            'aria-label': t('envFilter'), onChange: event => selectEnvironment(event.target.value) },
+          h('option', { value: '' }, t('envAll') + ' · ' + state.vms.length),
+          ...groups.map(group => h('option', { key: group.id, value: group.id }, group.name + ' · ' + group.members.length)),
+          h('option', { value: 'ungrouped' }, t('envNone')),
+          environmentId && !ungrouped && !environment && h('option', { value: environmentId }, t('envUnavailable'))),
+          h('button', { type: 'button', className: 'vm-btn vm-env-manage', disabled: busy, onClick: () => manageEnvironments() }, t('environments'))),
+        environment && members.length < environment.members.length && h('div', { style: S.meta },
+          t('envMissing', { count: environment.members.length - members.length })),
+        state.environmentError && h('div', { style: S.error }, state.environmentError),
         h('div', { className: 'vm-bar vm-toolbar', style: { marginBottom: 8 } },
           h('label', { className: 'vm-bar vm-grow vm-search' }, glyph('search'),
             h('input', { value: filters.query, type: 'search', placeholder: t('quickSearch'), title: t('searchVm'),
               'aria-label': t('searchVm'), onChange: update('query') })),
+          !groups.length && !environmentId && state.environments && state.permissions.config && h('button', {
+            type: 'button', className: 'vm-btn vm-env-manage', title: t('environments'), 'aria-label': t('environments'),
+            disabled: busy || !!state.environmentError, onClick: () => manageEnvironments(),
+          }, glyph('network'), h('span', { className: 'vm-label' }, t('envShort'))),
           h('button', {
             type: 'button', className: 'vm-btn' + (filterCount ? ' vm-filtered' : ''),
             title: t('filters'), 'aria-label': t('filters'), 'aria-expanded': showFilters, onClick: () => setShowFilters(!showFilters),
@@ -3186,7 +3889,7 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button', className: 'vm-btn', disabled: busy, 'aria-pressed': multi,
             title: multi ? t('done') : t('multiSelect'), 'aria-label': multi ? t('done') : t('multiSelect'),
-            onClick: () => { setSelected([]); setMulti(!multi) },
+            onClick: () => { setSelected(!multi && environment ? eligible.map(vm => vm.id) : []); setMulti(!multi) },
           }, glyph(multi ? 'close' : 'select'), h('span', { className: 'vm-label' }, multi ? t('done') : t('multiSelect')))),
         showFilters && h('div', { className: 'vm-filters' },
           menu('state', t('allStates'), state.vms.map(v => v.state), v => stateLabel(v, t)),
@@ -3200,10 +3903,16 @@ window.__ModuleLoader__.load({
               onChange: e => setSelected(e.target.checked ? eligible.map(v => v.id) : []),
             }), t('selectAll')),
           h('span', { style: S.hint, 'aria-live': 'polite' }, t('batchCount', { count: chosen.length, total: visible.length })),
+          state.environments && state.permissions.config && h('button', { type: 'button', style: S.button,
+            disabled: busy || !chosen.length || !!state.environmentError, onClick: () => manageEnvironments(chosen.map(vm => vm.vmx)) }, t('envFromSelection')),
           ...['start', 'stop', 'snapshotCreate'].map(action => h('button', {
-            key: action, style: S.button, disabled: busy || !chosen.length || !state.permissions[action === 'snapshotCreate' ? 'snapshot' : 'power'],
+            key: action, style: S.button, disabled: busy || !targetsFor(action).length || !state.permissions[action === 'snapshotCreate' ? 'snapshot' : 'power'],
             onClick: () => run(action),
-          }, t(action))), busy && h('span', null, t('busy'))),
+          }, t(action))), busy && h('span', null, t('busy')),
+          environment && h('span', { style: S.meta }, t('envOrder'), ' ', t('envEligible'))),
+        batchError && h('div', { className: 'vm-bar', role: 'alert', style: S.error }, batchError.message,
+          batchError.receiptLost && h('button', { type: 'button', className: 'vm-btn',
+            onClick: () => onTasks(batchError.requestId) }, glyph('clock'), t('taskCenter'))),
         ...report.map(row => h('div', { key: row.vm.id, role: 'status', style: noticeStyle(row.kind) }, row.vm.name + ' · ' + row.text)),
         h('div', null, ...rows, !visible.length && h('div', { style: S.hint }, t('noItems'))))
     }
@@ -3227,6 +3936,7 @@ window.__ModuleLoader__.load({
         at: 0,
       })
       const [panel, setPanel] = useState(null)
+      const [environmentId, selectEnvironment] = useState('')
       const [busy, setBusy] = useState('')
       const [notice, setNotice] = useState(null)
       const [modes, setModes] = useState({})
@@ -3236,12 +3946,28 @@ window.__ModuleLoader__.load({
       const [guests, setGuests] = useState({})
       const overview = useSshOverview(state.vms, tRef)
       const loadId = useRef(0)
+      const loading = useRef(false)
+      const savedEnvironment = ({ environment, removed }) => {
+        // An in-flight inventory response may still contain the previous
+        // group revision. Publish the server receipt immediately.
+        loadId.current++
+        loading.current = false
+        setState(previous => {
+          const groups = previous.environments ?? []
+          const environments = removed ? groups.filter(row => row.id !== removed)
+            : groups.some(row => row.id === environment.id)
+              ? groups.map(row => row.id === environment.id ? environment : row) : [...groups, environment]
+          return { ...previous, environments }
+        })
+      }
       const guard = useRef(null)
       const container = useRef(null)
       const origin = useRef(null)
       const screen = panel && panel.kind !== 'details' ? panel.kind : ''
       const manageOpen = screen === 'manage'
       const addOpen = screen === 'add'
+      const tasksOpen = screen === 'tasks'
+      const envOpen = screen === 'environments'
       const current = screen && panel.id ? state.vms.find(vm => vm.id === panel.id) : null
       const open = next => {
         if (next.kind !== 'details') {
@@ -3249,11 +3975,13 @@ window.__ModuleLoader__.load({
           let scroller = root?.parentElement
           while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
           const parent = scroller ?? document.scrollingElement
-          origin.current = { parent, top: parent?.scrollTop, id: next.id, kind: next.kind }
+          if (!screen) origin.current = { parent, top: parent?.scrollTop, id: next.id, kind: next.kind }
           setNotice(null)
         }
         setPanel(next)
       }
+      const onTasks = (focusId, filterVm) => open({ kind: 'tasks', focusId, filterVm })
+      const manageEnvironments = members => open({ kind: 'environments', members })
       const leave = () => {
         if (busy === 'roots' || busy === 'add' || guard.current?.() === false) return
         if (addOpen && (addDraft.name || addDraft.vmx) && !window.confirm(t('discard'))) return
@@ -3277,7 +4005,8 @@ window.__ModuleLoader__.load({
         } else if (origin.current) {
           const { parent, top, id, kind } = origin.current
           const target = id ? [...root.querySelectorAll('.vm-item')].find(item => item.dataset.vm === id)?.querySelector('.vm-name')
-            : root.querySelector(kind === 'manage' ? '.vm-manage' : '.vm-add')
+            : root.querySelector(kind === 'manage' ? '.vm-manage' : kind === 'tasks' ? '.vm-task-button'
+              : kind === 'environments' ? '.vm-env-manage' : '.vm-add')
           target?.focus({ preventScroll: true })
           if (parent) parent.scrollTop = top
           origin.current = null
@@ -3285,9 +4014,12 @@ window.__ModuleLoader__.load({
       }, [screen])
 
       const load = useCallback(async (options = {}) => {
+        if (options.poll && loading.current) return
         const id = ++loadId.current
+        loading.current = true
         const result = await call('list', { refresh: options.refresh === true }, tRef.current)
         if (id !== loadId.current) return
+        loading.current = false
         if (!result.ok) {
           setState((s) => ({ ...s, status: 'ready', error: result.error }))
           return
@@ -3297,6 +4029,9 @@ window.__ModuleLoader__.load({
           status: 'ready',
           vms: (value.vms ?? []).map(vm => ({ ...vm, system: guestSystem(vm) })),
           actions: value.actions ?? [],
+          taskSummary: value.taskSummary,
+          environments: value.environments,
+          environmentError: value.environmentError,
           platformTools: value.platformTools ?? [],
           roots: value.roots ?? [],
           notes: value.notes ?? [],
@@ -3316,7 +4051,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const timer = setInterval(() => {
           if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-          load()
+          load({ poll: true })
         }, 7000)
         return () => clearInterval(timer)
       }, [load])
@@ -3380,6 +4115,9 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const taskCount = state.taskSummary?.running || state.taskSummary?.unknown || 0
+      const taskHint = [t('taskCenter'), state.taskSummary?.running && t('taskActive', { count: state.taskSummary.running }),
+        state.taskSummary?.unknown && t('taskNeedsReview', { count: state.taskSummary.unknown })].filter(Boolean).join(' · ')
       const header = h('div', { className: 'vm-bar' },
         h('div', { className: 'vm-grow' },
           h('h3', { style: S.h, title: t('intro') }, t('heading')),
@@ -3388,6 +4126,11 @@ window.__ModuleLoader__.load({
             h('span', { className: 'vm-bar', style: { color: C.ok } },
               h('span', { style: { ...S.dot, background: C.ok } }),
               t('runningVms', { count: state.vms.filter(vm => vm.state === 'running').length })))),
+        (state.taskSummary || state.error) && h('button', {
+          type: 'button', className: 'vm-btn vm-task-button', title: taskHint, 'aria-label': t('taskCenter'),
+          onClick: () => onTasks(),
+        }, glyph('clock'), h('span', { className: 'vm-label' }, t('taskCenter')),
+        taskCount > 0 && h('span', { className: 'vm-task-badge', style: { color: state.taskSummary.running ? C.info : C.warn } }, taskCount)),
         h('button', {
           className: 'vm-btn vm-icon', disabled: busy === 'refresh', onClick: refresh,
           'aria-label': busy === 'refresh' ? t('refreshing') : t('refresh'), title: t('refresh'),
@@ -3464,7 +4207,7 @@ window.__ModuleLoader__.load({
         ? h('div', { className: 'vm-editor vm-stack' },
           h(SectionTabs, { label: t('add'), current: panel.tab || 'registerVm', select: selectAdd, tabs: ['registerVm', 'createVm', 'importOvf'] }),
           panel.tab && panel.tab !== 'registerVm'
-            ? h(OperationPanel, { key: panel.tab, initialAction: panel.tab, state, load, guard })
+            ? h(OperationPanel, { key: panel.tab, initialAction: panel.tab, state, load, guard, onTasks })
             : h('div', { className: 'vm-stack' },
           h('div', { className: 'vm-section' },
             h(Field, { label: 'vmx', hint: t('addHint') },
@@ -3537,7 +4280,8 @@ window.__ModuleLoader__.load({
           disabled, title, onClick: () => show(target),
         }, icon && glyph(icon), t(label))
         const configHint = permissions.config ? t('configHint') : t('permDenied', { scope: 'config' })
-        const statusColor = STATE_COLOR[vm.state] ?? STATE_COLOR.unknown
+        const statusColor = vmStateColor(vm)
+        const statusTitle = vm.stateVerified === false && vm.stateError ? (vm.stateError.message || String(vm.stateError)) : undefined
         const linked = overview.links[vm.sshKey]
         const sshPanel = compact => h(SshPanel, {
           key: vm.sshKey + '/' + vm.sshInstance, entry: vm, getEditor, guard, overview,
@@ -3563,7 +4307,7 @@ window.__ModuleLoader__.load({
               paused && powerButton('resume', 'unpause', {}, !canCapability('unpause')),
               (running || paused) && powerButton('reset', 'reset', { mode }),
               h('button', { style: S.button, onClick: leave }, t('cancel')))),
-          kind === 'advanced' && h(OperationPanel, { state, vm, load, guard }),
+          kind === 'advanced' && h(OperationPanel, { state, vm, load, guard, onTasks }),
           kind === 'snapshots'
             ? h(SnapshotPanel, {
               entry: vm, readOnly: !permissions.snapshot,
@@ -3617,8 +4361,8 @@ window.__ModuleLoader__.load({
                 [vm.readOnly && t('readonlyVm'), vm.encrypted && t('encryptedBadge'),
                   vm.missing ? t('missingBadge') : resourceSummary(vm, t) || vm.system.title].filter(Boolean).join(' · ')),
               h(SshStatus, { vm, overview }))),
-            h('span', { className: 'vm-status vm-bar', style: { color: statusColor } },
-              h('span', { style: { ...S.dot, background: statusColor } }), stateLabel(vm.state, t)),
+            h('span', { className: 'vm-status vm-bar', style: { color: statusColor }, title: statusTitle },
+              h('span', { style: { ...S.dot, background: statusColor } }), vmStateLabel(vm, t)),
             !choice && primary && powerAllowed && h('button', {
               className: 'vm-btn vm-power', disabled: vmBusy, onClick: () => power(...primary),
               'aria-label': t(primary[0]) + ' ' + vm.name,
@@ -3627,6 +4371,8 @@ window.__ModuleLoader__.load({
               type: 'checkbox', className: 'vm-end', 'aria-label': t('selectVm') + ' ' + vm.name, ...choice,
             }) : h(VmMenu, { vm },
               shortcut('details', 'details', 'info', false),
+              state.taskSummary && h('button', { type: 'button', className: 'vm-btn', onClick: () => onTasks(undefined, vm.vmx) },
+                glyph('clock'), t('taskCenter')),
               shortcut('snapshots', 'snapshots', 'snapshots'),
               shortcut('config', 'config', 'settings', vm.missing || !permissions.config, configHint),
               shortcut('ssh', 'sshManage', 'ssh', vm.missing && !linked),
@@ -3677,17 +4423,17 @@ window.__ModuleLoader__.load({
               h('span', { style: S.label }, 'vmrun'), h('span', { title: state.vmrun.path },
                 state.vmrun.found ? [state.vmrun.hostType, state.vmrun.version].filter(Boolean).join(' · ') : t('unavailable')),
               h('span', { style: S.label }, t('permsTitle')), permissionSummary))),
-        panel.tab === 'hostTools' && h(OperationPanel, { state, load, guard }),
+        panel.tab === 'hostTools' && h(OperationPanel, { state, load, guard, onTasks }),
         panel.tab === 'diagTitle' && h(DiagnosticsCard, { guard }))
 
       const subhead = screen && h('div', { className: 'vm-bar vm-subhead' },
         h('button', { className: 'vm-btn vm-icon', title: t('backList'), 'aria-label': t('backList'), onClick: leave }, glyph('back', 18)),
         current && h(GuestIcon, { vm: current }),
         h('div', { className: 'vm-grow' },
-          h('h3', { style: S.h }, current?.name ?? t(manageOpen ? 'manage' : addOpen ? 'add' : 'heading')),
+          h('h3', { style: S.h }, current?.name ?? t(manageOpen ? 'manage' : addOpen ? 'add' : tasksOpen ? 'taskCenter' : envOpen ? 'environments' : 'heading')),
           current && h('div', { className: 'vm-stat' }, resourceSummary(current, t))),
         current && h('span', { className: 'vm-bar', style: S.meta },
-          h('span', { style: { ...S.dot, background: STATE_COLOR[current.state] } }), stateLabel(current.state, t)))
+          h('span', { style: { ...S.dot, background: vmStateColor(current) } }), vmStateLabel(current, t)))
 
       return h('div', { className: SCOPE, style: S.page, ref: container },
         h('style', { key: 'scope-style' }, CSS),
@@ -3697,13 +4443,17 @@ window.__ModuleLoader__.load({
         !screen && state.notes.length > 0 && h('div', { style: S.hint }, state.notes.map(note =>
           note.kind === 'root-missing' ? t('rootsMissing') + ' · ' + note.path : note.path + ' (' + note.depth + ')').join(' · ')),
         management,
+        tasksOpen && h(TaskCenter, { state, load, focusId: panel.focusId, filterVm: panel.filterVm }),
+        envOpen && h(Environments, { state, load, guard, members: panel.members, selectedId: environmentId, onSaved: savedEnvironment,
+          useGroup: id => { selectEnvironment(id); setPanel(null) } }),
         addCard,
         notice && !notice.id && h('div', { role: 'status', style: noticeStyle(notice.kind) }, notice.text),
         screen && panel.id && (current && (!current.missing || screen === 'remove' || screen === 'ssh')
           ? renderVm(current, null, true) : h('div', { role: 'alert', style: S.error }, t('targetGone'))),
         !screen && state.status === 'loading' && h('div', { style: S.meta }, t('loading')),
         !screen && state.status === 'ready' && !state.vms.length && h('div', { style: S.meta }, t('empty')),
-        h(Fleet, { state, renderVm, load, hidden: !!screen || !state.vms.length }),
+        h(Fleet, { state, renderVm, load, hidden: !!screen || (!state.vms.length && !state.environments?.length && !state.environmentError),
+          environmentId, selectEnvironment, manageEnvironments, onTasks }),
         (!screen || manageOpen) && footer)
     }
 

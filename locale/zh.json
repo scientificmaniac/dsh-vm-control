@@ -1,4 +1,4 @@
 {
   "title": "VMware 虚拟机",
-  "description": "在设置页创建和管理 VMware 虚拟机，导入导出 OVF/OVA，查看快照树、资源占用与脱敏日志。"
+  "description": "在任务中心跟踪 VMware 虚拟机创建、克隆和 OVF/OVA 迁移，重启后查看结果，按环境管理多台虚拟机和快照。"
 }

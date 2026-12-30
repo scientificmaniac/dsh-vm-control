@@ -1,6 +1,6 @@
 name: dsh-vm-control
 category: remote
 description:
-  en: "Create and manage local VMware VMs, import and export OVF/OVA packages, manage snapshot trees, check resources and view redacted logs. Link hosts with a compatible SSH Vault."
-  zh: "创建和管理本机 VMware 虚拟机，导入导出 OVF/OVA，管理快照树，预检宿主资源，查看脱敏日志。可与兼容的 SSH Vault 关联主机。"
+  en: "Track VMware tasks across DSH restarts. Create, clone and migrate VMs, group them into environments, manage snapshots and link hosts with a compatible SSH Vault."
+  zh: "在任务中心跟踪虚拟机创建、克隆与 OVF/OVA 迁移，DSH 重启后仍能查询历史。支持多机环境、快照管理和 SSH Vault 联动。"
 icon: ./icon.svg

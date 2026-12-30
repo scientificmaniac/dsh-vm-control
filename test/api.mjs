@@ -7,7 +7,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -16,6 +16,7 @@ import { Diagnostics } from '../lib/diagnostics.js'
 import { Inventory } from '../lib/inventory.js'
 import { Store } from '../lib/store.js'
 import { API_PREFIX, createVmApi } from '../lib/vm-api.js'
+import { t } from '../lib/i18n.js'
 
 const failures = []
 let passed = 0
@@ -115,7 +116,7 @@ async function makeVm(root, folder) {
  * @param options - 权限与根目录。
  * @returns `{ api, inventory, vmx, opened, dataDir }`。
  */
-async function makeApi({ permissions = { power: true, snapshot: true, config: true, delete: true }, running = [], reject } = {}) {
+async function makeApi({ permissions = { power: true, snapshot: true, config: true, delete: true }, running = [], reject, operations } = {}) {
   const root = await tempDir('vm-api-root')
   const dataDir = await tempDir('vm-api-data')
   const vmx = await makeVm(root, 'one')
@@ -161,6 +162,7 @@ async function makeApi({ permissions = { power: true, snapshot: true, config: tr
     diagnostics,
     pluginVersion: async () => '9.9.9',
     requestRejection: reject,
+    operations,
     openFolder: async (target) => { opened.push(target) },
   })
   return { api, inventory, vmx, opened, dataDir, root, state }
@@ -406,6 +408,72 @@ await test('诊断接口可读可写', async () => {
   assert.equal(enabled.body.ok, true)
   const cleared = await request(api, { url: `${API_PREFIX}/clearDiagnostics`, body: {} })
   assert.equal(cleared.body.ok, true)
+})
+
+await test('v1.8.0：saveConfig 改名与登记共用重名校验，冲突在写盘前以 name-taken 返回', async () => {
+  const { api, root, dataDir, vmx, inventory } = await makeApi()
+  try {
+    const other = await makeVm(root, 'two')
+    await writeFile(other, SAMPLE_VMX.replace('displayName = "One"', 'displayName = "Two"'), 'utf8')
+    const listed = await inventory.list({ includeMetrics: false, includeStopped: true })
+    const one = listed.entries.find(entry => entry.vmx.toLowerCase() === vmx.toLowerCase())
+    const two = listed.entries.find(entry => entry.vmx.toLowerCase() === other.toLowerCase())
+    assert.equal(one.name, 'One')
+    assert.equal(two.name, 'Two')
+    const before = await readFile(vmx, 'utf8')
+    const response = await request(api, { url: `${API_PREFIX}/saveConfig`, body: { id: vmx, displayName: 'Two' } })
+    assert.equal(response.status, 200)
+    assert.equal(response.body.ok, false)
+    assert.equal(response.body.error.code, 'name-taken')
+    assert.equal(response.body.error.message, t('api.nameTaken', { name: 'Two', path: other }))
+    assert.equal(await readFile(vmx, 'utf8'), before, '重名冲突必须在写盘前拒绝，不得改动 VMX')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+    await rm(dataDir, { recursive: true, force: true })
+  }
+})
+
+await test('v1.8.0：tasks 路由接受 retry 参数，未知任务与缺少 taskId 返回可读错误且不重跑操作', async () => {
+  const { api, root, dataDir } = await makeApi()
+  try {
+    const unknown = await request(api, { url: `${API_PREFIX}/tasks`, body: { taskId: '00000000-0000-4000-8000-000000000000', retry: true } })
+    assert.equal(unknown.status, 200)
+    assert.equal(unknown.body.ok, false)
+    assert.equal(unknown.body.error.message, t('vm.taskNotFound'))
+    const missing = await request(api, { url: `${API_PREFIX}/tasks`, body: { retry: true } })
+    assert.equal(missing.body.ok, false)
+    assert.ok(missing.body.error.message.includes('taskId'), missing.body.error.message)
+    const listed = await request(api, { url: `${API_PREFIX}/tasks`, body: {} })
+    assert.equal(listed.body.ok, true)
+    assert.ok(Array.isArray(listed.body.value.tasks))
+    assert.equal(listed.body.value.retried, undefined, '普通查询不应触发重试')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+    await rm(dataDir, { recursive: true, force: true })
+  }
+})
+
+await test('v1.8.0：缺失备份与任务未结束的稳定错误映射为本地化说明', async () => {
+  const { api, root, dataDir } = await makeApi({
+    operations: async action => {
+      if (action === 'schedules') throw Object.assign(new Error('backup file gone'), { code: 'backup-missing' })
+      if (action === 'tasks') throw new Error('Task has not finished')
+      throw new Error('unexpected action ' + action)
+    },
+  })
+  try {
+    const gone = await request(api, { url: `${API_PREFIX}/schedules`, body: {} })
+    assert.equal(gone.status, 200)
+    assert.equal(gone.body.ok, false)
+    assert.equal(gone.body.error.message, t('vm.scheduledBackupMissing'))
+    const busy = await request(api, { url: `${API_PREFIX}/tasks`, body: { taskId: 'job-live', retry: true } })
+    assert.equal(busy.status, 200)
+    assert.equal(busy.body.ok, false)
+    assert.equal(busy.body.error.message, t('vm.taskNotFinished'))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+    await rm(dataDir, { recursive: true, force: true })
+  }
 })
 
 if (failures.length > 0) {

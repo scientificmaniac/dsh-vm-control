@@ -1,4 +1,4 @@
 {
   "title": "VMware VMs",
-  "description": "Create and manage VMware VMs, transfer OVF/OVA packages and review snapshots, resource usage and redacted logs in Settings."
+  "description": "Track VMware creation, cloning and OVF/OVA migration across restarts. Group VMs into environments and manage snapshots in Settings."
 }

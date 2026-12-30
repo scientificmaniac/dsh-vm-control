@@ -48,6 +48,7 @@ import { Vmrun } from './lib/vmrun.js'
 import { actionHelp, catalog, extraProperties, scopes } from './lib/catalog.js'
 import { createOperations } from './lib/operations.js'
 import { History, recordOutcome } from './lib/history.js'
+import { taskCenter } from './lib/tasks.js'
 import { parseCommand, commandArgs } from './lib/command.js'
 
 /** 插件名（同时是 Loader 行的 id）。 */
@@ -62,13 +63,13 @@ export const inject = ['tools']
  * 一起删掉。默认打开它等于把「误删一台刚装好的虚拟机」变成一次普通的工具调用。
  */
 const DEFAULT_PERMISSIONS = Object.freeze({
+  ...Object.fromEntries(scopes.map(scope => [scope, false])),
   power: true,
   snapshot: true,
   config: true,
   delete: false,
   schedule: false,
   retention: false,
-  ...Object.fromEntries(scopes.map(scope => [scope, false])),
 })
 
 /** 配置允许的权限键。 */
@@ -192,7 +193,13 @@ export function apply(ctx, config = {}) {
   // cannot prevent normal VM management from loading.
   try { ctx.provide?.('vmControlSsh', sshTargets.service) }
   catch { diagnostics.logger.warn?.('vm-control: SSH integration unavailable') }
-  const operations = createOperations({ inventory, permissions, config, credentials: () => ctx.get('credentials') })
+  const operations = createOperations({ inventory, permissions, config, credentials: () => ctx.get('credentials'),
+    passwordFor: record => resolveVmPassword(record), onPower: vmx => sshTargets.invalidate(vmx) })
+  ctx.effect(() => {
+    const tasks = taskCenter(inventory, diagnostics.logger)
+    void tasks.ready()
+    return () => tasks.close()
+  }, 'vm-control: background tasks')
   if (permissions.schedule) {
     const tick = createScheduler({ inventory, config, permissions, logger: diagnostics.logger })
     ctx.effect(() => {
@@ -535,7 +542,11 @@ export function apply(ctx, config = {}) {
       + 'encrypted with ssh-vault\'s own key. '
       + 'action=register adds a vmx that lives outside the search roots; unregister drops the entry only; delete removes the VM '
       + '(trash by default, purge with files only when permissions.delete is enabled AND confirm=true). '
-      + 'Extended actions use vm except host networking, trash, restore and audit. Changes require confirm=true and separate scopes. '
+      + 'Host actions such as createVm, importOvf, tasks, host networking, trash, restore and audit do not require vm. Changes require confirm=true and separate scopes. '
+      + 'For slow operations use background=true. An accepted task is still running. Query action=tasks with taskId from task.id. '
+      + 'Never automatically repeat a task after a timeout, lost connection or unknown result. Check the VM and destination first. '
+      + 'environments lists ordered VM groups. saveEnvironment takes name and members (exact VMX paths). For edit or removeEnvironment, pass environmentId and environmentRevision from the latest list. Removing a group leaves the VMs unchanged. '
+      + 'For environment actions use the reviewed subset of members in group order (reverse for stopEnvironment). They stop at the first failure or unknown outcome. '
       + 'schedules shows per-VM status and Unix times in ms. manageSchedule saves local overrides. save requires intervalMinutes, omitted keep disables pruning. remove preserves products, reset restores Loader settings. '
       + 'Guest actions use preconfigured credentials. Never send passwords. '
       + 'Use natBackend=vmrest with networkAdmin for NAT via an authorized local service. Check networkSettings or bridgeAdapters before Windows network changes. '
@@ -553,6 +564,8 @@ export function apply(ctx, config = {}) {
             + 'inventory; delete removes a VM.',
         },
         ...extraProperties,
+        background: { type: 'boolean', description: 'Return a task receipt for creation, cloning, OVF import/export, Photon download, disk creation/maintenance, hardware upgrade, Tools installer or file/directory transfer.' },
+        requestId: { type: 'string', description: 'Optional unique lowercase UUID for a task. Reuse is rejected while its record exists.' },
         vm: { type: 'string', description: 'VM name or vmx path. Required for show, set, ssh, unregister and delete.' },
         host: {
           type: 'string',
@@ -600,7 +613,7 @@ export function apply(ctx, config = {}) {
       required: ['action'],
     },
     execute: async (args, exec) => guarded(async () => {
-      if (catalog[args.action]) return renderOperation(await operations(args.action, args, exec.signal))
+      if (catalog[args.action]) return renderOperation(await operations(args.action, args, exec.signal, 'tool'))
       const action = String(args.action ?? 'list').toLowerCase()
       if (action === 'list') {
         const result = await inventory.list({ includeMetrics: collectMetrics })
@@ -779,7 +792,7 @@ export function apply(ctx, config = {}) {
               return { kind: result.ok ? 'success' : 'error', text: renderConfigOutcome(result) }
             }
             if (catalog[action]) {
-              const result = await operations(action, { ...commandArgs(action, rest), id: ref, vm: ref }, invocation.signal)
+              const result = await operations(action, { ...commandArgs(action, rest), id: ref, vm: ref }, invocation.signal, 'command')
               return { kind: result.ok === false ? 'error' : 'success', text: renderOperation(result) }
             }
             if (action === 'status' || action === 'show') {

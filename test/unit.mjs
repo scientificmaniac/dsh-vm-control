@@ -1033,7 +1033,8 @@ await test('每条文案都有中英两份非空文本', () => {
   }
 })
 
-const HOST_SOURCES = ['index.js', 'lib/vmrun.js', 'lib/inventory.js', 'lib/format.js', 'lib/store.js', 'lib/vm-api.js', 'lib/platform.js', 'lib/ssh-import.js']
+const HOST_SOURCES = ['index.js', ...(await readdir(path.join(ROOT, 'lib')))
+  .filter(file => file.endsWith('.js')).map(file => 'lib/' + file)]
 
 /**
  * 读一遍 Host 侧源码，收集所有 `t('key')` 形式引用到的文案键。
