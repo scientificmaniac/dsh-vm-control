@@ -193,6 +193,12 @@ export function apply(ctx, config = {}) {
   // cannot prevent normal VM management from loading.
   try { ctx.provide?.('vmControlSsh', sshTargets.service) }
   catch { diagnostics.logger.warn?.('vm-control: SSH integration unavailable') }
+  // Optional read-only projection. No guest calls, metrics, history or pause cleanup.
+  try {
+    ctx.provide?.('vmControlObservation', Object.freeze({
+      version: 1, snapshot: () => inventory.observe(),
+    }))
+  } catch { /* optional on older hosts */ }
   const operations = createOperations({ inventory, permissions, config, credentials: () => ctx.get('credentials'),
     passwordFor: record => resolveVmPassword(record), onPower: vmx => sshTargets.invalidate(vmx) })
   ctx.effect(() => {
