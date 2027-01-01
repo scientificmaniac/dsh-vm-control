@@ -241,6 +241,59 @@ test('shutdown stops local work, records uncertainty and does not accept more jo
   assert.equal(run.calls, 1)
 })
 
+test('only a confirmed local cancellation interrupts detached work, a late success stays unknown', async t => {
+  const { tasks, request, create, history, inventory, vmx, input } = await setup(t)
+  const started = hold(), release = hold()
+  const receipt = await tasks.run({ channel: 'tool', action: 'clone', vmx, targetVmx: path.join(input.destination, 'copy.vmx') },
+    async ({ signal }) => {
+      started.resolve(signal)
+      await release.promise
+      return { ok: true, registered: true }
+    }, { background: true })
+  const signal = await started.promise
+  const taskId = receipt.task.id
+  const cancel = { taskId, confirm: true }
+  try {
+    assert.equal((await request('tasks', { taskId })).value.tasks[0].canCancel, true)
+    assert.equal((await request('cancelTask', { taskId })).ok, false)
+    const restricted = createVmApi({ inventory, permissions: { clone: false } })
+    assert.equal((await post(restricted, 'cancelTask', cancel)).ok, false)
+    const other = create()
+    assert.equal((await other.request('cancelTask', cancel)).ok, false)
+    assert.equal(signal.aborted, false)
+    assert.equal((await request('cancelTask', cancel)).value.cancelRequested, true)
+    assert.equal(signal.aborted, true)
+    const pending = (await tasks.list()).tasks[0]
+    assert.equal(pending.status, 'running')
+    assert.equal(pending.cancelRequested, true)
+    assert.equal(pending.canCancel, undefined)
+    await assert.rejects(tasks.run({ action: 'clone', channel: 'tool', vmx }, () => assert.fail('duplicate work'), {}))
+  } finally { release.resolve() }
+  const row = await until(async () => (await tasks.list()).tasks[0], task => task.status !== 'running')
+  assert.equal(row.status, 'unknown')
+  assert.equal(row.reason, 'aborted')
+  assert.equal(row.percent, undefined)
+  assert.equal(row.result.registered, undefined)
+  assert.equal((await request('cancelTask', cancel)).ok, false)
+  assert.equal((await create().task(taskId)).status, 'unknown')
+  assert.equal((await history.audit(inventory)).find(e => e.action === 'clone').result, 'unconfirmed')
+})
+
+test('save retry returns an awaited, policy-filtered task view and does not replay work', async t => {
+  const { tasks, request, vmx, input, create } = await setup(t)
+  const taskId = randomUUID()
+  let calls = 0
+  await tasks.run({ channel: 'tool', action: 'clone', vmx, targetVmx: path.join(input.destination, 'copy.vmx') },
+    async () => { calls++; return { ok: true } }, { requestId: taskId })
+  const response = await request('tasks', { taskId, retry: true })
+  assert.equal(response.value.retried.persisted, true)
+  assert.equal(response.value.tasks[0].id, taskId)
+  assert.equal(response.value.unpersisted, 0)
+  const hidden = create({ allowVms: [vmx] })
+  assert.equal((await hidden.request('tasks', { taskId, retry: true })).ok, false)
+  assert.equal(calls, 1)
+})
+
 test('synchronous callers still wait, can abort and see the original result', async t => {
   const { input, execute, tasks, run } = await setup(t)
   const controller = new AbortController()
@@ -283,6 +336,64 @@ test('native progress is numeric and tolerates split chunks, redraws and unrelat
   { onPercent: value => seen.push(value) })
   assert.equal(result.code, 0)
   assert.deepEqual(seen, [24, 56, 100])
+})
+
+test('Agent read-only mode reaches native and nested calls without changing the tool roster', async t => {
+  const { dataDir, folder, vmx } = await setup(t)
+  const tools = new Map(), disposers = [], resolutions = []
+  const session = {}, token = Symbol('ptc')
+  const policy = { resolve(request) { resolutions.push(request); return { mode: 'read-only' } } }
+  apply({
+    get(key) { return key === 'sandboxPolicy' ? policy : undefined }, inject() {},
+    effect(fn) { const off = fn(); if (typeof off === 'function') disposers.push(off) },
+    tools: { register(spec) { tools.set(spec.name, spec.execute) } },
+  }, { dataDir, searchRoots: [folder], collectMetrics: false, permissions })
+  t.after(async () => { for (const off of disposers) await off() })
+  assert.deepEqual([...tools.keys()].sort(), ['vm_config', 'vm_list', 'vm_power', 'vm_snapshot'])
+  const agent = { session }
+  const power = t.mock.method(Inventory.prototype, 'power', async () => assert.fail('power must not run'))
+  for (const [tool, action] of [['vm_power', 'start'], ['vm_snapshot', 'create'], ['vm_config', 'set'],
+    ['vm_config', 'delete'], ['vm_config', 'clone'], ['vm_config', 'manageSchedule']]) {
+    await assert.rejects(tools.get(tool)({ action, vm: vmx, confirm: true }, { agent }), /只读|read-only/)
+  }
+  await assert.rejects(tools.get('vm_power')({ action: 'reset', vm: vmx }, { agent, parent: { token } }), /只读|read-only/)
+  assert.deepEqual(resolutions.at(-1), { session, parent: token })
+  assert.equal(power.mock.callCount(), 0)
+  assert.equal(JSON.parse(await tools.get('vm_config')({ action: 'tasks' }, { agent })).total, 0)
+})
+
+test('native tools reject refused, incomplete and cancelled operations while retaining audit distinctions', async t => {
+  const { dataDir, folder, vmx } = await setup(t)
+  const tools = new Map(), disposers = []
+  apply({
+    get() {}, inject() {},
+    effect(fn) { const off = fn(); if (typeof off === 'function') disposers.push(off) },
+    tools: { register(spec) { tools.set(spec.name, spec.execute) } },
+  }, { dataDir, searchRoots: [folder], collectMetrics: false })
+  t.after(async () => { for (const off of disposers) await off() })
+  const entry = { name: 'Source', vmx, state: 'stopped', nics: [] }
+  const power = t.mock.method(Inventory.prototype, 'power', async () => ({
+    action: 'unpause', ok: false, reason: 'state', status: 'failed', from: 'stopped', entry,
+  }))
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(tools.get('vm_power')({ action: 'start', vm: vmx }, controller), { name: 'AbortError' })
+  assert.equal(power.mock.callCount(), 0)
+  await assert.rejects(tools.get('vm_power')({ action: 'unpause', vm: vmx }), /unpause/)
+  power.mock.mockImplementation(async () => ({ action: 'reset', ok: false, reason: 'unconfirmed', status: 'executed', entry }))
+  await assert.rejects(tools.get('vm_power')({ action: 'reset', vm: vmx }), /VM_UNCONFIRMED/)
+  t.mock.method(Inventory.prototype, 'configure', async () => ({ ok: false, entry, reason: 'memory' }))
+  await assert.rejects(tools.get('vm_config')({ action: 'set', vm: vmx, memoryMB: -1 }))
+  t.mock.method(Inventory.prototype, 'createSnapshot', async () => ({ ok: false, result: { code: 1, stderr: 'refused' } }))
+  await assert.rejects(tools.get('vm_snapshot')({ action: 'create', vm: vmx, name: 's' }), /refused/)
+  const wait = new AbortController()
+  t.mock.method(Inventory.prototype, 'waitReady', async () => {
+    wait.abort()
+    return { ok: false, reason: 'cancelled' }
+  })
+  await assert.rejects(tools.get('vm_power')({ action: 'wait-ready', vm: vmx }, wait), { name: 'AbortError' })
+  const audit = JSON.parse(await readFile(path.join(dataDir, 'audit.json'), 'utf8'))
+  assert.deepEqual(audit.map(e => e.result), ['unconfirmed', 'failed', 'unconfirmed', 'failed', 'failed', 'unconfirmed'])
 })
 
 test('the host tool, /vm command and settings API share a single task center and never audit polling', async t => {

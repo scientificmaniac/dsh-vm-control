@@ -141,7 +141,10 @@ async function makeApi({ permissions = { power: true, snapshot: true, config: tr
       return { ok: true, code: 0, stdout: '', stderr: '', command: action, category: undefined }
     },
     async snapshots() { return { ok: true, snapshots: state.snapshots, error: undefined } },
-    async createSnapshot() { return { ok: true, code: 0, stdout: '', stderr: '', command: 'snapshot' } },
+    async createSnapshot(_vmx, name) {
+      state.snapshots.push({ name, current: true, depth: 0 })
+      return { ok: true, code: 0, stdout: '', stderr: '', command: 'snapshot' }
+    },
     async revertSnapshot() { return { ok: true, code: 0, stdout: '', stderr: '', command: 'revertToSnapshot' } },
     async deleteSnapshot() { return { ok: true, code: 0, stdout: '', stderr: '', command: 'deleteSnapshot' } },
     async deleteVm() { return { ok: true, code: 0, stdout: '', stderr: '', command: 'deleteVM' } },

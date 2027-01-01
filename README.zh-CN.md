@@ -108,6 +108,10 @@ dsh plugin --profile desktop install .
 
 ## 工具
 
+DSH Desktop 0.4.1-alpha.1 的默认 `ptc` 预设通过 `run_code` 调用工具，例如 `inspect(await tools.vm_config({ action: "tasks" }))`。本机测试中，`standard` 和 `minimal` 直接列出四个工具，`chat` 不提供这些工具。子代理还受继承的工具限制约束。宿主审批、只读会话和插件权限分别生效，`confirm: true` 不能替代审批。
+
+后台回执中的 `accepted: true` 只表示任务已受理。用 `vm_config` 的 `action: "tasks"` 和 `taskId` 查询同一任务，只有 `succeeded` 确认完成。对话卡片会跟踪回执。在任务中心请求取消后，请等待执行结束，已发生的更改不会回滚。遇到 `unknown`、`VM_UNCONFIRMED` 或查不到任务时，请先核实 VMware 和目标文件，勿重复提交。
+
 | 工具 | 作用 | 典型说法 |
 | --- | --- | --- |
 | `vm_list` | 列出虚拟机：状态、规格、实时占用、网卡、路径；`vm=` 给单台详情 | 「现在有哪些虚拟机在跑」 |

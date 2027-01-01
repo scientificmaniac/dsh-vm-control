@@ -6,6 +6,15 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+- DSH Agent tools now surface refusals, cancellations and unconfirmed outcomes. Read-only Agent calls cannot change VMs. Chat receipts follow the task center, where an active background task can be interrupted.
+- Interrupted schedules reconcile before retry. Restored task records follow the owning instance's final result. Retrying a save refreshes the visible task list.
+- Added passive VM observation for EnvoGraph.
+
+## [1.8.0]
+
+- Added persistent background task history and multi-VM environments. Interrupted work stays unknown until verified.
+- Improved VM state reporting, store recovery and scheduled backup handling.
+
 ## [1.7.0] - 2026-12-29
 
 - Added VM creation, OVF/OVA migration, snapshot trees and protected revert, guest bindings and directory transfer, Tools checks, hardware settings, resource estimates and redacted per-VM logs.

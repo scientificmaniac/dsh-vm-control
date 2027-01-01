@@ -21,7 +21,7 @@ const SOURCE = await readFile(path.join(ROOT, 'client.js'), 'utf8')
 const MARKER = "    return {\n      inject: ['slots'],"
 assert.ok(SOURCE.includes(MARKER), 'client.js 导出标记不存在，无法注入只读测试出口')
 const INSTRUMENTED = SOURCE.replace(MARKER,
-  "    return {\n      __test: { VmControlSettings, TaskCenter, SnapshotPanel, ConfigPanel, SshImportPanel, SshPanel, SshStatus, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
+  "    return {\n      __test: { VmToolRow, VmCommandRow, VmControlSettings, TaskCenter, SnapshotPanel, ConfigPanel, SshImportPanel, SshPanel, SshStatus, OperationPanel, OperationResult, ScheduleStatus },\n      inject: ['slots'],")
 
 const settle = async () => {
   for (let i = 0; i < 4; i += 1) await new Promise(resolve => setImmediate(resolve))
@@ -1602,6 +1602,91 @@ await test('v1.8.0：备份文件缺失时明确标记且不提供预览入口�
     { key: 'backup', values: { backupId: 'bak-old' } },
   ])
   app.unmount()
+})
+
+await test('工具和命令卡片跟踪回执，拒绝和取消优先于文本，查不到结果不显示完成', async () => {
+  const timers = createTimers(), calls = []
+  const task = { id: 'sample-task', status: 'running', startedAt: 17 }
+  const receipt = JSON.stringify({ accepted: true, task })
+  const app = createClient(async (url, opts) => {
+    calls.push([url, JSON.parse(opts.body)])
+    return jsonResponse({ ok: true, value: { tasks: [{ ...task }] } })
+  }, timers)
+  const node = (code, body = receipt) => app.h(app.internals.VmToolRow, { block: {
+    kind: 'tool-result', call: { name: 'vm_config', argsRaw: '{"action":"clone","background":true}' },
+    isError: !!code, error: { code }, content: [{ type: 'text', text: body }],
+  } })
+  const state = () => hosts(app.root, 'div')[0].props['data-vm-state']
+  app.mount(node('AUTO_REVIEW_DENIED'))
+  assert.equal(state(), 'failed')
+  assert.match(text(app.root), /Approval not granted/)
+  app.update(node('APPROVAL_REJECTED'))
+  assert.equal(state(), 'failed')
+  app.update(node('ABORTED', ''))
+  assert.equal(state(), 'unknown')
+  assert.match(text(app.root), /Call cancelled/)
+  assert.deepEqual(calls, [])
+  app.update(node())
+  await settle()
+  app.flush()
+  assert.equal(state(), 'running')
+  assert.deepEqual(calls, [['vm-control/tasks', { taskId: task.id }]])
+  task.status = 'failed'
+  await timers.advance(1500)
+  app.flush()
+  assert.equal(state(), 'failed')
+  assert.equal(timers.pendingCount(), 0)
+  assert.doesNotMatch(text(app.root), /"status": "running"/)
+  task.status = 'succeeded'
+  task.startedAt++
+  const command = () => app.h(app.internals.VmCommandRow, { node: { name: 'vm', outcome: { kind: 'success', text: receipt } } })
+  app.update(command())
+  assert.equal(state(), 'running')
+  await settle()
+  app.flush()
+  assert.equal(state(), 'unknown')
+  assert.match(text(app.root), /Outcome unavailable/)
+  app.unmount()
+  task.startedAt--
+  app.mount(command())
+  await settle()
+  app.flush()
+  assert.equal(state(), 'succeeded')
+  app.unmount()
+  assert.equal(timers.pendingCount(), 0)
+})
+
+await test('取消请求保持运行中，末阶段进度不到 100%，收到未知终态后提示核实', async () => {
+  const timers = createTimers(), calls = []
+  const task = { id: 'task', channel: 'tool', phase: 'clone', action: 'clone', canCancel: true,
+    startedAt: 1, updatedAt: 2, status: 'running', progress: { completed: 1, total: 1 } }
+  const app = createClient(async (url, options) => {
+    calls.push([url, JSON.parse(options.body)])
+    if (url.endsWith('/cancelTask')) {
+      task.cancelRequested = true
+      return jsonResponse({ ok: true, value: { cancelRequested: true } })
+    }
+    return jsonResponse({ ok: true, value: { tasks: [structuredClone(task)] } })
+  }, timers)
+  app.mount(app.h(app.internals.TaskCenter, { state: { vms: [], actions: overview }, load() {} }))
+  await settle()
+  app.flush()
+  assert.equal(hosts(app.root, 'progress')[0].props.value, 99)
+  await button(app.root, 'Request cancellation').props.onClick()
+  app.flush()
+  await settle()
+  app.flush()
+  assert.deepEqual(calls[1], ['vm-control/cancelTask', { taskId: 'task', confirm: true }])
+  assert.match(text(app.root), /Cancellation requested/)
+  assert.equal(hosts(app.root, 'article')[0].props['data-state'], 'running')
+  Object.assign(task, { status: 'unknown', reason: 'aborted', finishedAt: 3 })
+  await timers.advance(1200)
+  app.flush()
+  assert.equal(hosts(app.root, 'article')[0].props['data-state'], 'unknown')
+  assert.match(text(app.root), /Changes may have taken effect/)
+  assert.equal(hosts(app.root, 'progress').length, 0)
+  app.unmount()
+  assert.equal(timers.pendingCount(), 0)
 })
 
 if (failures.length) {

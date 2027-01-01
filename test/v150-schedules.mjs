@@ -20,6 +20,26 @@ const SAMPLE = [
   'scsi0:0.fileName = "base.vmdk"',
 ].join('\n')
 
+test('stopping during snapshot publication leaves pending intent and recovers without a duplicate', async t => {
+  const { vmx, inventory, config, permissions, run, vm, tick } = await setup(t)
+  config.schedules = [{ vm: vmx, kind: 'snapshot', intervalMinutes: 2 }]
+  const controller = new AbortController()
+  const original = inventory.createSnapshot.bind(inventory)
+  inventory.createSnapshot = async (...args) => {
+    const result = await original(...args)
+    controller.abort()
+    return result
+  }
+  await createScheduler({ inventory, config, permissions })(100000, controller.signal)
+  const interrupted = (await run('schedules')).schedules.snapshot
+  assert.equal(interrupted.pending, true)
+  assert.equal(interrupted.lastSuccessAt, undefined)
+  assert.equal(interrupted.lastFailureReason, 'interrupted')
+  await tick(160000)
+  assert.equal((await run('schedules')).schedules.snapshot.pending, false)
+  assert.equal(vm.created.length, 1)
+})
+
 // 真实的 Store/Inventory/History/operations 和临时目录；只 mock 外部 VMware 的动作。
 async function setup(t, { grants = { schedule: true, snapshot: true, retention: true }, policy } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'vm-v150-schedules-'))

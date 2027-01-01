@@ -141,6 +141,15 @@ test('snapshot preview revision locks the subtree and prevents stale or ambiguou
   assert.deepEqual(calls, [['delete', 'base', true]])
 })
 
+test('a clean snapshot command without a matching readback remains unconfirmed', async t => {
+  const { request, vmrun, inventory, history } = await fixture(t)
+  vmrun.createSnapshot = async () => ({ ok: true })
+  const reply = await request('snapshotCreate', { name: 'not-created' })
+  assert.equal(reply.ok, false)
+  assert.match(reply.error.message, /快照树|snapshot tree/i)
+  assert.equal((await history.audit(inventory))[0].result, 'unconfirmed')
+})
+
 test('revert creates and verifies a unique protection snapshot first, and stops on missing protection', async t => {
   const { request, state, vmrun, calls } = await fixture(t)
   const result = await request('snapshotRevert', { name: 'base' })

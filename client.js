@@ -60,6 +60,12 @@ window.__ModuleLoader__.load({
         taskCenter: '任务中心',
         taskAll: '全部',
         taskRunning: '运行中',
+        taskCancel: '请求取消',
+        taskCancelPrompt: '停止等待并尝试中断此任务？已执行的步骤不会回滚。请核对 VMware 和目标文件。',
+        taskCancelling: '正在取消，等待任务结束',
+        taskUnavailableNow: '暂时无法核实任务结果，请在任务中心核对。不要重复提交。',
+        callDenied: '审查未通过，未执行',
+        callCancelled: '调用已取消',
         taskFailed: '失败',
         taskUnknown: '结果未知',
         taskSucceeded: '已完成',
@@ -649,6 +655,12 @@ window.__ModuleLoader__.load({
         taskCenter: 'Task center',
         taskAll: 'All',
         taskRunning: 'Running',
+        taskCancel: 'Request cancellation',
+        taskCancelPrompt: 'Stop waiting and try to interrupt this task? Completed steps will remain. Check VMware and the destination files.',
+        taskCancelling: 'Cancellation requested, waiting for the worker',
+        taskUnavailableNow: 'Outcome unavailable. Check the task center before resubmitting.',
+        callDenied: 'Approval not granted, not run',
+        callCancelled: 'Call cancelled',
         taskFailed: 'Failed',
         taskUnknown: 'Unknown outcome',
         taskSucceeded: 'Completed',
@@ -3426,9 +3438,11 @@ window.__ModuleLoader__.load({
 
     function noticeKind(result) {
       const value = result.value
+      if (!result.ok) return 'error'
+      if (value?.accepted || value?.status === 'running' || value?.cancelRequested) return 'executed'
       if (value?.status === 'executed') return 'executed'
-      if (value?.reason === 'unconfirmed' || value?.status === 'unknown') return 'warning'
-      return !result.ok || value?.ok === false || value?.ready?.ok === false ? 'error' : 'ok'
+      if (value?.reason === 'unconfirmed' || value?.status === 'unknown' || value?.aborted || value?.timedOut) return 'warning'
+      return value?.ok === false || value?.ready?.ok === false || value?.status === 'failed' ? 'error' : 'ok'
     }
     const noticeStyle = kind => kind === 'warning' || kind === 'executed'
       ? { fontSize: '12px', fontWeight: 600, overflowWrap: 'anywhere', color: kind === 'warning' ? C.warn : C.info }
@@ -3460,7 +3474,7 @@ window.__ModuleLoader__.load({
       return (seconds >= 3600 ? digits(Math.floor(seconds / 3600)) + ':' : '') + digits(Math.floor(seconds / 60) % 60) + ':' + digits(seconds % 60)
     }
 
-    function TaskRow({ row, title, subject, open, toggle, now, byVm, retry, retrying, retryNotice }) {
+    function TaskRow({ row, title, subject, open, toggle, now, byVm, retry, retrying, retryNotice, cancel, cancelling }) {
       const t = useT()
       const [label, icon, color] = taskStates[row.status]
       const running = row.status === 'running'
@@ -3469,8 +3483,9 @@ window.__ModuleLoader__.load({
       const stage = t(taskPhases[row.phase])
       const result = row.result ?? {}
       const counts = row.progress
-      const percent = Number.isFinite(row.percent) ? row.percent
-        : counts?.total ? Math.floor(counts.completed / counts.total * 100) : undefined
+      const measured = Number.isFinite(row.percent) ? row.percent
+        : counts?.total && Number.isFinite(counts.completed) ? Math.floor(counts.completed / counts.total * 100) : undefined
+      const percent = running && measured !== undefined ? Math.min(99, measured) : measured
       const progress = [
         counts?.total != null && counts.completed + ' / ' + counts.total,
         (result.bytes ?? counts?.bytes) > 0 && formatBytes(result.bytes ?? counts.bytes),
@@ -3513,6 +3528,9 @@ window.__ModuleLoader__.load({
           retryNotice && h('span', { role: 'status', style: retryNotice.ok ? S.okText : S.error }, retryNotice.text)),
         (running || open || row.status === 'unknown') && h('div', { className: 'vm-task-result vm-section' },
           running && h('progress', { max: 100, value: percent, 'aria-label': title + ' · ' + stage }),
+          running && (row.cancelRequested || cancelling
+            ? h('span', { role: 'status', style: S.meta }, t('taskCancelling'))
+            : row.canCancel && h('button', { type: 'button', className: 'vm-btn', onClick: () => cancel(row) }, t('taskCancel'))),
           row.status === 'unknown' && h('div', { style: S.meta }, t('taskReview')),
           open && row.members && h('ol', { className: 'vm-task-members', 'aria-label': t('taskMemberResults') },
             ...row.members.map(({ vmx, status }, index) => {
@@ -3546,7 +3564,21 @@ window.__ModuleLoader__.load({
       const [count, setCount] = useState(25)
       const [retrying, setRetrying] = useState('')
       const [retryNotice, setRetryNotice] = useState(null)
+      const [cancelling, setCancelling] = useState('')
+      const [cancelError, setCancelError] = useState('')
+      const generation = useRef(0)
       const active = useRef(new Set(focusId ? [focusId] : []))
+      const cancel = async row => {
+        if (cancelling || !window.confirm(t('taskCancelPrompt'))) return
+        setCancelling(row.id)
+        setCancelError('')
+        const response = await call('cancelTask', { taskId: row.id, confirm: true }, t)
+        if (!response.ok || !response.value?.cancelRequested) {
+          setCancelError(response.error || t('taskUnavailableNow'))
+          setCancelling('')
+        }
+        setRevision(n => n + 1)
+      }
       const retryPersist = async row => {
         if (retrying) return
         setRetrying(row.id)
@@ -3555,6 +3587,7 @@ window.__ModuleLoader__.load({
         setRetrying('')
         const persisted = response.ok && response.value?.retried?.persisted === true
         if (response.ok && Array.isArray(response.value?.tasks)) {
+          generation.current++
           // 重试响应携带全量列表与新的 unpersisted/warning，直接刷新视图避免等待下一轮轮询。
           setView({ ...response.value, at: Date.now() })
           setError('')
@@ -3569,13 +3602,19 @@ window.__ModuleLoader__.load({
           window.clearTimeout(timer)
           if (document.visibilityState === 'hidden') return
           busy = true
+          const current = generation.current
           const response = await call('tasks', {}, t, controller.signal)
           if (controller.signal.aborted) return
           busy = false
+          if (generation.current !== current) {
+            timer = window.setTimeout(poll, 1200)
+            return
+          }
           if (response.ok && Array.isArray(response.value?.tasks)) {
             const { tasks } = response.value
             const completed = tasks.some(task => active.current.has(task.id) && task.status !== 'running')
             active.current = new Set(tasks.filter(task => task.status === 'running').map(task => task.id))
+            setCancelling(id => active.current.has(id) ? id : '')
             setView({ ...response.value, at: Date.now() })
             setError('')
             if (completed) void load({ refresh: true })
@@ -3617,6 +3656,7 @@ window.__ModuleLoader__.load({
             onClick: () => { setFilter(key); setCount(25) },
           }, t(key ? taskStates[key][0] : 'taskAll'), ' ', key ? matches.filter(({ row }) => row.status === key).length : matches.length))),
         error && h('div', { role: 'alert', style: S.error }, view && t('taskStale') + ' ', error),
+        cancelError && h('div', { role: 'alert', style: S.error }, cancelError),
         view?.warning && h('div', { role: 'alert', style: { color: C.warn } }, t('taskWarning')),
         !view && !error && h('div', { role: 'status', style: S.meta }, t('loading')),
         view && !rows.length && !error && h('div', { className: 'vm-tip' },
@@ -3626,6 +3666,7 @@ window.__ModuleLoader__.load({
           h(TaskRow, { key: item.row.id, ...item, now: view.at, byVm, open: expanded === item.row.id,
             toggle: () => setExpanded(expanded === item.row.id ? '' : item.row.id),
             retry: retryPersist, retrying: retrying === item.row.id,
+            cancel, cancelling: cancelling === item.row.id,
             retryNotice: retryNotice?.id === item.row.id ? retryNotice : null }))),
         visible.length > count && h('button', { className: 'vm-btn', type: 'button',
           onClick: () => setCount(n => n + 25) }, t('taskMore')),
@@ -4083,9 +4124,10 @@ window.__ModuleLoader__.load({
           setNotice({ id, kind: 'error', text: result.error })
           return false
         }
-        setNotice({ id, kind: noticeKind(result), text: result.value?.message ?? optimisticMessage ?? '' })
+        const kind = noticeKind(result)
+        setNotice({ id, kind, text: result.value?.message ?? (kind === 'ok' ? optimisticMessage ?? '' : t('uncertain')) })
         await load({ refresh: true })
-        return result.value?.ok !== false
+        return kind === 'ok'
       }
 
       const permissions = state.permissions
@@ -4115,7 +4157,7 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const taskCount = state.taskSummary?.running || state.taskSummary?.unknown || 0
+      const taskCount = (state.taskSummary?.running ?? 0) + (state.taskSummary?.unknown ?? 0)
       const taskHint = [t('taskCenter'), state.taskSummary?.running && t('taskActive', { count: state.taskSummary.running }),
         state.taskSummary?.unknown && t('taskNeedsReview', { count: state.taskSummary.unknown })].filter(Boolean).join(' · ')
       const header = h('div', { className: 'vm-bar' },
@@ -4467,7 +4509,7 @@ window.__ModuleLoader__.load({
     function callOf(block) {
       if (block === null || typeof block !== 'object') return null
       const settled = Object.prototype.hasOwnProperty.call(block, 'kind')
-      const call = settled ? block.call : block
+      const call = settled ? block.call ?? block : block
       if (call === null || typeof call !== 'object') return null
       let args = {}
       try {
@@ -4482,6 +4524,7 @@ window.__ModuleLoader__.load({
         args,
         text: settled ? resultTextOf(block) : '',
         isError: block.isError === true,
+        code: block.error?.code,
       }
     }
 
@@ -4536,31 +4579,85 @@ window.__ModuleLoader__.load({
         border: `0.5px solid ${C.border}`, fontSize: '10.5px', color: C.textDim,
       },
       dot: { width: '7px', height: '7px', borderRadius: '50%', flex: 'none', background: C.textDim },
-      dotOk: { width: '7px', height: '7px', borderRadius: '50%', flex: 'none', background: C.ok },
-      dotRunning: { width: '7px', height: '7px', borderRadius: '50%', flex: 'none', background: C.info },
-      dotError: { width: '7px', height: '7px', borderRadius: '50%', flex: 'none', background: C.bad },
     }
 
-    /**
-     * 对话里的虚拟机操作卡片：标题是动作，下面是一个可滚动的文本区。
-     * @param props - toolview 运行时注入的阶段数据。
-     * @returns 卡片视图。
-     */
+    // Receipts are immutable transcript entries. Only poll their own task,
+    // never resubmit the command or infer completion from a missing record.
+    function VmResultCard({ headline, running, failed, code, text, background }) {
+      const t = useT()
+      let value
+      if (!running && !failed && text.trimStart().startsWith('{')) {
+        try { value = JSON.parse(text) } catch { /* partial or historical text */ }
+      }
+      const receipt = value?.accepted === true ? value.task : undefined
+      const id = receipt?.id
+      const started = receipt?.startedAt
+      const [live, setLive] = useState(null)
+      useEffect(() => {
+        if (!id || typeof id !== 'string') return
+        const controller = new AbortController()
+        let timer, busy, finished
+        const poll = async () => {
+          if (busy || finished || controller.signal.aborted) return
+          window.clearTimeout(timer)
+          if (document.visibilityState === 'hidden') return
+          busy = true
+          const reply = await call('tasks', { taskId: id }, t, controller.signal)
+          busy = false
+          if (controller.signal.aborted) return
+          const row = reply.ok && reply.value?.tasks?.find?.(task =>
+            task.id === id && (started === undefined || task.startedAt === started))
+          const task = row && Object.hasOwn(taskStates, row.status) ? row : null
+          setLive({ id, started, task })
+          finished = task ? task.status !== 'running' : !reply.transport
+          if (!finished) timer = window.setTimeout(poll, task ? 1500 : 7000)
+        }
+        void poll()
+        document.addEventListener?.('visibilitychange', poll)
+        return () => {
+          controller.abort()
+          window.clearTimeout(timer)
+          document.removeEventListener?.('visibilitychange', poll)
+        }
+      }, [id, started, t])
+      const observed = id && live?.id === id && live.started === started
+      const task = observed ? live.task : receipt
+      const single = Array.isArray(value?.tasks) && value.tasks.length === 1 ? value.tasks[0] : null
+      let state = running ? 'running' : failed ? 'failed' : 'neutral'
+      let badge
+      if (failed) {
+        if (['APPROVAL_REJECTED', 'APPROVAL_UNAVAILABLE', 'AUTO_REVIEW_DENIED', 'AUTO_REVIEW_FAILED'].includes(code)) badge = 'callDenied'
+        else if (['ABORTED', 'ABORTED_BEFORE_DISPATCH', 'APPROVAL_CANCELLED', 'AUTO_REVIEW_STOPPED', 'interrupted'].includes(code)) {
+          state = 'unknown'
+          badge = 'callCancelled'
+        } else if (/^(Error: )?\[VM_UNCONFIRMED\]/.test(text)) state = 'unknown'
+      } else if (receipt || background && !running) {
+        state = id && task && Object.hasOwn(taskStates, task.status) ? task.status : 'unknown'
+        if (task?.cancelRequested) badge = 'taskCancelling'
+        if (observed && task) text = JSON.stringify(task, null, 2)
+        else if (!id || observed && !task) text = t('taskUnavailableNow') + (id ? '\n' + id : '')
+      } else if (value?.reason === 'unconfirmed' || value?.status === 'unknown' || value?.aborted || value?.timedOut) state = 'unknown'
+      else if (value?.ok === false || value?.retried?.persisted === false) state = 'failed'
+      else if (single && Object.hasOwn(taskStates, single.status)) state = single.status
+      else if (value?.running > 0) state = 'running'
+      else if (value?.unknown > 0) state = 'unknown'
+      const [label, , color] = taskStates[state] ?? []
+      return h('div', { style: T.card, 'data-vm-state': state },
+        h('div', { style: T.head },
+          h('span', { style: color ? { ...T.dot, background: color } : T.dot, 'aria-hidden': true }),
+          h('span', { style: T.headText, title: headline }, headline),
+          (badge || label) && h('span', { style: { ...T.badge, color }, role: 'status' }, t(badge || label))),
+        text.length > 0
+          ? h('pre', { style: T.pre }, text)
+          : h('div', { style: T.empty }, running ? t('running') : t('noOutput')))
+    }
+
     function VmToolRow(props) {
       const t = useT()
       const call = callOf(props?.block)
       if (call === null) return null
-      const running = !call.settled
-      const failed = call.isError
-      const headline = headlineOf(call, t)
-      return h('div', { style: T.card },
-        h('div', { style: T.head },
-          h('span', { style: failed ? T.dotError : running ? T.dotRunning : T.dot, 'aria-hidden': true }),
-          h('span', { style: T.headText, title: headline }, headline),
-          failed ? h('span', { style: T.badge }, t('failed')) : null),
-        call.text.length > 0
-          ? h('pre', { style: T.pre }, call.text)
-          : h('div', { style: T.empty }, running ? t('running') : t('noOutput')))
+      return h(VmResultCard, { headline: headlineOf(call, t), running: !call.settled, failed: call.isError,
+        code: call.code, text: call.text, background: call.args.background === true })
     }
 
     /**
@@ -4569,21 +4666,13 @@ window.__ModuleLoader__.load({
      * @returns 卡片视图。
      */
     function VmCommandRow(props) {
-      const t = useT()
       const node = props?.node
       const outcome = node?.outcome
       const running = outcome === null || outcome === undefined
       const text = typeof outcome?.text === 'string' ? outcome.text : ''
       const failed = outcome?.kind === 'error'
       const name = typeof node?.name === 'string' && node.name.length > 0 ? node.name : 'vm'
-      return h('div', { style: T.card },
-        h('div', { style: T.head },
-          h('span', { style: failed ? T.dotError : running ? T.dotRunning : T.dotOk, 'aria-hidden': true }),
-          h('span', { style: T.headText }, `/${name}`),
-          failed ? h('span', { style: T.badge }, t('failed')) : null),
-        text.length > 0
-          ? h('pre', { style: T.pre }, text)
-          : h('div', { style: T.empty }, running ? t('running') : t('noOutput')))
+      return h(VmResultCard, { headline: `/${name}`, running, failed, text })
     }
 
     /**

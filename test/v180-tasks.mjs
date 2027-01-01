@@ -211,7 +211,7 @@ test('a second instance keeps foreign running records during load/trim and still
   assert.equal((await a.list({ taskId: idA })).tasks[0].status, 'running')
   // Make the live record look oldest so the old in-memory trim would unlink it.
   const live = await readJson(fileFor(tasksDir, idA))
-  live.startedAt = 1
+  // Keep the original admission identity. Trim orders records by updatedAt.
   live.updatedAt = 1
   await writeFile(fileFor(tasksDir, idA), JSON.stringify(live))
   const seeded = await seedTerminal(tasksDir, root, 205)
@@ -244,6 +244,10 @@ test('a second instance keeps foreign running records during load/trim and still
   const persistedA = await readJson(fileFor(tasksDir, idA))
   assert.equal(persistedA.status, 'succeeded')
   assert.equal(persistedA.result.registered, true)
+  // A read-only observer must converge without starting another job to trigger trim.
+  const refreshed = await b.list({ taskId: idA })
+  assert.equal(refreshed.unknown, 0)
+  assert.equal(refreshed.tasks[0].status, 'succeeded')
 })
 
 test('trim rechecks the disk running state before unlinking a stale terminal row', async t => {

@@ -102,6 +102,10 @@ Use `vm_config` actions `createVm`, `importOvf`, `exportOvf`, `toolsHealth`, `up
 
 ## Tools
 
+In the tested DSH Desktop 0.4.1-alpha.1 profile, the default `ptc` preset exposes `run_code`. For example, use `inspect(await tools.vm_config({ action: "tasks" }))`. The `standard` and `minimal` presets list the four tools directly. The `chat` preset omits them. Subagents inherit applicable tool restrictions. Host approval, read-only sessions and plugin permissions apply independently of `confirm: true`.
+
+A background receipt with `accepted: true` means the task was admitted. Query `vm_config` with `action: "tasks"` and the returned `task.id` as `taskId`. Only `succeeded` confirms completion. Chat cards follow receipt status. Cancellation in the task center requests an interruption and leaves prior changes in place. Check VMware and the destination before resubmitting if the result is `unknown`, marked `VM_UNCONFIRMED` or unavailable.
+
 | Tool | Purpose | Typical phrasing |
 | --- | --- | --- |
 | `vm_list` | State, spec, live resource use, NICs, path; `vm=` for one VM | "which VMs are running" |

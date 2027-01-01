@@ -47,7 +47,7 @@ import { createSshTargetService } from './lib/ssh-target.js'
 import { Vmrun } from './lib/vmrun.js'
 import { actionHelp, catalog, extraProperties, scopes } from './lib/catalog.js'
 import { createOperations } from './lib/operations.js'
-import { History, recordOutcome } from './lib/history.js'
+import { History, outcomeState, recordOutcome } from './lib/history.js'
 import { taskCenter } from './lib/tasks.js'
 import { parseCommand, commandArgs } from './lib/command.js'
 
@@ -55,6 +55,19 @@ import { parseCommand, commandArgs } from './lib/command.js'
 export const name = 'vm-control'
 /** 依赖的 Host 服务：没有工具注册表就无法工作。 */
 export const inject = ['tools']
+
+// DSH's process sandbox cannot mediate a plugin-owned vmrun process. Honour
+// the effective read-only mode for Agent mutations, including PTC children.
+// Tool visibility and approval decisions remain owned by the host.
+function changesVm(tool, args) {
+  const action = String(args?.action ?? 'list').toLowerCase()
+  if (tool === 'vm_list') return false
+  if (tool === 'vm_power') return !['status', 'wait-ready'].includes(action)
+  if (tool === 'vm_snapshot') return action !== 'list'
+  if (action === 'tasks') return args.retry === true
+  if (catalog[args?.action]) return catalog[args.action].confirm
+  return ['set', 'register', 'unregister', 'delete'].includes(action)
+}
 
 /**
  * 权限默认值。
@@ -248,7 +261,24 @@ export function apply(ctx, config = {}) {
    */
   const traceTool = (toolName, execute) => async (args, exec) => {
     try {
-      return await history.trace('tool', [toolName, args?.action].filter(Boolean).join('.'), () => execute(args, exec ?? {}))
+      return await history.trace('tool', [toolName, args?.action].filter(Boolean).join('.'), async () => {
+        exec?.signal?.throwIfAborted()
+        const session = exec?.agent?.session
+        if (session && changesVm(toolName, args)) {
+          const policy = ctx.get('sandboxPolicy')?.resolve({ session, parent: exec.parent?.token })
+          if (policy?.mode === 'read-only') throw new Error(t('vm.agentReadOnly'))
+        }
+        try {
+          return await execute(args, exec ?? {})
+        } finally {
+          // Preserve DSH's cancellation identity even if a worker returned a
+          // structured unconfirmed result while the caller was cancelling.
+          if (exec?.signal?.aborted) {
+            recordOutcome({ aborted: true })
+            exec.signal.throwIfAborted()
+          }
+        }
+      })
     } catch (error) {
       if (!catalog[args?.action]) diagnostics.error('tool:' + toolName, error, { vm: args?.vm, action: args?.action })
       throw error
@@ -293,6 +323,17 @@ export function apply(ctx, config = {}) {
     return listed.networks.map(row => [row.name, row.type, row.subnet, row.mask, row.dhcp && 'DHCP=' + row.dhcp].filter(Boolean).join('  ')).join('\n') || t('vm.field.none')
   }
   const renderOperation = value => JSON.stringify(value, null, 2)
+
+  // DSH treats every returned string as a successful native or PTC call.
+  // Keep receipts machine-readable and propagate unsuccessful operations
+  // through the host's error channel, including their recovery instructions.
+  const toolResult = (value, text = renderOperation(value)) => {
+    const state = outcomeState(recordOutcome(value))
+    if (state === 'unconfirmed') throw new Error('[VM_UNCONFIRMED] ' + text)
+    if (state === 'failed') throw new Error(text)
+    return text
+  }
+  const toolFailure = result => toolResult({ ok: false, result }, describeFailure(result))
 
   /**
    * 统一的动作执行外壳：把 inventory 的异常翻成可读文本（而不是让工具直接报错），
@@ -426,7 +467,7 @@ export function apply(ctx, config = {}) {
     },
     execute: async (args, exec) => guarded(async () => {
       const action = String(args.action ?? '').toLowerCase()
-      if (action === 'wait-ready') return renderOperation(await operations(action, args, exec.signal))
+      if (action === 'wait-ready') return toolResult(await operations(action, args, exec.signal, 'tool'))
       if (action !== 'status') requirePermission('power')
       if (!isPowerAction(action)) throw new Error(t('api.powerInvalidAction', { action }))
       const outcome = await inventory.power(args.vm, action, {
@@ -437,8 +478,7 @@ export function apply(ctx, config = {}) {
         ready: args.stage ? { stage: args.stage, port: args.port, ipMode: args.ipMode, intervalMs: args.intervalMs, timeoutMs: args.readyTimeoutMs } : undefined,
         passwordFor: resolveVmPassword,
       })
-      recordOutcome(outcome)
-      return renderPowerOutcome(outcome, { describeFailure })
+      return toolResult(outcome, renderPowerOutcome(outcome, { describeFailure }))
     }),
   })))
 
@@ -481,7 +521,7 @@ export function apply(ctx, config = {}) {
       if (action === 'list') {
         const item = await inventory.resolve(vm)
         const listed = await inventory.snapshots(item.vmx)
-        if (!listed.ok) return describeFailure(listed.error)
+        if (!listed.ok) return toolFailure(listed.error)
         const entry = await inventory.detail(item.vmx)
         return [entrySummary(entry), renderSnapshots(entry, listed.snapshots)].join('\n')
       }
@@ -489,7 +529,8 @@ export function apply(ctx, config = {}) {
       const name = typeof args.name === 'string' ? args.name.trim() : ''
       if (action === 'create') {
         const outcome = await inventory.createSnapshot(vm, name, { description: args.description, signal: exec.signal })
-        if (outcome.ok !== true) return describeFailure(outcome.result)
+        if (outcome.reason === 'unconfirmed') return toolResult(outcome, t('vm.snapshotUnconfirmed'))
+        if (outcome.ok !== true) return toolFailure(outcome.result)
         const item = await inventory.resolve(vm)
         const entry = await inventory.detail(item.vmx)
         return [
@@ -503,27 +544,27 @@ export function apply(ctx, config = {}) {
         if (outcome.reason === 'missing') {
           const item = await inventory.resolve(vm)
           const entry = await inventory.detail(item.vmx)
-          return t('vm.snapshotMissing', {
+          throw new Error(t('vm.snapshotMissing', {
             name: entry.name,
             snapshot: name,
             list: outcome.available.length > 0 ? outcome.available.join(', ') : t('vm.field.none'),
-          })
+          }))
         }
         const note = outcome.protection ? ' ' + t('vm.protectionSaved', { snapshot: outcome.protection }) : ''
-        if (outcome.ok !== true) return describeFailure(outcome.result) + note
+        if (outcome.ok !== true) return toolResult(outcome, describeFailure(outcome.result) + note)
         const item = await inventory.resolve(vm)
         const entry = await inventory.detail(item.vmx)
         return t('vm.snapshotReverted', { name: entry.name, snapshot: name }) + note
       }
       if (action === 'delete') {
         const listed = await inventory.snapshots(vm)
-        if (!listed.ok) return describeFailure(listed.error)
+        if (!listed.ok) return toolFailure(listed.error)
         const result = await inventory.deleteSnapshot(vm, name, {
           revision: listed.revision,
           children: args.include_children === true,
           signal: exec.signal,
         })
-        if (result.ok !== true) return describeFailure(result)
+        if (result.ok !== true) return toolFailure(result)
         const item = await inventory.resolve(vm)
         const entry = await inventory.detail(item.vmx)
         return t('vm.snapshotDeleted', {
@@ -550,6 +591,7 @@ export function apply(ctx, config = {}) {
       + '(trash by default, purge with files only when permissions.delete is enabled AND confirm=true). '
       + 'Host actions such as createVm, importOvf, tasks, host networking, trash, restore and audit do not require vm. Changes require confirm=true and separate scopes. '
       + 'For slow operations use background=true. An accepted task is still running. Query action=tasks with taskId from task.id. '
+      + 'Only a matching task with status=succeeded confirms completion. A missing task, refusal or cancellation does not. '
       + 'Never automatically repeat a task after a timeout, lost connection or unknown result. Check the VM and destination first. '
       + 'environments lists ordered VM groups. saveEnvironment takes name and members (exact VMX paths). For edit or removeEnvironment, pass environmentId and environmentRevision from the latest list. Removing a group leaves the VMs unchanged. '
       + 'For environment actions use the reviewed subset of members in group order (reverse for stopEnvironment). They stop at the first failure or unknown outcome. '
@@ -619,7 +661,7 @@ export function apply(ctx, config = {}) {
       required: ['action'],
     },
     execute: async (args, exec) => guarded(async () => {
-      if (catalog[args.action]) return renderOperation(await operations(args.action, args, exec.signal, 'tool'))
+      if (catalog[args.action]) return toolResult(await operations(args.action, args, exec.signal, 'tool'))
       const action = String(args.action ?? 'list').toLowerCase()
       if (action === 'list') {
         const result = await inventory.list({ includeMetrics: collectMetrics })
@@ -665,7 +707,7 @@ export function apply(ctx, config = {}) {
           tags: args.tags,
           credentialRef: args.credential_ref,
         })
-        return renderConfigOutcome(recordOutcome(outcome))
+        return toolResult(outcome, renderConfigOutcome(outcome))
       }
       if (action === 'register') {
         requirePermission('config')
@@ -693,8 +735,8 @@ export function apply(ctx, config = {}) {
         requirePermission('delete')
         if (args.confirm !== true) throw new Error(t('vm.deleteNeedsConfirm'))
         const mode = args.keep_files === true ? 'keep' : args.purge === true ? 'purge' : 'trash'
-        const outcome = await inventory.remove(args.vm, { mode })
-        return renderRemoveOutcome(recordOutcome(outcome))
+        const outcome = await inventory.remove(args.vm, { mode, signal: exec.signal })
+        return toolResult(outcome, renderRemoveOutcome(outcome))
       }
       throw new Error(t('api.unknownAction', { action }))
     }),
@@ -779,6 +821,7 @@ export function apply(ctx, config = {}) {
         return history.trace('command', parsed.action, async () => {
           const usage = t('cmd.usage')
           try {
+            invocation.signal?.throwIfAborted()
             if (raw.length === 0) {
               const result = await inventory.list({ includeMetrics: collectMetrics })
               if (result.entries.length === 0) {
@@ -799,10 +842,15 @@ export function apply(ctx, config = {}) {
             }
             if (catalog[action]) {
               const result = await operations(action, { ...commandArgs(action, rest), id: ref, vm: ref }, invocation.signal, 'command')
-              return { kind: result.ok === false ? 'error' : 'success', text: renderOperation(result) }
+              const state = outcomeState(result)
+              return { kind: ['failed', 'unconfirmed'].includes(state) ? 'error' : 'success', text: renderOperation(result) }
             }
             if (action === 'status' || action === 'show') {
               const entry = await inventory.detail(ref, { includeSnapshots: true })
+              if (action === 'status' && entry.stateVerified === false) {
+                recordOutcome({ status: 'unknown' })
+                return { kind: 'error', text: t('vm.statusUnknown') }
+              }
               return { kind: 'success', text: renderDetail(entry) }
             }
             if (action === 'snapshots' || action === 'snaps') {
@@ -814,7 +862,8 @@ export function apply(ctx, config = {}) {
             if (action === 'snap' || action === 'snapshot') {
               requirePermission('snapshot')
               if (rest.length === 0) return { kind: 'error', text: t('api.snapshotNameRequired') }
-              const outcome = await inventory.createSnapshot(ref, rest)
+              const outcome = await inventory.createSnapshot(ref, rest, { signal: invocation.signal })
+              if (recordOutcome(outcome).reason === 'unconfirmed') return { kind: 'error', text: t('vm.snapshotUnconfirmed') }
               if (outcome.ok !== true) return { kind: 'error', text: describeFailure(outcome.result) }
               const item = await inventory.resolve(ref)
               const entry = await inventory.detail(item.vmx)
@@ -824,13 +873,13 @@ export function apply(ctx, config = {}) {
               // 命令是用户直接敲的，不是模型生成的；仍然要求再写一个词，避免误触。
               if (rest !== 'confirm') return { kind: 'error', text: t('vm.deleteNeedsConfirm') }
               requirePermission('delete')
-              const outcome = await inventory.remove(ref, { mode: 'trash' })
+              const outcome = await inventory.remove(ref, { mode: 'trash', signal: invocation.signal })
               return { kind: outcome.ok ? 'success' : 'error', text: renderRemoveOutcome(outcome) }
             }
             if (isPowerAction(action) || action === 'resume') {
               requirePermission('power')
               const normalizedAction = action === 'resume' ? 'unpause' : action
-              const outcome = await inventory.power(ref, normalizedAction, { passwordFor: resolveVmPassword })
+              const outcome = await inventory.power(ref, normalizedAction, { passwordFor: resolveVmPassword, signal: invocation.signal })
               return {
                 kind: recordOutcome(outcome).ok ? 'success' : 'error',
                 text: renderPowerOutcome(outcome, { describeFailure }),

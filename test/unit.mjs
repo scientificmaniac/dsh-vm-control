@@ -28,6 +28,7 @@ import {
   candidateVmrunPaths,
   discoverVmrun,
   runProcess,
+  Vmrun,
 } from '../lib/vmrun.js'
 import { guestFamilyOf, infoFromEntries, parseVmx, quote, readVmx, writeVmx, writeVmxText } from '../lib/vmx.js'
 import { renderList, renderPowerOutcome, stateLabel } from '../lib/format.js'
@@ -328,6 +329,26 @@ await test('parseUsage 读出版本与命令表并跳过表头', () => {
 await test('parseRunningVms 处理 CRLF 与带空格的路径', () => {
   const text = 'Total running VMs: 2\r\nE:\\Virtual Machines\\Kali Linux\\Kali Linux.vmx\r\n/vms/ubuntu 20/ubuntu.vmx\r\n\r\n'
   assert.deepEqual(parseRunningVms(text), ['E:\\Virtual Machines\\Kali Linux\\Kali Linux.vmx', '/vms/ubuntu 20/ubuntu.vmx'])
+})
+
+await test('cancelled vmrun list does not poison the shared status observation cache', async () => {
+  const vmrun = new Vmrun({ executable: 'fake-vmrun' })
+  vmrun.probe = async () => ({ found: true, executable: 'fake-vmrun', version: '1.17', hostType: 'ws', commands: ['list'], capabilitiesKnown: true })
+  let calls = 0
+  vmrun.run = async () => {
+    calls += 1
+    return calls === 1
+      ? { ok: false, code: null, stdout: '', stderr: '', command: 'list', category: 'timeout', timedOut: false, aborted: true }
+      : { ok: true, code: 0, stdout: 'Total running VMs: 0\n', stderr: '', command: 'list', timedOut: false, aborted: false }
+  }
+  const controller = new AbortController()
+  controller.abort()
+  const aborted = await vmrun.list({ refresh: true, signal: controller.signal })
+  assert.equal(aborted.ok, false)
+  assert.equal(aborted.error.aborted, true)
+  const fresh = await vmrun.list()
+  assert.equal(fresh.ok, true)
+  assert.equal(calls, 2)
 })
 
 await test('parseSnapshots 认出 (current) 标记', () => {
@@ -895,6 +916,8 @@ await test('renderList 输出状态词、规格与警告', async () => {
   assert.ok(text.includes('One'))
   assert.ok(text.includes('已停止') || text.includes('stopped'))
   assert.ok(text.includes(vmx))
+  const unknown = renderList({ ...result, entries: [{ ...result.entries[0], state: 'unknown', stateVerified: false }] })
+  assert.match(unknown.split('\n')[0], /0 (停止|stopped).*1 (未知|unknown)/)
   const missing = renderList({ entries: [], roots: [], notes: [], runningOk: false, metricsOk: false, metricsError: 'boom', vmrun: { found: true, hostType: 'ws', version: '1.17' } })
   assert.ok(missing.includes('vmx') === false || missing.includes('没有找到') || missing.includes('no virtual machine'))
   await rm(root, { recursive: true, force: true })
