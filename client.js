@@ -199,7 +199,9 @@ window.__ModuleLoader__.load({
         healthUnverified: 'Tools 已安装，运行状态尚未确认。请检查服务和 IP。',
         healthOk: 'Tools 正常响应，已取得客户机 IP。',
         guestNoRef: '尚未绑定。请在虚拟机配置中指定凭据引用。',
-        healthNoLogin: '诊断未尝试登录客户机。',
+        healthNoLogin: '诊断未尝试登录客户机。SSH 登录不改变插件权限。',
+        healthOutdated: 'vmrun 报告 VMware Tools 版本过旧。',
+        healthPermissions: '当前虚拟机的有效插件权限',
         applySnapshot: '确认执行',
         dirHelp: '需要 transfer、guestExec 和 exchangeRoot。使用固定脚本处理目录清单，支持 Linux 和 Windows，目标目录须不存在。最多 2048 项、4 GiB，不复制链接。',
         dirDone: '传输完成',
@@ -347,8 +349,8 @@ window.__ModuleLoader__.load({
         ipv4Scope: '子网、NAT 转发和 DHCP 保留使用 IPv4。管理员写入及回滚仍待真机验证。',
         recordCleanupFailed: '磁盘已删除，归属记录清理失败。',
         networkNotSent: '未能连接本机 vmrest，写入请求未发出。请检查服务、端口及 TLS 配置。',
-        toolsDelayed: 'VMware Tools 尚未就绪。冷启动时可延长超时，或配置静态 IP 后选择端口探测。',
-        ipDelayed: 'VMware Tools 已运行，尚未获取 IP。请检查客户机网络或延长超时。',
+        toolsDelayed: '已观察到虚拟机运行，Tools 尚未确认就绪。勿重复开机，可单独验证已授权的 SSH 连接。',
+        ipDelayed: 'Tools 已运行，尚未获取 IP。可单独验证已授权的 SSH 连接。',
         portDelayed: 'TCP 端口尚不可达。请核对目标地址、端口和客户机服务。',
         vmxBackup: 'VMX 备份',
         previewBackup: '查看差异',
@@ -515,7 +517,7 @@ window.__ModuleLoader__.load({
         guestFetching: '查询中…',
         toolsState: 'Tools 状态',
         guestIp: '客户机 IP',
-        guestUnavailable: '取不到客户机信息：虚拟机未运行，或 VMware Tools 未就绪。',
+        guestUnavailable: '未获取有效 IP。请检查电源状态和 VMware Tools 健康诊断。',
         busy: '处理中…',
         transportError: '无法连接到宿主：路由不可用。',
         routeMissing: '宿主没有注册设置接口：插件文件已更新，但宿主进程仍在运行旧代码。请重启 DSH Desktop。',
@@ -794,7 +796,9 @@ window.__ModuleLoader__.load({
         healthUnverified: 'Tools is installed. Verify the service and guest IP.',
         healthOk: 'Tools is responding and reported an IP.',
         guestNoRef: 'No binding. Set the credential reference in VM settings.',
-        healthNoLogin: 'No guest login was attempted.',
+        healthNoLogin: 'No guest login was attempted. SSH access does not change plugin permissions.',
+        healthOutdated: 'vmrun reported that VMware Tools is too old.',
+        healthPermissions: 'Effective plugin permissions for this VM',
         applySnapshot: 'Confirm',
         dirHelp: 'Requires transfer, guestExec and exchangeRoot. Fixed helpers handle Windows and Linux directories. Choose a new destination. Limit 2048 entries, 4 GiB. Links are rejected.',
         dirDone: 'Transfer complete',
@@ -942,8 +946,8 @@ window.__ModuleLoader__.load({
         ipv4Scope: 'Subnets, NAT rules and DHCP reservations use IPv4. Administrator writes and rollback await live verification.',
         recordCleanupFailed: 'Disk deleted. The ownership record could not be removed.',
         networkNotSent: 'Could not connect to local vmrest. No write was sent. Check the service, port and TLS settings.',
-        toolsDelayed: 'VMware Tools is still unavailable. Allow more time for a cold boot or configure a static IP and probe a port.',
-        ipDelayed: 'VMware Tools is running but no IP is available. Check guest networking or allow more time.',
+        toolsDelayed: 'The VM was observed running. Tools readiness is unconfirmed. Do not repeat start. Check authorized SSH access separately.',
+        ipDelayed: 'Tools is running but no IP is available. Check authorized SSH access separately.',
         portDelayed: 'TCP port unavailable. Check the address, port and guest service.',
         vmxBackup: 'VMX backups',
         previewBackup: 'Compare',
@@ -1110,7 +1114,7 @@ window.__ModuleLoader__.load({
         guestFetching: 'Asking…',
         toolsState: 'Tools state',
         guestIp: 'Guest IP',
-        guestUnavailable: 'Guest information is unavailable: the VM is not running, or VMware Tools is not ready.',
+        guestUnavailable: 'No valid IP was reported. Check VM power and VMware Tools health.',
         busy: 'Working…',
         transportError: 'Cannot reach the host: route unavailable.',
         routeMissing: 'The host has no settings route: the plugin files are updated but the host process is still running the old code. Restart DSH Desktop.',
@@ -2808,7 +2812,7 @@ window.__ModuleLoader__.load({
     function readinessHint(value, t) {
       if (value.waitingFor === 'tools') return t('toolsDelayed')
       if (value.waitingFor === 'ip') return t('ipDelayed')
-      if (value.waitingFor === 'port') return t('portDelayed')
+      if (value.waitingFor === 'port') return t('portDelayed') + (value.toolsError === 'tools-outdated' ? ' ' + t('healthOutdated') : '')
       return ''
     }
 
@@ -2916,12 +2920,14 @@ window.__ModuleLoader__.load({
         value.cleaned === false && h('span', { style: S.error }, t('dirCleanup')))
       if (action === 'toolsHealth') {
         const labels = { healthy: 'healthOk', notRunning: 'healthStopped', notInstalled: 'healthNotInstalled', noIp: 'healthNoIp',
-          offline: 'healthOffline', unverified: 'healthUnverified', unsupported: 'unavailable' }
+          offline: 'healthOffline', unverified: 'healthUnverified', unsupported: 'unavailable', outdated: 'healthOutdated' }
         const access = { bound: 'guestBound', configured: 'guestInherit', disabled: 'guestOff' }
         return h('div', { className: 'vm-tip vm-stack' },
           h('strong', { style: { color: value.health === 'healthy' ? C.ok : C.warn } }, t(labels[value.health] || 'healthUnknown')),
           value.ip && h('code', null, value.ip),
           h('div', null, t('guestMode'), ' · ', t(access[value.credentials] || 'guestNoRef')),
+          value.permissions && h('div', null, t('healthPermissions'), value.readOnly && ' · ' + t('readonlyVm'),
+            h('div', null, Object.entries(value.permissions).map(([key, enabled]) => key + ' = ' + enabled).join(' · '))),
           h('span', { style: S.hint }, t('healthNoLogin')))
       }
       if (action === 'history') return h(Trend, { value })
@@ -2947,7 +2953,7 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', style: S.miniButton, onClick: () => choose('deleteDhcpBinding', { network: value.network, mac: row.mac }) }, t('remove'))))
       if (action === 'wait-ready') return h('div', { className: 'vm-tip' },
         h('div', { style: value.ok ? S.okText : S.error },
-          value.ok ? t('readyDone') : t(value.reason === 'cancelled' ? 'waitCancelled' : 'waitTimeout'),
+          value.ok ? t('readyDone') : t(value.reason === 'tools-outdated' ? 'healthOutdated' : value.reason === 'cancelled' ? 'waitCancelled' : 'waitTimeout'),
           ' · ', t(readyStages[value.stage] ?? 'waitFor'), ' · ', value.elapsedMs, ' ms'),
         h('div', null, [value.tools, value.ip, value.port && 'TCP ' + value.port, readinessHint(value, t)].filter(Boolean).join(' · ')))
       if (action === 'storage') return h('div', { style: S.card },
@@ -4153,7 +4159,7 @@ window.__ModuleLoader__.load({
         }
         setGuests((current) => ({ ...current, [vm.id]: result.value.guest }))
         if (result.value.guest.available !== true) {
-          setNotice({ id: vm.id, kind: 'error', text: tRef.current('guestUnavailable') })
+          setNotice({ id: vm.id, kind: 'error', text: tRef.current(result.value.guest.reason === 'tools-outdated' ? 'healthOutdated' : 'guestUnavailable') })
         }
       }
 

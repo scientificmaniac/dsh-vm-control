@@ -152,6 +152,23 @@ Set `DSH_SSH_VAULT_ROOT` to the SSH Vault checkout and run `npm test`. `test/ssh
 
 ## Troubleshooting and backup handling
 
+### The VM started but Tools is unavailable
+
+1. For SSH work, check `vm_power` with `action=status`. If the VM is stopped and startup is authorized, use `{"vm":"CentOS 7","action":"start","gui":false}` without a stage. For a running VM, proceed directly to the SSH check. Power and VMX queries work without a guest IP.
+2. When starting with a stage, `confirmed: true` and `to: "running"` confirm power even if the requested readiness check fails. The tool error preserves that distinction. A standalone wait with `reached: "running"` observed the VM running during polling. Do not repeat start on `waitingFor: "tools"`. An explicit Tools version error ends a wait early with `reason: "tools-outdated"` only when no static probe can still succeed.
+3. If you have an authorized, verified SSH Vault host, use its saved alias with `ssh_probe` and run any necessary read-only checks with `ssh_run`. With `staticIps`, `stage: "port"` tests TCP connectivity alone. It cannot confirm an SSH login or Tools health.
+4. Call `vm_config` with `{"vm":"CentOS 7","action":"toolsHealth"}` to check `health`, `readOnly` and effective plugin permissions without logging in. Root SSH access grants no plugin permissions. Check read-only policies first. Authorized Loader changes require a DSH restart.
+
+| Guest operation | Required plugin permission |
+| --- | --- |
+| `listProcessesInGuest` | `permissions.guest` |
+| `guestMetrics` | `permissions.guestExec` |
+| `captureScreen` | `permissions.capture` |
+
+**Container tests on shared VMs**  An image pull timeout does not justify a shutdown or `dockerd` restart. Preserve existing services. Verify the source and digest before importing an image offline. Clean up only resources created for this task and unused by others. Check Node, npm, pnpm and Corepack inside the selected Playwright image. Install missing project versions in an isolated container. The image used in the reported CentOS 7 run lacked pnpm and Corepack. Other tags may differ.
+
+### Networking, waits and backups
+
 - A vmrest write that could not establish a connection returns `ok:false`, `reason:"not-sent"`, `sent:false` (for example `code:"ECONNREFUSED"`). Check the service, port and TLS settings; HTTP 4xx responses are errors. A disconnect after connecting, timeout after dispatch, HTTP 202 or 5xx leaves the write `unconfirmed`: it may have taken effect, so verify the network, forwarding rule or DHCP binding before retrying.
 - Check `ok` and `reached` first on a readiness result, then `waitingFor` on timeout. With `staticIps`, `port` in `auto` / `static` mode probes only the static address and does not fall back to Tools; `ip` / `guest` in `auto` mode do fall back; `tools` never probes static TCP. See the readiness matrix below. Allow extra time for cold boots via `timeoutMs`, or `readyTimeoutMs` when passed to `start`.
 - After `deleteDisk`, both the default `.bak` and this VM's **scheduled backups** are checked: copies that reference the deleted disk are renamed to unique `.invalid` archives. The result reports `backupStatus:"invalidated"` and `backupPath`. Until a new usable backup exists, the latest invalid archive remains available for read-only inspection. Recreating the same filename does not allow restoration. If archiving returns `archive-failed`, the disk has already been deleted; review the remaining backup so you do not delete it again. Older missing-disk backups are not rewritten automatically: preview them with `inspectBackups`, then explicitly archive them with `migrateBackups confirm=true`. Never restore them manually. Deleting the archived files remains your decision.
@@ -285,7 +302,8 @@ vmrun errors are English prose where the same `Cannot open VM` may mean a bad pa
 | `vm-missing` | the vmx is gone, moved, or its disk is unmounted |
 | `vm-state` | the current state does not allow this action |
 | `busy` | files are in use by another VMware window or a transition |
-| `tools` | VMware Tools is missing or not running |
+| `tools` | VMware Tools or a guest operation failed |
+| `tools-outdated` | vmrun explicitly reported an outdated VMware Tools version |
 | `permission` | the host refused a file or process operation |
 | `encrypted` | the VM is encrypted and needs `-vp` (configure `credential_ref`) |
 | `bad-host-type` | wrong `-T` (ws / player / fusion) |

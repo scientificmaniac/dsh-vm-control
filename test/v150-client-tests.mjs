@@ -1096,6 +1096,28 @@ await test('配置面板：滑块与数字框联动，按官方规格 32 vCPU / 
   app.unmount()
 })
 
+await test('Tools 过旧与等待超时分开显示，诊断列出独立的插件权限', async () => {
+  for (const [action, value] of [
+    ['toolsHealth', { health: 'outdated', permissions: { guest: true, guestExec: false, capture: false } }],
+    ['wait-ready', { ok: false, stage: 'tools', reason: 'tools-outdated', waitingFor: 'tools', elapsedMs: 17 }],
+  ]) {
+    const app = mountPanel(async url => {
+      assert.equal(url, 'vm-control/' + action)
+      return jsonResponse({ ok: true, value })
+    }, createTimers())
+    chooseAction(app, action)
+    await hosts(app.root, 'form')[0].props.onSubmit({ preventDefault() {} })
+    await settle()
+    app.flush()
+    const output = text(app.root)
+    assert.match(output, /VMware Tools is too old/)
+    assert.doesNotMatch(output, /Timed out/)
+    if (action === 'toolsHealth') assert.match(output, /guest = true.*guestExec = false.*capture = false/)
+    else assert.match(output, /SSH/)
+    app.unmount()
+  }
+})
+
 await test('操作目录：先选任务再显示字段，隐藏与当前选项无关的字段', async () => {
   const timers = createTimers()
   const calls = []

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { apply } from '../index.js'
 import { Inventory } from '../lib/inventory.js'
+import { renderDetail, renderList, renderPowerOutcome } from '../lib/format.js'
 import { Store } from '../lib/store.js'
 import { Vmrun, parsePortForwardings, WORKSTATION_COMMANDS } from '../lib/vmrun.js'
 import { readVmx } from '../lib/vmx.js'
@@ -161,7 +162,10 @@ test('configured port readiness works without Tools, only for a running VM', asy
   state.tools = 'installed'
   state.ip = ''
   const args = { stage: 'port', port: server.address().port, intervalMs: 10, timeoutMs: 100 }
-  assert.equal((await inv.waitReady(vmx, args)).ok, false)
+  const stopped = await inv.waitReady(vmx, args)
+  assert.equal(stopped.ok, false)
+  assert.equal(stopped.waitingFor, 'running')
+  assert.equal(stopped.hint, undefined)
   state.running = true
   state.unsupported = 'checkToolsState'
   const result = await inv.waitReady(vmx, { ...args, timeoutMs: 1000 })
@@ -303,7 +307,7 @@ async function setup(t) {
   const calls = []
   const vmrun = new Vmrun()
   const state = { running: false, tools: 'running', ip: '127.0.0.1', unsupported: '' }
-  vmrun.probe = async () => ({ found: true, commands: WORKSTATION_COMMANDS.filter(k => k !== state.unsupported) })
+  vmrun.probe = async () => ({ found: true, version: 'test', commands: WORKSTATION_COMMANDS.filter(k => k !== state.unsupported) })
   vmrun.run = async (args, opts) => {
     calls.push({ args, opts })
     const [key] = args
@@ -352,6 +356,104 @@ test('readiness observes a real loopback port and power start can chain to IP', 
   const result = await run('wait-ready', { stage: 'port', port: server.address().port, timeoutMs: 1000 })
   assert.equal(result.ok, true)
   assert.equal(result.reached, 'port')
+})
+
+test('a confirmed headless start survives an explicit old Tools error without waiting for a timeout', async t => {
+  const { inventory, vmx, state, calls, run } = await setup(t)
+  const category = classifyFailure('The version of VMware Tools installed in this virtual machine is too old.')
+  assert.equal(category, 'tools-outdated')
+  assert.equal(classifyFailure('VMware Tools 版本过旧'), category)
+  assert.equal(classifyFailure('VMware Tools is not running'), 'tools')
+  state.tools = 'installed'
+  const failure = async () => ({ ok: false, error: { category } })
+  inventory.vmrun.guestIp = failure
+  const result = await inventory.power(vmx, 'start', { gui: false, ready: { stage: 'tools', timeoutMs: 2000 } })
+  assert.equal(result.confirmed, true)
+  assert.equal(result.to, 'running')
+  assert.equal(result.ok, false)
+  assert.equal(result.ready.reason, 'tools-outdated')
+  assert.equal(result.ready.reached, 'running')
+  assert.equal(result.ready.waitingFor, 'tools')
+  assert.match(renderPowerOutcome(result), /ssh_probe/)
+  assert.equal(calls.filter(c => c.args[0] === 'checkToolsState').length, 1)
+  assert.equal(calls.filter(c => c.args[0] === 'start').length, 1)
+  assert.equal((await run('toolsHealth')).health, 'outdated')
+  assert.equal((await inventory.guestInfo(vmx)).reason, 'tools-outdated')
+  await assert.rejects(run('listProcessesInGuest'), /版本过旧|too old/)
+  assert.ok(!calls.some(c => c.args[0] === 'listProcessesInGuest'))
+  state.tools = 'running'
+  const ip = await run('wait-ready', { stage: 'ip' })
+  assert.equal(ip.reason, 'tools-outdated')
+  assert.equal(ip.waitingFor, 'ip')
+  inventory.vmrun.toolsState = failure
+  assert.equal((await run('wait-ready', { stage: 'tools' })).reason, 'tools-outdated')
+  assert.equal((await run('toolsHealth')).health, 'outdated')
+  assert.equal((await run('wait-ready', { stage: 'running' })).ok, true)
+})
+
+test('auto keeps polling a static endpoint after an explicit version error from Tools', async t => {
+  const { opts, vmx, state } = await setup(t)
+  state.running = true
+  const inventory = new Inventory({ ...opts, policy: { staticIps: { [vmx]: '127.0.0.1' } } })
+  const server = createServer(socket => socket.end())
+  const listen = port => new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
+  await listen(0)
+  t.after(() => server.close())
+  const port = server.address().port
+  await new Promise(resolve => server.close(resolve))
+  let attempts = 0
+  inventory.vmrun.toolsState = async () => {
+    attempts++
+    await listen(port)
+    return { ok: false, error: { category: 'tools-outdated' } }
+  }
+  const ready = await inventory.waitReady(vmx, { stage: 'guest', port, intervalMs: 10, timeoutMs: 1500 })
+  assert.equal(attempts, 1)
+  assert.equal(ready.ok, true)
+  assert.equal(ready.readyVia, 'tcp')
+  assert.equal(ready.toolsError, undefined)
+})
+
+test('guest list and detail keep power and VMX facts when Tools supplies no valid IP', async t => {
+  const { inventory, vmx, state, calls } = await setup(t)
+  state.running = true
+  const list = async includeGuest => renderList(await inventory.list({ includeGuest, includeMetrics: false }))
+  assert.doesNotMatch(await list(false), /VMware Tools/)
+  assert.ok(calls.every(c => c.args[0] === 'list'))
+  assert.match(await list(true), /VMware Tools: running · ip 127\.0\.0\.1/)
+  state.ip = 'bogus address'
+  const entry = await inventory.detail(vmx, { includeGuest: true })
+  assert.equal(entry.guest.available, false)
+  assert.equal(entry.guest.ip, '')
+  assert.equal(entry.state, 'running')
+  for (const output of [await list(true), renderDetail(entry)]) {
+    assert.match(output, /My VM/)
+    assert.match(output, /toolsHealth/)
+    assert.doesNotMatch(output, /bogus address/)
+  }
+})
+
+test('toolsHealth reports effective grants without guest login and denied actions never invoke vmrun', async t => {
+  const { inventory, vmx, state, calls, config } = await setup(t)
+  state.running = true
+  const grants = { guest: false, capture: false, guestExec: false }
+  const dispatch = createOperations({ inventory, permissions: grants, config, credentials: () => assert.fail('no login') })
+  const report = await dispatch('toolsHealth', { vm: vmx })
+  assert.deepEqual(report.permissions, grants)
+  assert.equal(report.authenticated, false)
+  assert.equal(report.health, 'healthy')
+  calls.length = 0
+  for (const [action, scope] of [['listProcessesInGuest', 'guest'], ['guestMetrics', 'guestExec'], ['captureScreen', 'capture']]) {
+    await assert.rejects(dispatch(action, { vm: vmx, confirm: true }), error =>
+      error.message.includes('permissions.' + scope + ' = false') && /Loader/.test(error.message))
+  }
+  assert.equal(calls.length, 0)
+  grants.guest = true
+  assert.equal((await dispatch('toolsHealth', { vm: vmx })).permissions.guest, true)
+  inventory.writable = () => false
+  const restricted = await dispatch('toolsHealth', { vm: vmx })
+  assert.equal(restricted.readOnly, true)
+  assert.equal(restricted.permissions.guest, false)
 })
 
 test('readiness times out at last valid stage, honours cancellation and ignores stale list cache', async t => {
@@ -605,6 +707,11 @@ test('readiness address modes distinguish static TCP, Tools and the guest stage'
   assert.equal(installedWithoutIp.reached, 'running')
   assert.equal(installedWithoutIp.tools, 'installed')
   assert.equal(installedWithoutIp.waitingFor, 'tools')
+  assert.equal(installedWithoutIp.reason, 'timeout')
+  assert.match(installedWithoutIp.hint, /ssh_probe/)
+  const guest = await wait({ stage: 'guest' }, { tools: 'notRunning', ip: '' })
+  assert.equal(guest.readyVia, 'tcp')
+  assert.equal(guest.ok, true)
 
   await new Promise(resolve => staticServer.close(resolve))
   const fallback = await wait({ stage: 'ip', ipMode: 'auto' })
@@ -623,6 +730,7 @@ test('readiness address modes distinguish static TCP, Tools and the guest stage'
   const portDown = await wait({ stage: 'port', ipMode: 'auto', ip: '127.0.0.2' })
   assert.equal(portDown.ok, false)
   assert.equal(portDown.waitingFor, 'port')
+  assert.equal(portDown.hint, undefined)
   assert.ok(calls.every(call => call.args[0] === 'list'), 'port discovery must not fall back to Tools')
   const toolsPort = await wait({ stage: 'port', ipMode: 'tools' })
   assert.equal(toolsPort.ok, true)
@@ -633,6 +741,18 @@ test('readiness address modes distinguish static TCP, Tools and the guest stage'
   const guestViaTools = await wait({ stage: 'guest', ipMode: 'tools' }, { ip: 'invalid' })
   assert.equal(guestViaTools.ok, true)
   assert.equal(guestViaTools.reached, 'guest')
+  const previousState = inventory.vmrun.toolsState
+  let checks = 0
+  inventory.vmrun.toolsState = async () => {
+    checks++
+    return { ok: false, error: { category: 'tools-outdated' } }
+  }
+  const staticTimeout = await wait({ stage: 'guest', ipMode: 'auto' })
+  assert.equal(staticTimeout.reason, 'timeout')
+  assert.equal(staticTimeout.toolsError, 'tools-outdated')
+  assert.equal(staticTimeout.waitingFor, 'port')
+  assert.equal(checks, 1)
+  inventory.vmrun.toolsState = previousState
   assert.equal(guestViaTools.readyVia, 'tools')
   await assert.rejects(inventory.waitReady(vmx, { stage: 'ip', ipMode: 'bogus' }), /Invalid ipMode/)
   const unbound = new Inventory(opts)

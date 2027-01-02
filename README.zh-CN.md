@@ -160,6 +160,23 @@ DSH Desktop 0.4.1-alpha.1 的默认 `ptc` 预设通过 `run_code` 调用工具�
 
 ## 故障判断和备份处理
 
+### 虚拟机已启动，Tools 却没有就绪
+
+1. 只需 SSH 时，先用 `vm_power` 查询 `status`。确认关机且获准启动后，传 `{"vm":"CentOS 7","action":"start","gui":false}`，省略 `stage`。若已在运行，直接验证 SSH。普通电源状态和 VMX 查询无需客户机 IP。
+2. 若启动时带了 `stage`，`confirmed: true` 且 `to: "running"` 表示已确认开机。即使就绪检查失败，工具也会在错误中保留这一结论。单独等待返回的 `reached: "running"` 只代表轮询时观察到运行。遇到 `waitingFor: "tools"` 不要重复开机。只有 vmrun 明确报告版本过旧且没有可用的静态探测路径时，等待才会提前返回 `reason: "tools-outdated"`。
+3. 有已授权且核对过身份的 SSH Vault 记录时，可用 `ssh_probe` 指定该记录的 `host` 别名，再按需用 `ssh_run` 执行只读检查。若配置了 `staticIps`，可用 `stage: "port"` 检查 TCP。端口可达不能证明 SSH 登录成功或 Tools 正常。
+4. 用 `vm_config` 传 `{"vm":"CentOS 7","action":"toolsHealth"}`，无需登录即可分别查看 `health`、`readOnly` 和有效插件权限。管理员 SSH 登录不会授予下列权限。遇到插件拒绝时先核对只读策略，获准调整 Loader 配置后需重启 DSH。
+
+| 客户机操作 | 所需插件权限 |
+| --- | --- |
+| `listProcessesInGuest` | `permissions.guest` |
+| `guestMetrics` | `permissions.guestExec` |
+| `captureScreen` | `permissions.capture` |
+
+**共享机上的容器测试**　拉取镜像超时先保留现场。未经授权不要关机、重启 `dockerd` 或清理其他任务的容器。需要离线导入时，先核对镜像来源和摘要。只清理本次创建且未被其他服务使用的资源。运行 Playwright 前，检查所选镜像中的 Node、npm、pnpm 和 Corepack，按项目指定版本在隔离容器内补齐依赖。本次 CentOS 7 实测使用的镜像缺少 pnpm 和 Corepack，其他标签需单独检查。
+
+### 网络、等待与备份
+
 - 本机 vmrest 写操作未能建立连接时返回 `ok:false`、`reason:"not-sent"`、`sent:false`（例如 `code:"ECONNREFUSED"`），先检查服务、端口和 TLS；HTTP 4xx 按错误返回。连接后断连、超时、收到 HTTP 202 或 5xx 时返回 `unconfirmed`，请求可能已经生效，重试前先核对网络、端口转发或 DHCP 保留记录。
 - `wait-ready` 先看 `ok`、`reached`，超时再用 `waitingFor` 排查。配置 `staticIps` 后不同阶段行为不同：`port` 在 `auto` / `static` 下只测静态地址，不回退 Tools；`ip` / `guest` 的 `auto` 才会在静态探测失败后回退 Tools；`tools` 始终不探测静态 TCP。详见下方就绪矩阵。冷启动可增加 `timeoutMs`，随开机等待则增加 `readyTimeoutMs`。
 - `deleteDisk` 成功后会检查默认 `.bak` 与该 VM 的**定时备份**：引用已删盘的副本改名为带时间戳和唯一编号的 `.invalid` 归档，返回 `backupStatus:"invalidated"` 和 `backupPath`；没有新可用备份时仍可只读预览最近的失效副本。即便后来创建同名盘，插件也拒绝恢复这些归档。若返回 `archive-failed`，磁盘已删除，请检查残留备份，避免再次删盘。旧版遗留的缺盘备份不会自动消失，先用 `inspectBackups` 预览，确认后用 `migrateBackups confirm=true` 归档；不要手工还原，彻底清理仍需自行决定。
@@ -358,7 +375,8 @@ vmrun 的报错是英文散文，同一句 `Cannot open VM` 既可能是路径�
 | `vm-missing` | vmx 不存在、被移动，或所在磁盘没挂载 |
 | `vm-state` | 当前状态不允许这个动作 |
 | `busy` | 文件被占用：另一个 VMware 窗口持有它，或上一次切换还没结束 |
-| `tools` | VMware Tools 未安装 / 未运行，客户机相关的操作不可用 |
+| `tools` | VMware Tools 或客户机操作失败，需进一步检查 |
+| `tools-outdated` | vmrun 明确报告 VMware Tools 版本过旧 |
 | `permission` | 宿主拒绝了文件或进程操作 |
 | `encrypted` | 虚拟机加密，需要 `-vp` 口令（配置 `credential_ref`） |
 | `bad-host-type` | `-T` 类型不对（Workstation 用 `ws`，Player 用 `player`，Fusion 用 `fusion`） |

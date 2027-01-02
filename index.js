@@ -358,7 +358,7 @@ export function apply(ctx, config = {}) {
       + 'VMs are discovered from the configured search roots, so a newly created VM shows up without registration. '
       + 'Use the returned name or vmx path with vm_power, vm_snapshot and vm_config. '
       + 'Set include_guest=true only when you also need the VMware Tools state and the guest IP address: it is much slower '
-      + 'because it asks each running guest, and it fails for guests without working Tools.',
+      + 'because it asks each running guest. Power state and VMX details remain available independently of Tools.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -426,7 +426,8 @@ export function apply(ctx, config = {}) {
       + 'Use wait-ready to wait for stage running, tools, guest, ip or port (TCP, default 22), or pass stage on start. '
       + 'Use guest for Tools or a reachable configured static TCP endpoint. tools strictly checks Tools. '
       + 'ipMode auto probes staticIps on the chosen port before Tools for ip/guest. Use tools or static to force a source. '
-      + 'On timeout check waitingFor. Cold boots may need more time for Tools to start. '
+      + 'For SSH work, start without stage, then use ssh_probe on an authorized, verified target if available. '
+      + 'Tools or IP wait failure does not imply power failure. Check reached and waitingFor. Never restart a shared VM to fix a readiness timeout. '
       + 'Readiness has its own timeoutMs (readyTimeoutMs after start). Power changes require permissions.power.',
     parameters: {
       type: 'object',
@@ -596,6 +597,8 @@ export function apply(ctx, config = {}) {
       + 'environments lists ordered VM groups. saveEnvironment takes name and members (exact VMX paths). For edit or removeEnvironment, pass environmentId and environmentRevision from the latest list. Removing a group leaves the VMs unchanged. '
       + 'For environment actions use the reviewed subset of members in group order (reverse for stopEnvironment). They stop at the first failure or unknown outcome. '
       + 'schedules shows per-VM status and Unix times in ms. manageSchedule saves local overrides. save requires intervalMinutes, omitted keep disables pruning. remove preserves products, reset restores Loader settings. '
+      + 'Use toolsHealth to check Tools and effective plugin permissions without logging in. '
+      + 'listProcessesInGuest needs guest, guestMetrics needs guestExec, captureScreen needs capture. SSH login grants none of these. '
       + 'Guest actions use preconfigured credentials. Never send passwords. '
       + 'Use natBackend=vmrest with networkAdmin for NAT via an authorized local service. Check networkSettings or bridgeAdapters before Windows network changes. '
       + 'setBridgeBinding controls the VMware bridge protocol on one physical adapter. Inspect backups before migrateBackups archives missing-disk copies. '
