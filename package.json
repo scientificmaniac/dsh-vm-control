@@ -1,6 +1,6 @@
 {
   "name": "dsh-vm-control",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Manage VMware VMs in DeepSeek Harness with persistent background tasks, multi-VM environments, cloning, OVF/OVA migration and snapshot trees.",
   "keywords": [
     "dsh",

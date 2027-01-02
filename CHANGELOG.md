@@ -4,11 +4,22 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.9.0] - 2027-01-02
+
+### Added
 
 - DSH Agent tools now surface refusals, cancellations and unconfirmed outcomes. Read-only Agent calls cannot change VMs. Chat receipts follow the task center, where an active background task can be interrupted.
-- Interrupted schedules reconcile before retry. Restored task records follow the owning instance's final result. Retrying a save refreshes the visible task list.
 - Added passive VM observation for EnvoGraph.
+- `toolsHealth` now reports the VM's effective `readOnly` state and its `guest`, `guestExec` and `capture` plugin permissions, so authorized SSH access is not confused with plugin permissions.
+
+### Changed
+
+- Interrupted schedules reconcile before retry. Restored task records follow the owning instance's final result. Retrying a save refreshes the visible task list.
+- Readiness waits stop early with `reason: "tools-outdated"` when vmrun explicitly reports outdated VMware Tools and no static address can still succeed. Power confirmation is preserved, and timeout hints suggest verifying authorized SSH instead of repeating start.
+
+### Fixed
+
+- Guest details, error categories and hints now report an outdated VMware Tools version separately as `tools-outdated` instead of treating it as missing Tools or a failed guest operation. Port waits expose the marker as `toolsError`.
 
 ## [1.8.0]
 
